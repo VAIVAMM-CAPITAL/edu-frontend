@@ -1,4 +1,4 @@
-export type PaymentGateway = 'RAZORPAY' | 'STRIPE' | 'STRIPE_US' | 'STRIPE_UAE';
+export type PaymentGateway = 'RAZORPAY' | 'STRIPE' | 'STRIPE_US' | 'STRIPE_UAE' | 'PAYGLOCAL';
 export interface CreatePaymentDto {
     /** Ignored by the API: the gateway follows the buyer's country. */
     gateway?: PaymentGateway;
@@ -30,8 +30,8 @@ export interface RazorpayOrder {
     prefill: { email: string; name?: string };
 }
 export interface PaymentResponse {
-    /** STRIPE: redirect to checkoutUrl. RAZORPAY: open Razorpay Checkout with `razorpay`. */
-    gateway: 'STRIPE' | 'RAZORPAY';
+    /** STRIPE and PAYGLOCAL: redirect to checkoutUrl. RAZORPAY: open Razorpay Checkout with `razorpay`. */
+    gateway: 'STRIPE' | 'RAZORPAY' | 'PAYGLOCAL';
     paymentId: string;
     paymentIds?: string[];
     checkoutUrl?: string | null;
