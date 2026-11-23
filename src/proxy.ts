@@ -147,6 +147,7 @@ function route(request: NextRequest): NextResponse {
 }
 export const config = {
     matcher: [
-        "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|pdf)$).*)",
+        // Crawler and install files must be reachable without signing in.
+        "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|pdf)$).*)",
     ],
 };
