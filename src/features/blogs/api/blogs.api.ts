@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import type { AxiosError } from "axios";
 import type {
   BlogPost,
   BlogFilters,
@@ -6,6 +7,11 @@ import type {
   CreateBlogDto,
   UpdateBlogDto,
 } from "../types";
+
+/** A post that does not exist is a normal result (null), not an error: callers and React Query would otherwise retry it. */
+function isNotFound(error: unknown): boolean {
+  return (error as AxiosError | undefined)?.response?.status === 404;
+}
 
 function filtersToQuery(filters: BlogFilters): Record<string, string | number> {
   const params: Record<string, string | number> = {};
@@ -28,12 +34,22 @@ export const blogsApi = {
     return data;
   },
   async getBySlug(slug: string): Promise<BlogPost | null> {
-    const { data } = await apiClient.get<BlogPost>(`/blogs/slug/${slug}`);
-    return data;
+    try {
+      const { data } = await apiClient.get<BlogPost>(`/blogs/slug/${slug}`);
+      return data;
+    } catch (error) {
+      if (isNotFound(error)) return null;
+      throw error;
+    }
   },
   async getById(id: string): Promise<BlogPost | null> {
-    const { data } = await apiClient.get<BlogPost>(`/blogs/${id}`);
-    return data;
+    try {
+      const { data } = await apiClient.get<BlogPost>(`/blogs/${id}`);
+      return data;
+    } catch (error) {
+      if (isNotFound(error)) return null;
+      throw error;
+    }
   },
   async create(dto: CreateBlogDto): Promise<BlogPost> {
     const { data } = await apiClient.post<BlogPost>("/blogs", dto);
