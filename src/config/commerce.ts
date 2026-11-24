@@ -6,7 +6,7 @@
  */
 export const PLATFORM_CURRENCY = (process.env.NEXT_PUBLIC_PLATFORM_CURRENCY || "AED").trim().toUpperCase();
 
-export type PaymentGateway = "RAZORPAY" | "STRIPE" | "STRIPE_US" | "STRIPE_UAE";
+export type PaymentGateway = "RAZORPAY" | "STRIPE" | "STRIPE_US" | "STRIPE_UAE" | "PAYGLOCAL";
 
 /** Kept for older screens; the API chooses the gateway from the buyer's country. */
 export const DEFAULT_PAYMENT_GATEWAY: PaymentGateway = "STRIPE";

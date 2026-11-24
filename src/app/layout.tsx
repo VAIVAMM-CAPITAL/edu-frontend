@@ -41,18 +41,12 @@ export const metadata: Metadata = {
         address: false,
         telephone: false,
     },
-    alternates: {
-        canonical: siteUrl,
-        languages: {
-            "en-AE": siteUrl,
-            "en-IN": siteUrl,
-            en: siteUrl,
-        },
-    },
+    // No site-wide canonical or hreflang here: every page sets its own canonical, and one
+    // inherited from the root would point every page at the homepage. All countries share
+    // one URL per page (prices change by visitor country), so hreflang adds nothing.
     openGraph: {
         type: "website",
         locale: "en_US",
-        url: siteUrl,
         siteName: siteName,
         title: `${siteName} — ${SITE_TAGLINE}`,
         description: siteDescription,
@@ -113,18 +107,11 @@ export default function RootLayout({ children, }: Readonly<{
         name: siteName,
         url: siteUrl,
         description: siteDescription,
-        potentialAction: {
-            "@type": "SearchAction",
-            target: {
-                "@type": "EntryPoint",
-                urlTemplate: `${siteUrl}/learner/courses?search={search_term_string}`,
-            },
-            "query-input": "required name=search_term_string",
-        },
+        inLanguage: "en",
+        publisher: { "@type": "EducationalOrganization", name: siteName, url: siteUrl },
     };
     return (<html lang="en" suppressHydrationWarning>
       <head>
-        <link rel="canonical" href={siteUrl}/>
         <link rel="icon" href="/favicon.ico" sizes="any"/>
         <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192"/>
         <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
