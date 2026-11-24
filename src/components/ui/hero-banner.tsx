@@ -1,4 +1,5 @@
 "use client";
+import { InstructorAvatar, instructorName } from "@/components/course/instructor-avatar";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Play, Info, Volume2, VolumeX, Sparkles, Clock, User, } from "lucide-react";
@@ -6,8 +7,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { Course, LessonInCourse } from "@/lib/api/services/courses";
-import { useAuthStore } from "@/lib/store/auth-store";
-import axios from "axios";
+import { formatDuration, getCourseVideoDuration } from "@/lib/duration";
 interface HeroBannerProps {
     course: Course;
     className?: string;
@@ -19,7 +19,6 @@ export function HeroBanner({ course, className }: HeroBannerProps) {
     const [videoError, setVideoError] = useState(false);
     const [isHovered, setIsHovered] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
-    const { token } = useAuthStore();
     const { scrollYProgress } = useScroll({
         target: containerRef,
         offset: ["start start", "end start"],
@@ -40,59 +39,13 @@ export function HeroBanner({ course, className }: HeroBannerProps) {
         }
         return null;
     }, [course.sections]);
-    useEffect(() => {
-        async function fetchSignedVideoUrl() {
-            if (!freePreviewLesson) {
-                setSignedVideoUrl(null);
-                return;
-            }
-            const lessonId = freePreviewLesson.lessonId;
-            if (!lessonId || !token) {
-                setSignedVideoUrl(null);
-                return;
-            }
-            setIsVideoLoading(true);
-            setVideoError(false);
-            try {
-                const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
-                const { data } = await axios.get(`${baseUrl}/lessons/${lessonId}/play`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-                if (data.signedUrl) {
-                    setSignedVideoUrl(data.signedUrl);
-                }
-                else {
-                    setVideoError(true);
-                }
-            }
-            catch {
-                setVideoError(true);
-            }
-            finally {
-                setIsVideoLoading(false);
-            }
-        }
-        fetchSignedVideoUrl();
-    }, [freePreviewLesson, token]);
+    // No playback token is requested on page load: signed video URLs are
+    // issued only when a learner presses Play. The hero shows the thumbnail.
+    void setIsVideoLoading;
     const handleToggleMute = useCallback(() => {
         setIsMuted((prev) => !prev);
     }, []);
-    const totalDuration = useMemo(() => {
-        return (course.sections?.reduce((total, section) => {
-            const sectionDuration = section.lessons?.reduce((sum, lesson) => sum + (lesson.duration || 0), 0) || 0;
-            return total + sectionDuration;
-        }, 0) || 0);
-    }, [course.sections]);
-    const formatDuration = useCallback((seconds: number) => {
-        const hours = Math.floor(seconds / 3600);
-        const minutes = Math.floor((seconds % 3600) / 60);
-        if (hours > 0) {
-            return `${hours}h ${minutes}m`;
-        }
-        return `${minutes}m`;
-    }, []);
+    const totalDuration = useMemo(() => getCourseVideoDuration(course.sections), [course.sections]);
     const showVideo = signedVideoUrl && !videoError && !isVideoLoading;
     const showThumbnail = !showVideo && course.thumbnail;
     return (<div ref={containerRef} className={cn("relative w-full h-[40vh] sm:h-[80vh] md:h-[85vh] lg:h-[90vh] overflow-hidden group", className)} onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}>
@@ -110,13 +63,13 @@ export function HeroBanner({ course, className }: HeroBannerProps) {
                 <Sparkles className="inline h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 sm:mr-1.5"/>
                 {course.category.name}
               </span>)}
-            {totalDuration > 0 && (<span className="px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-sm font-semibold bg-white/10 text-white rounded-full backdrop-blur-md flex items-center gap-1 sm:gap-1.5">
+            {totalDuration !== null && totalDuration > 0 && (<span className="px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-sm font-semibold bg-white/10 text-white rounded-full backdrop-blur-md flex items-center gap-1 sm:gap-1.5">
                 <Clock className="h-3 w-3 sm:h-3.5 sm:w-3.5"/>
                 {formatDuration(totalDuration)}
               </span>)}
-            {course.instructor && (<span className="px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-sm font-semibold bg-white/10 text-white rounded-full backdrop-blur-md flex items-center gap-1 sm:gap-1.5">
-                <User className="h-3 w-3 sm:h-3.5 sm:w-3.5"/>
-                {course.instructor.firstName || course.instructor.email}
+            {course.instructor && (<span className="py-0.5 pl-0.5 pr-2 sm:pr-3 text-[10px] sm:text-sm font-semibold bg-white/10 text-white rounded-full backdrop-blur-md flex items-center gap-1.5 sm:gap-2">
+                <InstructorAvatar size={22} className="border-white/40"/>
+                {instructorName(course.instructor)}
               </span>)}
           </motion.div>
 

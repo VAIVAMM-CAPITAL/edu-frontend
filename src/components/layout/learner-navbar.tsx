@@ -1,7 +1,9 @@
 "use client";
+import { LEARNER_TOUR_EVENT } from "@/features/onboarding/learner-tour-state";
+import { LearnerTour } from "@/features/onboarding/learner-tour";
+import { CartLink } from "@/components/commerce/cart-link";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { useState } from "react";
-import { motion, useScroll, useMotionValueEvent } from "framer-motion";
+import { MobileNavDrawer } from "./mobile-nav-drawer";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -10,29 +12,17 @@ import { ModeToggle } from "@/components/theme-toggle";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { User, LogOut, TrendingUp, BookOpen, ShoppingCart, ArrowLeft, } from "lucide-react";
+import { CircleHelp, LogOut, TrendingUp, BookOpen, ArrowLeft, Settings, Award, Receipt, Compass, Globe, } from "lucide-react";
+import { LEARNER_NAV } from "@/config/site-nav";
+import { PlanMemberBadge } from "@/features/plans/components/membership-card";
 import { useQueryClient } from "@tanstack/react-query";
-import { MarketSelector } from "@/components/commerce/market-selector";
 export function LearnerNavbar() {
     const router = useRouter();
     const pathname = usePathname();
-    const { scrollY } = useScroll();
-    const [hidden, setHidden] = useState(false);
-    const [scrolled, setScrolled] = useState(false);
     const { user, logout } = useAuthStore();
     const queryClient = useQueryClient();
-    useMotionValueEvent(scrollY, "change", (latest) => {
-        const previous = scrollY.getPrevious() ?? 0;
-        if (latest > previous && latest > 150) {
-            setHidden(true);
-        }
-        else {
-            setHidden(false);
-        }
-        setScrolled(latest > 50);
-    });
-    const handleLogout = () => {
-        logout();
+    const handleLogout = async () => {
+        await logout();
         queryClient.clear();
         if (typeof window !== 'undefined') {
             window.location.href = '/login';
@@ -48,96 +38,102 @@ export function LearnerNavbar() {
         }
         return user.email ? user.email[0].toUpperCase() : "L";
     };
-    const navItems = [
-        { href: "/learner/dashboard", label: "Dashboard", icon: TrendingUp },
-        { href: "/learner/courses", label: "Courses", icon: BookOpen },
-        { href: "/learner/my-courses", label: "My Courses", icon: BookOpen },
+    const icons: Record<string, typeof TrendingUp> = { dashboard: TrendingUp, learning: BookOpen, browse: Compass, certificates: Award };
+    const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
+    const drawerItems = [
+        ...LEARNER_NAV.map((item) => ({ href: item.href, label: item.label, icon: icons[item.tour] ?? BookOpen })),
+        { href: "/learner/payments", label: "My payments", icon: Receipt },
+        { href: "/learner/settings", label: "Settings", icon: Settings },
+        { href: "/", label: "Phantom King website", icon: Globe },
     ];
-    return (<motion.header variants={{
-            visible: { y: 0 },
-            hidden: { y: "-100%" },
-        }} animate={hidden ? "hidden" : "visible"} transition={{ duration: 0.35, ease: "easeInOut" }} className={cn("fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-3 sm:px-4 md:px-6 py-3 sm:py-4 transition-all duration-300", "bg-background/60 backdrop-blur-xl border-b border-border/40 shadow-lg")}>
-      <div className="flex items-center gap-2 sm:gap-4">
-        {pathname.split("/").length > 3 && (<Button variant="ghost" size="sm" className="hidden sm:flex items-center gap-1 text-muted-foreground hover:text-foreground" onClick={() => router.back()}>
-            <ArrowLeft className="h-4 w-4"/>
-            <span>Back</span>
-          </Button>)}
-        <Link href="/learner/dashboard" className="text-base sm:text-lg md:text-xl font-bold tracking-tight text-foreground flex items-center gap-1 sm:gap-2">
-          <BrandLogo variant="mark" size="sm"/>
-          <span className="hidden sm:inline">PHANTOM</span>
-          <span className="text-primary-gold hidden sm:inline">KING</span>
-          <span className="sm:hidden">PK</span>
-        </Link>
-      </div>
-
-      <nav className="hidden md:flex items-center gap-1">
-        {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
-            return (<Link key={item.href} href={item.href}>
-              <Button variant="ghost" size="sm" className={cn("gap-2 transition-all duration-200 rounded-lg font-medium", isActive
-                    ? "bg-primary/10 text-primary hover:bg-primary/15 shadow-sm"
-                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground")}>
-                <Icon className="h-4 w-4"/>
-                <span>{item.label}</span>
-              </Button>
-            </Link>);
-        })}
-      </nav>
-
-      <div className="flex items-center gap-2 sm:gap-3">
-        <MarketSelector className="hidden sm:inline-flex" />
-        <Button variant="ghost" size="icon" className="relative h-9 w-9 sm:h-10 sm:w-10 hover:bg-muted/50 transition-colors" asChild>
-          <Link href="/learner/cart">
-            <ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5"/>
+    // Same bar as the public site (logo, height, width, pill links), with the learner's own links.
+    return (<header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
+          <span data-tour="mobile-menu" className="md:hidden"><MobileNavDrawer items={drawerItems} title={<BrandLogo size="sm"/>}/></span>
+          {pathname.split("/").length > 3 && (<Button variant="ghost" size="sm" className="hidden items-center gap-1 text-muted-foreground hover:text-foreground xl:flex" onClick={() => router.back()}>
+              <ArrowLeft className="h-4 w-4"/>
+              <span>Back</span>
+            </Button>)}
+          <Link href="/learner/dashboard" aria-label="Phantom King, my dashboard" className="inline-flex shrink-0 items-center">
+            <BrandLogo collapseOnMobile priority/>
           </Link>
-        </Button>
+        </div>
 
-        <ModeToggle />
+        <nav aria-label="Learning" className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 md:flex xl:gap-1">
+          {LEARNER_NAV.map((item) => (<Button key={item.href} asChild variant="ghost" size="sm" className={cn("rounded-full px-3 text-[13px] font-medium xl:px-4", item.wideOnly && "hidden lg:inline-flex", isActive(item.href)
+                ? "bg-primary/10 text-primary hover:bg-primary/15"
+                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+              <Link href={item.href} data-tour={item.tour} aria-current={isActive(item.href) ? "page" : undefined}>{item.label}</Link>
+            </Button>))}
+        </nav>
 
-        {user && (<DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-full hover:bg-muted/50 transition-colors">
-                <Avatar className="h-9 w-9 sm:h-10 sm:w-10 border-2 border-primary/20">
-                  <AvatarFallback className="bg-primary/10 text-primary font-semibold text-xs sm:text-sm">
-                    {getUserInitials()}
-                  </AvatarFallback>
-                </Avatar>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56" align="end" forceMount>
-              <DropdownMenuLabel className="font-normal">
-                <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">
-                    {user.firstName && user.lastName
-                ? `${user.firstName} ${user.lastName}`
-                : "Learner"}
-                  </p>
-                  <p className="text-xs leading-none text-muted-foreground">
-                    {user.email}
-                  </p>
-                </div>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/learner/dashboard" className="cursor-pointer">
-                  <TrendingUp className="mr-2 h-4 w-4"/>
-                  <span>Dashboard</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/learner/my-courses" className="cursor-pointer">
-                  <BookOpen className="mr-2 h-4 w-4"/>
-                  <span>My Courses</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-destructive focus:text-destructive">
-                <LogOut className="mr-2 h-4 w-4"/>
-                <span>Log out</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>)}
+        <div className="flex shrink-0 items-center gap-2">
+          <PlanMemberBadge className="hidden xl:inline-flex" />
+          <span data-tour="cart"><CartLink className="h-9 rounded-full" /></span>
+          <LearnerTour />
+          <ModeToggle className="h-9 w-9 rounded-full" />
+
+          {user && (<DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" data-tour="account" aria-label="Open account menu" className="relative h-10 w-10 rounded-full p-0 hover:bg-muted/50">
+                  <Avatar className="h-9 w-9 border-2 border-primary/20">
+                    <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
+                      {getUserInitials()}
+                    </AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-64" align="end" forceMount>
+                <DropdownMenuLabel className="font-normal">
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm font-medium leading-none">
+                      {[user.firstName, user.lastName].filter(Boolean).join(" ") || "Learner"}
+                    </p>
+                    <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+                    {user.publicId && (<p className="font-mono text-[11px] leading-none text-muted-foreground">Account ID {user.publicId}</p>)}
+                    <PlanMemberBadge className="mt-1 w-fit" />
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {LEARNER_NAV.map((item) => {
+                    const Icon = icons[item.tour] ?? BookOpen;
+                    return (<DropdownMenuItem key={item.href} asChild>
+                      <Link href={item.href} className="cursor-pointer">
+                        <Icon className="mr-2 h-4 w-4"/>
+                        <span>{item.label === "Certificates" ? "My certificates" : item.label}</span>
+                      </Link>
+                    </DropdownMenuItem>);
+                })}
+                <DropdownMenuItem asChild>
+                  <Link href="/learner/payments" className="cursor-pointer">
+                    <Receipt className="mr-2 h-4 w-4"/>
+                    <span>My payments</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/learner/settings" className="cursor-pointer">
+                    <Settings className="mr-2 h-4 w-4"/>
+                    <span>Settings</span>
+                  </Link>
+                </DropdownMenuItem>
+                {user.role === "LEARNER" && !pathname.includes("/watch") && <DropdownMenuItem onSelect={() => window.dispatchEvent(new Event(LEARNER_TOUR_EVENT))}>
+                  <CircleHelp className="mr-2 h-4 w-4" aria-hidden="true" /><span>Quick website tour</span>
+                </DropdownMenuItem>}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/" className="cursor-pointer">
+                    <Globe className="mr-2 h-4 w-4"/>
+                    <span>Phantom King website</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-destructive focus:text-destructive">
+                  <LogOut className="mr-2 h-4 w-4"/>
+                  <span>Log out</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>)}
+        </div>
       </div>
-    </motion.header>);
+    </header>);
 }

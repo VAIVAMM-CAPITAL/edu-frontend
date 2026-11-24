@@ -1,10 +1,10 @@
 "use client";
+import { PageLoader } from "@/components/ui/page-loader";
 import { use, useMemo } from "react";
 import Link from "next/link";
 import { ArrowLeft, BookOpen, Check } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
     LearningPageHeader,
     LearningSurface,
@@ -15,13 +15,10 @@ import { DataList } from "@/components/learning/data-list";
 import { ProgressMeter } from "@/components/learning/progress-meter";
 import { useCourse } from "@/features/courses/hooks/use-courses";
 import { useCourseProgress } from "@/features/progress/hooks/use-progress";
+import { useAuthStore } from "@/lib/store/auth-store";
+import { canTrackCourseProgress } from "@/lib/course-progress-access";
 import { cn } from "@/lib/utils";
-
-function formatTime(seconds: number) {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
-}
+import { formatDuration as formatTime } from "@/lib/duration";
 
 export default function CourseProgressPage({
     params,
@@ -30,15 +27,18 @@ export default function CourseProgressPage({
 }) {
     const { courseId } = use(params);
     const { data: course, isLoading: courseLoading } = useCourse({ enabled: true, courseId });
-    const { data: progress, isLoading: progressLoading } = useCourseProgress({
-        enabled: true,
+    const user = useAuthStore(state => state.user);
+    const canTrackProgress = canTrackCourseProgress(course, user);
+    const { data: progress, isLoading: progressLoading, accessDenied, isError, refetch } = useCourseProgress({
+        enabled: canTrackProgress,
         courseId,
     });
 
     const progressPercentage = parseFloat(progress?.progress || "0");
-    const totalLessons =
-        course?.sections?.reduce((acc, section) => acc + (section.lessons?.length || 0), 0) || 0;
-    const completedLessons = progress?.lessonProgress?.filter((lp) => lp.completed).length || 0;
+    // The same counts the percentage is made of (videos started or finished out of the module's videos).
+    const totalVideos = progress?.videosTotal ?? 0;
+    const watchedVideos = progress?.videosWatched ?? 0;
+    const completedVideos = progress?.videosCompleted ?? 0;
 
     // The first lesson, in curriculum order, that has not been completed yet.
     // Derived entirely from data already on this page.
@@ -55,14 +55,10 @@ export default function CourseProgressPage({
         return null;
     }, [course, progress]);
 
-    if (courseLoading || progressLoading) {
+    if (courseLoading || (canTrackProgress && progressLoading)) {
         return (
             <LearningSurface>
-                <LearningPageHeader title="Loading..." />
-                <div className="space-y-4">
-                    <Skeleton className="h-28 w-full rounded-lg" />
-                    <Skeleton className="h-64 w-full rounded-lg" />
-                </div>
+                <PageLoader label="Loading your progress" />
             </LearningSurface>
         );
     }
@@ -80,6 +76,13 @@ export default function CourseProgressPage({
                 </Panel>
             </LearningSurface>
         );
+    }
+
+    if (!canTrackProgress || accessDenied) {
+        return <LearningSurface><LearningPageHeader title="Course progress" /><Panel><EmptyState title="Course access required" description="Progress is available after you have access to this module. Review the module to purchase or continue learning." icon={<BookOpen className="h-12 w-12" />} action={{ label: "View module", onClick: () => { window.location.href = `/learner/courses/${courseId}`; } }} /></Panel></LearningSurface>;
+    }
+    if (isError) {
+        return <LearningSurface><LearningPageHeader title="Course progress" /><Panel className="space-y-3 p-5"><p role="alert">Your progress could not be loaded. Please try again.</p><Button onClick={() => void refetch()}>Try again</Button></Panel></LearningSurface>;
     }
 
     return (
@@ -111,9 +114,9 @@ export default function CourseProgressPage({
                         </h2>
 
                         <ProgressMeter
-                            label="Course progress"
+                            label="Module progress"
                             value={progressPercentage}
-                            detail={`${completedLessons} of ${totalLessons} lessons completed`}
+                            detail={`${watchedVideos} of ${totalVideos} videos started or watched · ${completedVideos} finished`}
                         />
 
                         <DataList
@@ -149,7 +152,7 @@ export default function CourseProgressPage({
                             className="mt-4 block"
                         >
                             <Button className="w-full">
-                                {completedLessons === 0
+                                {watchedVideos === 0
                                     ? "Start course"
                                     : nextLesson
                                       ? "Continue course"

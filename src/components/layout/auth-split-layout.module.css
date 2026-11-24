@@ -1,0 +1,45 @@
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100dvh; background: var(--card); }
+.brandPane { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: space-between; height: 100dvh; min-height: 620px; isolation: isolate; overflow: hidden; padding: clamp(28px, 4vw, 64px); background: #131310; color: #f9f5eb; }
+.scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: linear-gradient(145deg, #29271f, #131310 48%, #262117); }
+.light { position: absolute; inset: -25%; background: linear-gradient(120deg, transparent 20%, #dfb86416 44%, transparent 68%); transform: translateX(-12%); animation: auth-light 24s ease-in-out infinite alternate; }
+.ribbons { position: absolute; width: 170%; height: 130%; max-width: none; left: -35%; bottom: -30%; }
+.flowBack { transform-origin: 50% 60%; animation: auth-drift-back 28s ease-in-out infinite alternate; }
+.flowFront { transform-origin: 50% 60%; animation: auth-drift-front 22s ease-in-out infinite alternate; }
+.veil { position: absolute; inset: 0; background: linear-gradient(180deg, #13131028, #131310b8 26%, #131310b0 62%, #13131020); }
+.home { position: relative; display: inline-flex; align-items: center; gap: 9px; align-self: flex-start; min-height: 44px; font-size: 12px; color: #d8d1c1; text-decoration: none; transition: color .2s; }
+.home:hover { color: #f2d590; }
+.identity { position: relative; max-width: 490px; padding: 48px 0 72px; }
+.logo { display: inline-flex; border-radius: 6px; color: #f9f5eb; }
+.headline { margin-top: 44px; font-family: var(--font-display, Georgia, serif); font-size: clamp(32px, 3.25vw, 54px); font-weight: 400; line-height: 1.16; letter-spacing: -.025em; text-wrap: balance; }
+.headline em { font-weight: 400; color: #e1c78e; }
+.subtitle { max-width: 32ch; margin-top: 22px; color: #d8d1c1; font-size: 15px; line-height: 1.75; }
+.bottom { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #d8d1c1; font-size: 11px; letter-spacing: .025em; }
+.motionToggle { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #d8c59b40; border-radius: 50%; background: #13131070; color: #eddfbd; }
+.motionToggle:hover { background: #b18d3f25; }
+.home:focus-visible, .logo:focus-visible, .motionToggle:focus-visible { outline: 2px solid #e1c78e; outline-offset: 5px; }
+.formPane { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 48px clamp(24px, 5vw, 96px); background: var(--card); color: var(--foreground); }
+.form { width: 100%; max-width: 420px; }
+.paused .flowBack, .paused .flowFront, .paused .light { animation-play-state: paused; }
+@keyframes auth-drift-back { from { transform: translate(-75px, 45px) rotate(-5deg) scale(1); } to { transform: translate(90px, -65px) rotate(5deg) scale(1.08); } }
+@keyframes auth-drift-front { from { transform: translate(55px, 65px) rotate(4deg) scale(1.02); } to { transform: translate(-85px, -55px) rotate(-4deg) scale(1.1); } }
+@keyframes auth-light { to { transform: translateX(12%); } }
+@media (min-width: 1920px) { .identity { max-width: 620px; } .headline { font-size: clamp(54px, 3vw, 76px); } .subtitle { font-size: 18px; } .form { max-width: 460px; } }
+@media (max-width: 1023px) {
+    .layout { grid-template-columns: 1fr; }
+    .brandPane { position: relative; height: auto; min-height: 0; padding: 16px 24px 22px; }
+    .identity { padding: 14px 0 12px; }
+    .logo :global(img) { width: 50px; height: 41px; }
+    .logo :global(strong) { font-size: 14px; }
+    .logo :global(small) { font-size: 9px; }
+    .headline { display: none; }
+    .subtitle { max-width: none; margin-top: 12px; font-size: 13px; }
+    .bottom { margin-top: 4px; }
+    .ribbons { bottom: -55%; }
+    .formPane { padding: 30px 24px 44px; }
+}
+@media (max-width: 359px) { .brandPane { padding-inline: 16px; } .formPane { padding-inline: 16px; } .logo :global(small) { font-size: 8px; } }
+@media (prefers-reduced-motion: reduce) {
+    .flowBack, .flowFront, .light { animation: none; }
+    .motionToggle { display: none; }
+    .home { transition: none; }
+}

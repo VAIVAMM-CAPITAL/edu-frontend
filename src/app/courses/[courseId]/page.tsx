@@ -10,7 +10,7 @@ export default async function CoursePage({
 }) {
   const { courseId } = await params;
   return (
-    <div className="primeLanding min-h-screen pt-16">
+    <div className="primeLanding min-h-screen pb-24 pt-16 lg:pb-0">
       <TopNav />
       <PublicCourseDetail courseId={courseId} />
       <Footer />

@@ -1,6 +1,7 @@
+import { apiBaseUrl } from '@/lib/api/base-url';
 import { Category } from '../types';
 import { parseJsonResponse, parseErrorResponse } from '@/lib/types/api';
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+const API_URL = apiBaseUrl();
 export const categoriesApi = {
     async getAll(): Promise<Category[]> {
         const response = await fetch(`${API_URL}/categories`, {

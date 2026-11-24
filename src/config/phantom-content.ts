@@ -176,45 +176,8 @@ export const SERVICE_CARDS: ServiceCard[] = [
   },
 ];
 
-export type MembershipTier = {
-  tier: string;
-  name: string;
-  features: string[];
-  /** Only the free tier is open today; pricing for the others is not yet set. */
-  available: boolean;
-  highlighted?: boolean;
-};
-
-export const MEMBERSHIP_TIERS: MembershipTier[] = [
-  {
-    tier: "Free",
-    name: "Market Explorer",
-    features: ["Starter lessons", "Glossary", "Selected research", "Newsletter", "Community announcements"],
-    available: true,
-  },
-  {
-    tier: "Pro",
-    name: "Phantom Trader",
-    features: ["Advanced courses", "Webinars", "Technical research library", "Trading journal templates"],
-    available: false,
-    highlighted: true,
-  },
-  {
-    tier: "Elite",
-    name: "King’s Circle",
-    features: ["Strategy workshops", "Macro research sessions", "Enhanced learning resources"],
-    available: false,
-  },
-  {
-    tier: "Institutional",
-    name: "Phantom Intelligence",
-    features: ["Professional research education", "Analytics training", "Custom workshops"],
-    available: false,
-  },
-];
-
 export const MEMBERSHIP_NOTE =
-  "Membership prices, regions and benefits are still being defined. Membership does not imply assured profit, privileged execution or regulated investment advice.";
+  "One-time payment gives lifetime access to the modules purchased, with no monthly or recurring charges. Every video is part of a paid module or plan; there is no free tier. Plans are priced per country and do not imply assured profit, privileged execution or regulated investment advice.";
 
 export const PRINCIPLES = ["Knowledge", "Repeatable process", "Discipline", "Risk controls", "Continuous improvement"];
 

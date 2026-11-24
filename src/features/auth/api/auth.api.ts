@@ -49,6 +49,17 @@ export const authApi = {
             message: string;
         }>(response);
     },
+    /** Whether an emailed reset link can still be used. */
+    async checkResetToken(token: string): Promise<{ valid: boolean }> {
+        const response = await fetch(`${getAuthBaseUrl()}/auth/reset-password/check`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token }),
+        });
+        if (response.status === 400) return { valid: false };
+        if (!response.ok) throw new Error('Could not check the reset link. Please try again.');
+        return parseJsonResponse<{ valid: boolean }>(response);
+    },
     async resetPassword(dto: ResetPasswordDto): Promise<{
         message: string;
     }> {

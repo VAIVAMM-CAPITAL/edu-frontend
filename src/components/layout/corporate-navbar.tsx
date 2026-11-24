@@ -29,8 +29,8 @@ export function CorporateNavbar() {
         }
         setScrolled(latest > 50);
     });
-    const handleLogout = () => {
-        logout();
+    const handleLogout = async () => {
+        await logout();
         queryClient.clear();
         if (typeof window !== 'undefined') {
             window.location.href = '/login';

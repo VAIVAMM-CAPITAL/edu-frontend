@@ -11,7 +11,7 @@ export function BackgroundCanvas() {
       aria-hidden="true"
       className="fixed inset-0 -z-10 transition-colors duration-700"
       style={{
-        backgroundColor: isPaper ? "var(--paper)" : "var(--ink)",
+        backgroundColor: isPaper ? "var(--paper)" : "var(--surface-ink)",
         transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
       }}
     />

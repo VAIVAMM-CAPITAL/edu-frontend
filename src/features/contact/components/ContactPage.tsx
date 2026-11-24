@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/marketing/motion/PageHeader";
 import { Reveal } from "@/components/marketing/motion/Reveal";
 import { AnimatedCtaRow } from "@/components/marketing/motion/AnimatedCtaRow";
 import { SectionHeading, cardClass } from "@/components/marketing/section";
+import { SocialLinks } from "@/components/marketing/SocialLinks";
 import { CONTACT_EMAIL } from "@/config/company";
 
 const TOPICS = [
@@ -66,24 +67,24 @@ export function ContactPage() {
 
           <Reveal as="section" className="mt-16">
             <div className={cardClass}>
-              {CONTACT_EMAIL ? (
-                <>
-                  <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-                    Email us and we will route your message to the right team.
-                  </p>
-                  <a
-                    href={`mailto:${CONTACT_EMAIL}`}
-                    className="mt-3 inline-block text-lg font-medium text-[var(--gold-bright)] underline-offset-4 hover:underline"
-                  >
-                    {CONTACT_EMAIL}
-                  </a>
-                </>
-              ) : (
-                <p className="text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                  Our support contact details are being finalised and will be published here. If you
-                  already have an account, sign in to reach your learning space.
-                </p>
-              )}
+              <h2 className="text-xl font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>
+                Contact our team
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                Email is our support channel. Open a draft with your question and we will route your
+                message to the right team.
+              </p>
+              <a
+                href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Phantom King support enquiry")}&body=${encodeURIComponent("Hello Phantom King team,\n\nI need help with:\n\n")}`}
+                className="mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--gold)] px-6 py-3 text-sm font-semibold text-[#171914] transition-colors hover:bg-[var(--gold-bright)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--gold-bright)]"
+              >
+                <Mail className="h-4 w-4" aria-hidden="true" />
+                Contact us
+              </a>
+              <p className="mt-3 text-xs" style={{ color: "var(--text-secondary)" }}>
+                Opens your email app with a draft. Review your message before sending.
+              </p>
+              <div className="mt-4"><SocialLinks /></div>
             </div>
           </Reveal>
 

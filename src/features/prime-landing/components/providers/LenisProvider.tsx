@@ -22,8 +22,11 @@ export function LenisProvider({ children }: Props) {
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
     if (prefersReduced) {
+      const updateScroll = () => setScrollY(window.scrollY);
+      updateScroll();
+      window.addEventListener("scroll", updateScroll, { passive: true });
       ScrollTrigger.refresh();
-      return;
+      return () => window.removeEventListener("scroll", updateScroll);
     }
 
     const lenis = new Lenis({
@@ -41,9 +44,24 @@ export function LenisProvider({ children }: Props) {
 
     const cleanup = bindLenisToScrollTrigger(lenis);
     const refreshId = window.setTimeout(() => ScrollTrigger.refresh(), 100);
+    let refreshTimer: number | undefined;
+    let lastHeight = 0;
+    const observer = new ResizeObserver(([entry]) => {
+      const height = Math.round(entry.contentRect.height);
+      if (height === lastHeight) return;
+      lastHeight = height;
+      window.clearTimeout(refreshTimer);
+      // Wait for an expanding course card to settle instead of refreshing pins every frame.
+      refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 160);
+    });
+    // Course data and expanded video lists change the position of later pinned chapters.
+    const main = document.querySelector(".primeLanding main");
+    if (main) observer.observe(main);
 
     return () => {
       window.clearTimeout(refreshId);
+      observer.disconnect();
+      window.clearTimeout(refreshTimer);
       cleanup();
       lenis.destroy();
       lenisRef.current = null;

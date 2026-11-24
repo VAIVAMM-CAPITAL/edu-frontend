@@ -19,8 +19,10 @@ interface SidebarItem {
 interface ModernSidebarProps {
     items: SidebarItem[];
     className?: string;
+    /** False when the page has no top bar: the phone menu button then sits in the top corner. */
+    belowNavbar?: boolean;
 }
-export function ModernSidebar({ items, className }: ModernSidebarProps) {
+export function ModernSidebar({ items, className, belowNavbar = true }: ModernSidebarProps) {
     const pathname = usePathname();
     const { collapsed, toggleCollapsed } = useSidebar();
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -30,8 +32,8 @@ export function ModernSidebar({ items, className }: ModernSidebarProps) {
         expanded: { width: "256px" },
         collapsed: { width: "80px" },
     };
-    const handleLogout = () => {
-        logout();
+    const handleLogout = async () => {
+        await logout();
         queryClient.clear();
         if (typeof window !== 'undefined') {
             window.location.href = '/login';
@@ -110,7 +112,8 @@ export function ModernSidebar({ items, className }: ModernSidebarProps) {
     </div>);
     return (<>
       
-      <Button variant="ghost" size="icon" className="fixed top-16 left-3 sm:top-20 sm:left-4 z-50 lg:hidden h-10 w-10 bg-background/95 backdrop-blur-sm border border-border shadow-lg hover:bg-background rounded-lg" onClick={() => setMobileOpen(!mobileOpen)}>
+      <Button variant="ghost" size="icon" aria-label={mobileOpen ? "Close menu" : "Open menu"} onClick={() => setMobileOpen(!mobileOpen)}
+        className={cn("fixed left-3 z-50 h-10 w-10 rounded-lg border border-border bg-background/95 shadow-lg backdrop-blur-sm hover:bg-background sm:left-4 lg:hidden", belowNavbar ? "top-16 sm:top-20" : "top-3 sm:top-4")}>
         {mobileOpen ? <X className="h-5 w-5"/> : <Menu className="h-5 w-5"/>}
       </Button>
 

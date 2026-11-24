@@ -24,6 +24,7 @@ export interface Enrollment {
         slug: string;
         description?: string | null;
         thumbnail?: string | null;
+        availableVideoCount?: number;
         price?: string | null;
         currency?: string | null;
         categoryId?: string | null;

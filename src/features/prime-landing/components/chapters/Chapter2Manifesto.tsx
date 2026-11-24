@@ -1,141 +1,59 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { gsap, ScrollTrigger, registerGsap } from "@/features/prime-landing/lib/gsap";
+import { motion, useReducedMotion } from "framer-motion";
+import { Brain, Compass, GraduationCap, ShieldAlert } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { useScrollStore } from "@/features/prime-landing/components/providers/ScrollStore";
+import { Eyebrow } from "@/features/prime-landing/components/ui/Eyebrow";
 
-const MANIFESTO =
-  "**Intelligence** over emotion. **Strategy** over speculation. " +
-  "We do not promise profits. We build **knowledge**. " +
-  "We do not ignore risk. We **respect** it.";
+const PRINCIPLES = [
+  { icon: Brain, title: "Intelligence over emotion", body: "Decisions come from analysis and a written plan, not from fear or excitement." },
+  { icon: Compass, title: "Strategy over speculation", body: "Every setup has a reason to enter, a level that proves it wrong and a target." },
+  { icon: GraduationCap, title: "We build knowledge", body: "We do not promise profits. We teach how markets move and why, step by step." },
+  { icon: ShieldAlert, title: "We respect risk", body: "Position sizing and risk controls come first, so one trade never decides an account." },
+];
 
-type Token = { text: string; bold: boolean };
-
-function tokenize(src: string): Token[] {
-  const out: Token[] = [];
-  const parts = src.split(/(\*\*[^*]+\*\*)/g).filter(Boolean);
-  for (const part of parts) {
-    const bold = part.startsWith("**") && part.endsWith("**");
-    const stripped = bold ? part.slice(2, -2) : part;
-    for (const word of stripped.split(/(\s+)/)) {
-      if (word === "") continue;
-      out.push({ text: word, bold });
-    }
-  }
-  return out;
-}
-
+/** What Phantom King stands for, as four short principles. */
 export function Chapter2Manifesto() {
-  const rootRef = useRef<HTMLElement>(null);
-  const wordsRef = useRef<(HTMLSpanElement | null)[]>([]);
-  const underlinesRef = useRef<(HTMLSpanElement | null)[]>([]);
+  const reduceMotion = useReducedMotion();
   const setChapter = useScrollStore((s) => s.setChapter);
-
-  const tokens = tokenize(MANIFESTO);
-
-  useEffect(() => {
-    registerGsap();
-    const root = rootRef.current;
-    if (!root) return;
-
-    const words = wordsRef.current.filter(Boolean) as HTMLSpanElement[];
-    const underlines = underlinesRef.current.filter(Boolean) as HTMLSpanElement[];
-
-    gsap.set(words, { opacity: 0.42 });
-    gsap.set(underlines, { scaleX: 0, transformOrigin: "left center" });
-
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: root,
-        start: "top 80%",
-        end: "bottom 20%",
-        scrub: 0.8,
-      },
-    });
-
-    words.forEach((w, i) => {
-      tl.to(w, { opacity: 1, duration: 0.15, ease: "none" }, i * 0.06);
-    });
-    underlines.forEach((u) => {
-      tl.to(u, { scaleX: 1, duration: 0.4, ease: "none" }, "<");
-    });
-
-    const chapterTrigger = ScrollTrigger.create({
-      trigger: root,
-      start: "top center",
-      end: "bottom center",
-      onEnter: () => setChapter("manifesto"),
-      onEnterBack: () => setChapter("manifesto"),
-    });
-
-    return () => {
-      tl.scrollTrigger?.kill();
-      tl.kill();
-      chapterTrigger.kill();
-    };
-  }, [setChapter]);
-
-  let boldIdx = 0;
-
   return (
-    <section
-      ref={rootRef}
+    <motion.section
       id="chapter-manifesto"
-      className="relative flex min-h-[120svh] items-center px-6 py-40"
-      style={{ backgroundColor: "var(--ink)" }}
-      aria-label="Manifesto"
+      className="relative w-full border-t border-[var(--fog)] py-12 sm:py-16"
+      style={{ backgroundColor: "var(--paper)" }}
+      aria-labelledby="principles-heading"
+      onViewportEnter={() => setChapter("manifesto")}
     >
-      <div className="mx-auto max-w-5xl">
-        <p
-          className="headline"
-          style={{
-            fontSize: "clamp(2rem, 5.5vw, 4.75rem)",
-            lineHeight: 1.18,
-            color: "var(--text-primary)",
-            textShadow: "0 1px 14px rgba(27,26,23,0.35)",
-          }}
-        >
-          {tokens.map((t, i) => {
-            const isSpace = /^\s+$/.test(t.text);
-            if (isSpace) return <span key={i}>{t.text}</span>;
-
-            if (t.bold) {
-              const uIdx = boldIdx++;
-              return (
-                <span
-                  key={i}
-                  ref={(el) => {
-                    wordsRef.current[i] = el;
-                  }}
-                  className="relative inline-block"
-                >
-                  <span className="relative">{t.text}</span>
-                  <span
-                    ref={(el) => {
-                      underlinesRef.current[uIdx] = el;
-                    }}
-                    className="absolute -bottom-1 left-0 right-0 block h-[3px] bg-[var(--gold)]"
-                    aria-hidden="true"
-                  />
-                </span>
-              );
-            }
-
-            return (
-              <span
-                key={i}
-                ref={(el) => {
-                  wordsRef.current[i] = el;
-                }}
-                className="inline-block"
-              >
-                {t.text}
-              </span>
-            );
-          })}
-        </p>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="max-w-2xl">
+          <Eyebrow onPaper>Our principles</Eyebrow>
+          <h2 id="principles-heading" className="display mt-3 text-[var(--text-primary)]" style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.5rem)", lineHeight: 1.15 }}>
+            Education first. <em className="italic text-[var(--gold-dark)]">No shortcuts around risk.</em>
+          </h2>
+        </div>
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {PRINCIPLES.map(({ icon: Icon, title, body }, index) => (
+            <motion.li
+              key={title}
+              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.45, delay: index * 0.06 }}
+            >
+              <Card className="h-full border-[var(--fog)] bg-[var(--paper-card)]">
+                <CardContent className="space-y-3 p-6 pt-6 sm:p-6">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--mist)] text-[var(--gold-dark)]">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <h3 className="text-base font-semibold text-[var(--text-primary)]">{title}</h3>
+                  <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{body}</p>
+                </CardContent>
+              </Card>
+            </motion.li>
+          ))}
+        </ul>
       </div>
-    </section>
+    </motion.section>
   );
 }
-

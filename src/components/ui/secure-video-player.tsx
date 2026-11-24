@@ -1,7 +1,8 @@
 "use client";
+import { PageLoader } from "@/components/ui/page-loader";
 import { useState, useEffect, useCallback } from "react";
-import { Loader2, Lock, Bug, RefreshCw } from "lucide-react";
-import axios from "axios";
+import { Lock, Bug, RefreshCw } from "lucide-react";
+import { apiClient } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { EnhancedVideoPlayer } from "./enhanced-video-player";
 import { BunnyEmbedPlayer } from "./bunny-embed-player";
@@ -38,21 +39,18 @@ export function SecureVideoPlayer({ lessonId, videoKey, className, autoPlay = fa
     const [status, setStatus] = useState<string | null>(null);
     const [debugInfo, setDebugInfo] = useState<DebugInfo | null>(null);
     const [showDebug, setShowDebug] = useState(false);
-    const { token } = useAuthStore();
+    const signedIn = useAuthStore((state) => !!state.user);
     const fetchDebugInfo = useCallback(async () => {
-        if (!lessonId || !token)
+        if (!lessonId || !signedIn)
             return;
         try {
-            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-            const { data } = await axios.get<DebugInfo>(`${baseUrl}/video-encoding/debug/${lessonId}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const { data } = await apiClient.get<DebugInfo>(`/video-encoding/debug/${lessonId}`);
             setDebugInfo(data);
         }
         catch (err) {
             void err;
         }
-    }, [lessonId, token]);
+    }, [lessonId, signedIn]);
     useEffect(() => {
         let isMounted = true;
         async function fetchUrl() {
@@ -60,7 +58,7 @@ export function SecureVideoPlayer({ lessonId, videoKey, className, autoPlay = fa
                 setIsLoading(false);
                 return;
             }
-            if (!token && lessonId) {
+            if (!signedIn && lessonId) {
                 setError('Authentication required');
                 setIsLoading(false);
                 return;
@@ -68,11 +66,8 @@ export function SecureVideoPlayer({ lessonId, videoKey, className, autoPlay = fa
             try {
                 setIsLoading(true);
                 setError(null);
-                const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
                 if (lessonId) {
-                    const { data } = await axios.get(`${baseUrl}/lessons/${lessonId}/play`, {
-                        headers: { Authorization: `Bearer ${token}` }
-                    });
+                    const { data } = await apiClient.get(`/lessons/${lessonId}/play`);
                     if (isMounted) {
                         setSignedUrl(data.signedUrl ?? null);
                         setEmbedUrl(data.embedUrl ?? null);
@@ -86,9 +81,8 @@ export function SecureVideoPlayer({ lessonId, videoKey, className, autoPlay = fa
                         setIsLoading(false);
                         return;
                     }
-                    const { data } = await axios.get(`${baseUrl}/files/storage/download-url`, {
+                    const { data } = await apiClient.get(`/files/storage/download-url`, {
                         params: { key: videoKey },
-                        headers: { Authorization: `Bearer ${token}` }
                     });
                     if (isMounted) {
                         setSignedUrl(data.url);
@@ -111,11 +105,10 @@ export function SecureVideoPlayer({ lessonId, videoKey, className, autoPlay = fa
         return () => {
             isMounted = false;
         };
-    }, [lessonId, videoKey, token]);
+    }, [lessonId, videoKey, signedIn]);
     if (isLoading) {
-        return (<div className={cn("flex items-center justify-center bg-black/90 aspect-video rounded-md", className)}>
-        <Loader2 className="h-8 w-8 text-white animate-spin"/>
-        <span className="ml-2 text-white text-sm">Loading secure content...</span>
+        return (<div className={cn("relative aspect-video overflow-hidden rounded-md bg-zinc-900", className)}>
+        <PageLoader variant="overlay" size="md" label="Loading secure video" delay={0} />
       </div>);
     }
     if (embedUrl && !error) {
@@ -157,7 +150,7 @@ export function SecureVideoPlayer({ lessonId, videoKey, className, autoPlay = fa
     }
     const isHlsUrl = signedUrl.includes('.m3u8') || signedUrl.includes('cloudfront.net');
     return (<div className={cn("relative", className)}>
-      <EnhancedVideoPlayer src={signedUrl} className="w-full" autoPlay={autoPlay} onError={(err) => {
+      <EnhancedVideoPlayer protectedContent src={signedUrl} className="w-full" autoPlay={autoPlay} onError={(err) => {
             setError(err);
             fetchDebugInfo();
         }}/>

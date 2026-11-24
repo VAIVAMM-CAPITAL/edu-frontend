@@ -91,7 +91,11 @@ export async function signIn({ context, page, baseURL, role }: SignInOptions) {
     const user = testUser(role);
     const token = testToken(role, user.id);
 
-    await context.addCookies([{ name: "auth-token", value: token, url: baseURL }]);
+    // pk_at is the session cookie the route guard reads today; auth-token is the older name, kept for older screens.
+    await context.addCookies([
+        { name: "pk_at", value: token, url: baseURL },
+        { name: "auth-token", value: token, url: baseURL },
+    ]);
 
     await page.addInitScript(
         ({ user, token }) => {

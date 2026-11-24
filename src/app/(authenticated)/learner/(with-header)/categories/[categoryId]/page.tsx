@@ -1,4 +1,5 @@
 "use client";
+import { PageLoader } from "@/components/ui/page-loader";
 import { use, useState } from "react";
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
@@ -43,8 +44,7 @@ export default function CategoryPage({
     if (categoryLoading) {
         return (
             <LearningSurface width="wide">
-                <LearningPageHeader title="Loading..." />
-                <Skeleton className="h-64 w-full rounded-lg" />
+                <PageLoader label="Loading category" />
             </LearningSurface>
         );
     }

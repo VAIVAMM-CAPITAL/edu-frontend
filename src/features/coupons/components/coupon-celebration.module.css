@@ -1,0 +1,119 @@
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147482000;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    cursor: pointer;
+    background: color-mix(in srgb, var(--ls-ink, #302e2a) 28%, transparent);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    animation: overlay-in 260ms ease-out both;
+}
+.leaving { animation: overlay-out 260ms ease-in both; }
+
+.glow {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(40rem 26rem at 50% 45%, color-mix(in srgb, var(--ls-ok, #16794a) 30%, transparent), transparent 70%),
+        radial-gradient(30rem 20rem at 50% 50%, color-mix(in srgb, var(--ls-accent, #cda851) 32%, transparent), transparent 72%);
+    animation: glow-pulse 1600ms ease-in-out infinite alternate;
+}
+
+.card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    width: min(100%, 22rem);
+    padding: 2.25rem 1.75rem 1.5rem;
+    border-radius: 1.25rem;
+    text-align: center;
+    color: var(--ls-ink, #302e2a);
+    background: var(--ls-paper, #fffdf8);
+    border: 1px solid color-mix(in srgb, var(--ls-accent, #cda851) 55%, transparent);
+    box-shadow:
+        0 30px 80px -20px rgb(0 0 0 / 0.45),
+        0 0 0 6px color-mix(in srgb, var(--ls-accent, #cda851) 14%, transparent);
+    animation: card-pop 620ms cubic-bezier(0.34, 1.56, 0.64, 1) 80ms both;
+}
+.leaving .card { animation: card-out 240ms ease-in both; }
+
+.check {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    margin-bottom: 0.5rem;
+    border-radius: 50%;
+    color: var(--ls-paper, #fff);
+    background: var(--ls-ok, #16794a);
+    box-shadow: 0 10px 30px -8px color-mix(in srgb, var(--ls-ok, #16794a) 70%, transparent);
+    animation: stamp 700ms cubic-bezier(0.34, 1.56, 0.64, 1) 260ms both;
+}
+.rings { position: absolute; top: 2.25rem; left: 50%; width: 4.5rem; height: 4.5rem; transform: translateX(-50%); pointer-events: none; }
+.rings i {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--ls-ok, #16794a);
+    opacity: 0;
+    animation: ring 1100ms ease-out 420ms both;
+}
+.rings i:nth-child(2) { border-color: var(--ls-accent, #cda851); animation-delay: 620ms; }
+
+.eyebrow {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ls-ok, #16794a);
+    animation: rise 420ms ease-out 420ms both;
+}
+.amount {
+    font-size: clamp(1.5rem, 6vw, 1.9rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    animation: rise 420ms ease-out 500ms both;
+}
+.meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.25rem; animation: rise 420ms ease-out 580ms both; }
+.code {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    border: 1px dashed var(--ls-accent, #cda851);
+    border-radius: 0.4rem;
+    padding: 0.2rem 0.6rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85rem;
+    color: var(--ls-accent-ink, #5f4f33);
+    background: var(--ls-accent-tint, #f4efe4);
+}
+.badge {
+    border-radius: 0.4rem;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--ls-paper, #fff);
+    background: var(--ls-ok, #16794a);
+}
+.hint { margin-top: 0.75rem; font-size: 0.75rem; opacity: 0.55; animation: rise 420ms ease-out 900ms both; }
+
+@keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes overlay-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes glow-pulse { from { opacity: 0.75; transform: scale(0.98); } to { opacity: 1; transform: scale(1.03); } }
+@keyframes card-pop { 0% { opacity: 0; transform: translateY(24px) scale(0.85); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes card-out { to { opacity: 0; transform: translateY(-10px) scale(0.96); } }
+@keyframes stamp { 0% { transform: scale(0) rotate(-45deg); } 60% { transform: scale(1.18) rotate(6deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes ring { 0% { opacity: 0.8; transform: scale(1); } 100% { opacity: 0; transform: scale(2.1); } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .overlay, .leaving, .glow, .card, .leaving .card, .check, .rings i, .eyebrow, .amount, .meta, .hint { animation: none; }
+    .rings { display: none; }
+}

@@ -1,4 +1,5 @@
 "use client";
+import { PageLoader } from "@/components/ui/page-loader";
 import { Suspense } from "react";
 import { PageTransition } from "@/components/page-transition";
 import { useCourseWizard } from "@/features/course-wizard/store";
@@ -14,7 +15,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { BackButton } from "@/components/ui/back-button";
 import { cn } from "@/lib/utils";
 export default function CourseCreationPage() {
-    return (<Suspense fallback={<div className="min-h-screen flex items-center justify-center"><p className="text-muted-foreground">Loading...</p></div>}><CourseCreationContent /></Suspense>);
+    return (<Suspense fallback={<PageLoader label="Loading the course builder" />}><CourseCreationContent /></Suspense>);
 }
 function CourseCreationContent() {
     const { currentStep, totalSteps, courseTitle } = useCourseWizard();

@@ -1,7 +1,15 @@
 import { apiClient } from '../client';
 export interface User {
     id: string;
+    /** Account ID shown to people, e.g. PHNTM-001. */
+    publicId?: string;
+    /** Current (highest) membership plan; upgrades counts earlier plans still on record. */
+    plan?: { planId: string; name: string; tier: number; since: string; upgrades: number } | null;
     email: string;
+    country?: string | null;
+    state?: string | null;
+    phone?: string | null;
+    address?: string | null;
     firstName?: string;
     lastName?: string;
     role: string;
@@ -18,6 +26,8 @@ export interface UsersResponse {
     };
 }
 export interface UpdateUserDto {
+    state?: string;
+    address?: string;
     firstName?: string;
     lastName?: string;
     email?: string;

@@ -1,6 +1,8 @@
+import type { GenerateCouponsDto } from "../types";
 import { apiClient } from '@/lib/api/client';
 import type { Coupon, CouponsResponse, CreateCouponDto, UpdateCouponDto, CouponFilters, CouponValidationResult, BulkCouponValidationResult, } from '../types';
 export const couponsApi = {
+    generate: async (dto: GenerateCouponsDto) => (await apiClient.post<{ generated: number; reused: boolean }>("/admin/coupons/generate", dto)).data,
     getAll: async (filters?: CouponFilters): Promise<CouponsResponse> => {
         const params = new URLSearchParams();
         if (filters?.search)
@@ -46,6 +48,20 @@ export const couponsApi = {
             couponId: string;
             isActive: boolean;
         }>(`/admin/coupons/${couponId}/deactivate`);
+        return data;
+    },
+    /** Show on the website for `days` days; with plans, the coupon is for those plans' checkout. */
+    /** Coupon advertising links for each plan. */
+    planLinks: async (): Promise<Array<{ planId: string; couponId: string; couponCode: string }>> => {
+        const { data } = await apiClient.get<Array<{ planId: string; couponId: string; couponCode: string }>>('/admin/coupons/plan-links');
+        return data;
+    },
+    advertise: async (couponId: string, input: { days: number; planIds: string[] }): Promise<Coupon & { endsEarly?: boolean }> => {
+        const { data } = await apiClient.patch<Coupon & { endsEarly?: boolean }>(`/admin/coupons/${couponId}/advertise`, input);
+        return data;
+    },
+    stopAdvertising: async (couponId: string): Promise<Coupon> => {
+        const { data } = await apiClient.delete<Coupon>(`/admin/coupons/${couponId}/advertise`);
         return data;
     },
     delete: async (couponId: string): Promise<{

@@ -88,11 +88,11 @@ export const queryKeys = {
     },
     cart: {
         all: () => ["cart"] as const,
-        list: () => [...queryKeys.cart.all(), "list"] as const,
+        list: (userId?: string, country?: string | null) => [...queryKeys.cart.all(), "list", userId, country] as const,
     },
     progress: {
         all: () => ["progress"] as const,
-        courseProgress: (courseId?: string) => [...queryKeys.progress.all(), "getCourseProgress", courseId] as const,
+        courseProgress: (courseId?: string, userId?: string, role?: string) => [...queryKeys.progress.all(), "getCourseProgress", courseId, userId, role] as const,
     },
     users: {
         all: () => ["users"] as const,

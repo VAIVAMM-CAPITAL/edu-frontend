@@ -1,13 +1,17 @@
 "use client";
+import { PageLoader } from "@/components/ui/page-loader";
+import { safeReturnPath, readAuthReturn, authReturnHref } from "@/lib/auth-return";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
-import { RefreshCw, Loader2 } from "lucide-react";
+import { Suspense, useState, useEffect } from "react";
+import { RefreshCw } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 function EmailVerificationPendingContent() {
     const searchParams = useSearchParams();
+    const [returnPath, setReturnPath] = useState<string | null>(null);
+    useEffect(() => { setReturnPath(safeReturnPath(searchParams.get("redirect")) ?? readAuthReturn()); }, [searchParams]);
     const email = searchParams.get("email") || "your email";
     return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
@@ -49,7 +53,7 @@ function EmailVerificationPendingContent() {
             
             <div className="text-center text-sm">
               <span className="text-muted-foreground">Already verified? </span>
-              <Link href="/login" className="text-primary hover:underline font-medium">
+              <Link href={authReturnHref("/login", returnPath)} className="text-primary hover:underline font-medium">
                 Go to Login
               </Link>
             </div>
@@ -59,16 +63,7 @@ function EmailVerificationPendingContent() {
     </div>);
 }
 export default function VerifyEmailPendingPage() {
-    return (<Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="space-y-1 text-center">
-            <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <Loader2 className="h-6 w-6 text-primary animate-spin"/>
-            </div>
-            <CardTitle className="text-2xl font-bold">Loading...</CardTitle>
-          </CardHeader>
-        </Card>
-      </div>}>
+    return (<Suspense fallback={<PageLoader variant="screen" label="Loading" />}>
       <EmailVerificationPendingContent />
     </Suspense>);
 }

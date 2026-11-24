@@ -1,13 +1,11 @@
+import { apiBaseUrl } from '@/lib/api/base-url';
 import { EnrollmentStats, RevenueStats, CoursePerformance, PlatformStats } from '../types';
 import { parseJsonResponse, parseErrorResponse, type ApiError } from '@/lib/types/api';
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-const getAuthHeaders = () => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('auth-token') : null;
-    return {
-        'Content-Type': 'application/json',
-        ...(token && { Authorization: `Bearer ${token}` }),
-    };
-};
+const API_URL = apiBaseUrl();
+// Session cookies are HTTP-only and sent automatically to same-origin /api.
+const getAuthHeaders = () => ({
+    'Content-Type': 'application/json',
+});
 export const analyticsApi = {
     async getEnrollmentStats(filters?: {
         startDate?: string;

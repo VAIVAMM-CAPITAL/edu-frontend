@@ -75,17 +75,17 @@ export function OpsList<T>({
 
     return (
         <Panel className="overflow-hidden">
-            <div className={cn(isFetching && "pointer-events-none opacity-50")}>
+            <div aria-busy={isFetching || undefined} className={cn(isFetching && "pointer-events-none opacity-50")}>
                 <div className={tableOnly}>
                     <Table>
                         <TableCaption className="sr-only">{caption}</TableCaption>
-                        <TableHeader>
+                        <TableHeader className="bg-[var(--ls-paper-quiet)]">
                             <TableRow className="border-[var(--ls-divider)]">
                                 {columns.map((column) => (
                                     <TableHead
                                         key={column.key}
                                         className={cn(
-                                            "text-[var(--ls-ink-quiet)]",
+                                            "text-xs font-semibold tracking-wide text-[var(--ls-ink-quiet)]",
                                             column.numeric && "text-right",
                                             column.headerClassName,
                                         )}
@@ -114,6 +114,7 @@ export function OpsList<T>({
                                                     ? "font-medium text-[var(--ls-ink)]"
                                                     : "text-[var(--ls-ink-quiet)]",
                                                 column.numeric && "ls-nums text-right",
+                                                "align-top leading-relaxed",
                                             )}
                                         >
                                             {column.cell(row)}
@@ -137,9 +138,10 @@ export function OpsList<T>({
                         <li key={getRowKey(row)} className="space-y-3 p-4">
                             <div className="space-y-1.5">
                                 <div className="flex items-start justify-between gap-3">
-                                    <p className="min-w-0 font-medium text-[var(--ls-ink)]">
+                                    {/* A div, not a p: cells may contain block elements (badges, stacked lines). */}
+                                    <div className="min-w-0 font-medium text-[var(--ls-ink)]">
                                         {primary.cell(row)}
-                                    </p>
+                                    </div>
                                     {badges.length > 0 ? (
                                         <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
                                             {badges.map((column) => (
@@ -151,12 +153,12 @@ export function OpsList<T>({
                                     ) : null}
                                 </div>
                                 {secondaries.map((column) => (
-                                    <p
+                                    <div
                                         key={column.key}
                                         className="truncate text-sm text-[var(--ls-ink-quiet)]"
                                     >
                                         {column.cell(row)}
-                                    </p>
+                                    </div>
                                 ))}
                             </div>
 

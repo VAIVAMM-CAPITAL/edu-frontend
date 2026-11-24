@@ -1,0 +1,58 @@
+.card {
+  --module-ink: var(--text-primary, var(--ls-ink, var(--foreground)));
+  --module-muted: var(--text-secondary, var(--ls-ink-quiet, var(--muted-foreground)));
+  --module-border: var(--fog, var(--ls-divider, var(--border)));
+  --module-paper: var(--paper-card, var(--ls-paper, var(--card)));
+  --module-tint: var(--mist, var(--ls-paper-quiet, var(--muted)));
+  --module-accent: var(--gold-bright, var(--ls-accent-ink, var(--secondary)));
+  --art-tone: #b98b42;
+  --art-light: #f7d999;
+  --art-deep: #705021;
+  display: flex; flex-direction: column; min-width: 0; height: 100%; overflow: hidden;
+  border: 1px solid var(--module-border); border-radius: 14px; color: var(--module-ink); background: var(--module-paper);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.card[data-theme="forex"] { --art-tone: #267be0; --art-light: #8acbff; --art-deep: #194c9c; }
+.card[data-theme="risk"] { --art-tone: #e56e40; --art-light: #ffc08a; --art-deep: #943d2b; }
+.card[data-theme="mindset"] { --art-tone: #b45cce; --art-light: #efb1f5; --art-deep: #6a378f; }
+.card[data-theme="liquidity"] { --art-tone: #129b91; --art-light: #83e8d5; --art-deep: #086068; }
+.card[data-theme="structure"] { --art-tone: #5e67dc; --art-light: #b9bcff; --art-deep: #343d91; }
+.card[data-theme="gold"] { --art-tone: #d5a332; --art-light: #ffe6a0; --art-deep: #94651b; }
+.card[data-theme="crypto"] { --art-tone: #8760eb; --art-light: #cbb3ff; --art-deep: #4b2c9b; }
+.card:focus-within { border-color: var(--module-accent); }
+@media (hover: hover) { .card:hover { border-color: var(--module-accent); box-shadow: 0 12px 28px -22px #17130e55; transform: translateY(-2px); } }
+.artwork { position: relative; aspect-ratio: 2.1; overflow: hidden; border-bottom: 1px solid var(--module-border); background: radial-gradient(ellipse at 28% 12%, color-mix(in srgb, var(--art-light) 24%, transparent), transparent 65%), linear-gradient(145deg, color-mix(in srgb, var(--art-tone) 10%, var(--module-paper)), color-mix(in srgb, var(--art-tone) 21%, var(--module-paper))); perspective: 700px; }
+.thumbnail { width: 100%; height: 100%; object-fit: cover; }
+.editorial { height: 100%; position: relative; color: var(--art-tone); transform-style: preserve-3d; }
+.editorial::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, #ffffff30 48%, transparent 65%); transform: translateX(-120%); transition: transform 650ms ease; pointer-events: none; }
+.editorial :global(.module-editorial-artwork) { position: absolute; width: 100%; height: 100%; inset: 0; transform: rotateX(0) rotateY(0); transition: transform 450ms cubic-bezier(.2,.7,.2,1), filter 450ms ease; filter: drop-shadow(0 8px 5px color-mix(in srgb, var(--art-deep) 15%, transparent)); }
+.editorial :global(.module-art-object) { transform-origin: 50% 55%; transition: transform 450ms cubic-bezier(.2,.7,.2,1); }
+@media (hover: hover) and (pointer: fine) {
+  .card:hover .editorial :global(.module-editorial-artwork) { transform: rotateX(6deg) rotateY(-7deg) scale(1.025); filter: drop-shadow(4px 14px 7px color-mix(in srgb, var(--art-deep) 23%, transparent)); }
+  .card:hover .editorial :global(.module-art-object) { transform: translateY(-4px); }
+  .card:hover .editorial::after { transform: translateX(120%); }
+}
+.card:focus-within .editorial :global(.module-art-object) { transform: translateY(-4px); }
+.artworkLabel { position: absolute; z-index: 1; top: 15px; left: 18px; max-width: calc(100% - 36px); font-size: 10px; letter-spacing: .04em; color: var(--module-muted); }
+.mediaLabel, .purchased { position: absolute; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--module-border); border-radius: 6px; background: var(--module-paper); padding: 5px 8px; font-size: 11px; font-weight: 500; }
+.mediaLabel { bottom: 12px; left: 16px; }
+.purchased { right: 12px; bottom: 12px; color: #16794a; background: #e7f4ec; border-color: #b6dfc5; }
+.body { padding: 20px; flex: 1; }
+.metadata { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--module-muted); font-size: 12px; }
+.metadata span, .structure { display: inline-flex; align-items: center; gap: 6px; }
+.title { font-family: var(--font-sans, sans-serif); font-size: 18px; font-weight: 600; line-height: 1.4; margin: 12px 0 8px; letter-spacing: -.02em; min-height: 0; overflow-wrap: anywhere; }
+.title a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 13px; line-height: 1.7; color: var(--module-muted); }
+.structure { display: flex; flex-wrap: wrap; font-size: 11px; color: var(--module-muted); margin-top: 16px; }
+.footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--module-border); padding: 14px 20px; }
+.price { min-width: 0; max-width: 100%; }
+.priceAmount { font-size: 17px; font-weight: 600; color: var(--module-ink); }
+.priceLabel { color: var(--module-muted); font-size: 12px; flex-wrap: wrap; }
+.paymentNote { display: block; font-size: 10px; margin-top: 2px; color: var(--module-muted); }
+.access { font-size: 12px; font-weight: 500; color: var(--module-accent); }
+.action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--module-border); border-radius: 8px; font-size: 12px; font-weight: 600; transition: border-color 160ms, background 160ms; }
+.action:hover { background: var(--module-tint); border-color: var(--module-accent); }
+.action:focus-visible { outline: 2px solid var(--module-accent); outline-offset: 3px; }
+.featured { box-shadow: 0 20px 56px -36px #17130e55; }
+@media (max-width: 639px) { .title { min-height: 0; } .body { padding: 18px; } .footer { padding: 14px 18px; } }
+@media (prefers-reduced-motion: reduce) { .card, .action, .editorial::after, .editorial :global(.module-editorial-artwork), .editorial :global(.module-art-object) { transition: none; } .card:hover, .card:hover .editorial :global(.module-editorial-artwork), .card:hover .editorial :global(.module-art-object), .card:focus-within .editorial :global(.module-art-object) { transform: none; } .editorial::after { display: none; } }

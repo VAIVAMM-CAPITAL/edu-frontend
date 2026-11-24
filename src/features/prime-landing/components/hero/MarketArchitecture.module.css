@@ -3,7 +3,7 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  background: linear-gradient(135deg, #141a18, #1b1a17 56%, #30281c);
+  background: var(--hero-scene-background);
 }
 .grid {
   position: absolute;
@@ -43,13 +43,7 @@
 .shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    #17191430,
-    #1b1a17b3 35%,
-    #1b1a1780 65%,
-    #1b1a17 100%
-  );
+  background: var(--hero-shade);
 }
 @keyframes market-drift {
   from {

@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
-    "test:all": "pnpm typecheck && pnpm lint && pnpm test:e2e"
+    "test:all": "pnpm typecheck && pnpm lint && pnpm test:e2e",
+    "test:duration": "node --test tests/duration.test.cjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.3.4",
@@ -30,9 +31,6 @@
     "@radix-ui/react-switch": "^1.2.6",
     "@radix-ui/react-tabs": "^1.0.4",
     "@radix-ui/react-toast": "^1.1.5",
-    "@react-three/drei": "^10.0.0-rc.1",
-    "@react-three/fiber": "^9.0.0-rc.1",
-    "@react-three/postprocessing": "^3.0.0-rc.1",
     "@tanstack/react-query": "^4.36.1",
     "@types/canvas-confetti": "^1.9.0",
     "axios": "^1.15.2",
@@ -47,7 +45,6 @@
     "lucide-react": "^0.555.0",
     "next": "16.2.6",
     "next-themes": "^0.4.6",
-    "postprocessing": "^6.36.4",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "react-hook-form": "^7.51.0",
@@ -57,7 +54,6 @@
     "sonner": "^1.4.0",
     "tailwind-merge": "^3.4.0",
     "tailwindcss-animate": "^1.0.7",
-    "three": "^0.170.0",
     "zod": "^3.23.8",
     "zustand": "^4.5.2"
   },

@@ -5,6 +5,8 @@ export interface UserWithDates extends User {
     updatedAt?: string;
 }
 export interface UpdateUserDto {
+    state?: string;
+    address?: string;
     firstName?: string;
     lastName?: string;
     role?: 'LEARNER' | 'INSTRUCTOR' | 'CORPORATE_ADMIN' | 'PLATFORM_ADMIN';

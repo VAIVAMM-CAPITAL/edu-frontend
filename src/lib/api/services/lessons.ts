@@ -3,12 +3,48 @@ export interface QuizQuestionEntity {
     quizQuestionId: string;
     lessonId: string;
     question: string;
+    /** isCorrect is present only for course managers; learners never receive the answer key. */
     answers: {
         text: string;
-        isCorrect: boolean;
+        isCorrect?: boolean;
     }[];
     explanation?: string;
     order: number;
+}
+/** Server-graded quiz attempt. */
+export interface QuizAttemptResult {
+    quizAttemptId: string;
+    submittedAt: string;
+    score: number;
+    passed: boolean;
+    passingPercentage: number;
+    correctCount: number;
+    totalQuestions: number;
+    attemptsUsed: number;
+    attemptsAllowed: number | null;
+    attemptsRemaining: number | null;
+    courseProgress: number | null;
+    nextUnlocked?: { lessonId: string; title: string; type: "VIDEO" | "TEXT" | "QUIZ" } | null;
+    /** Set when this final-quiz score opened the learner's next owned module. */
+    moduleUnlocked?: { courseId: string; title: string } | null;
+    results: {
+        quizQuestionId: string;
+        selectedIndex: number;
+        correct: boolean;
+        /** Revealed once the quiz is passed or no attempts remain. */
+        correctIndex: number | null;
+        explanation: string | null;
+    }[];
+}
+export interface QuizAttemptsSummary {
+    lessonId: string;
+    passingPercentage: number;
+    attemptsAllowed: number | null;
+    attemptsUsed: number;
+    attemptsRemaining: number | null;
+    passed: boolean;
+    bestScore: number;
+    attempts: { quizAttemptId: string; score: number; passed: boolean; createdAt: string }[];
 }
 export interface Lesson {
     lessonId: string;
@@ -23,6 +59,7 @@ export interface Lesson {
         url: string;
     }[];
     quizSettings?: {
+        final?: boolean;
         passingPercentage?: number;
         timeLimitMinutes?: number;
         attemptsAllowed?: number;
@@ -75,6 +112,14 @@ export interface UpdateLessonDto {
 export const lessonsApi = {
     getById: async (id: string): Promise<Lesson> => {
         const { data } = await apiClient.get(`/lessons/${id}`);
+        return data;
+    },
+    submitQuiz: async (lessonId: string, answers: Record<string, number>): Promise<QuizAttemptResult> => {
+        const { data } = await apiClient.post(`/lessons/${lessonId}/quiz/attempts`, { answers });
+        return data;
+    },
+    getQuizAttempts: async (lessonId: string): Promise<QuizAttemptsSummary> => {
+        const { data } = await apiClient.get(`/lessons/${lessonId}/quiz/attempts`);
         return data;
     },
     create: async (dto: CreateLessonDto): Promise<Lesson> => {

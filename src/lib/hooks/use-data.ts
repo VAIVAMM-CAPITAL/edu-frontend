@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuthStore } from '../store/auth-store';
 import { queryKeys } from '../query-keys';
-import { axiosGet, axiosPost, axiosPut, axiosDelete } from '../api/client';
+import { apiClient, axiosGet, axiosPost, axiosPut, axiosDelete } from '../api/client';
 import { Category } from '../api/services/categories';
 import { CourseProgress, UpdateProgressDto } from '../api/services/progress';
 import { CartItem, AddToCartDto } from '../api/services/cart';
@@ -58,18 +59,30 @@ interface UseCourseProgressParams {
     courseId?: string;
 }
 export function useCourseProgress({ enabled, courseId }: UseCourseProgressParams = {}) {
-    const fetchCourseProgress = async (): Promise<CourseProgress> => {
-        const res = await axiosGet<CourseProgress>(`progress/courses/${courseId}`);
-        return res.data;
-    };
-    return useQuery({
-        staleTime: Infinity,
-        queryFn: fetchCourseProgress,
-        enabled: !!courseId && enabled !== false,
-        queryKey: queryKeys.progress.courseProgress(courseId),
+    const { user, isHydrated } = useAuthStore();
+    const query = useQuery({
+        staleTime: 10000,
+        refetchOnMount: "always",
+        refetchOnWindowFocus: true,
+        retry: (failures, error: { response?: { status?: number } }) => ![401, 403, 404].includes(error.response?.status ?? 0) && failures < 1,
+        queryFn: async (): Promise<CourseProgress | null> => {
+            try {
+                const res = await axiosGet<CourseProgress>(`progress/courses/${courseId}`);
+                return res.data;
+            } catch (error) {
+                // Access can be revoked after course details were fetched. This is a locked state,
+                // never an empty progress record or a reason to retry a forbidden endpoint.
+                if ((error as { response?: { status?: number } }).response?.status === 403) return null;
+                throw error;
+            }
+        },
+        enabled: !!courseId && enabled === true && isHydrated && !!user?.id,
+        queryKey: queryKeys.progress.courseProgress(courseId, user?.id, user?.role),
     });
+    return { ...query, accessDenied: query.data === null };
 }
 export const useUpdateProgress = () => {
+    const { user } = useAuthStore();
     const queryClient = useQueryClient();
     const fetchUpdateProgressMutationFunction = async ({ courseId, dto, }: {
         courseId: string;
@@ -82,7 +95,8 @@ export const useUpdateProgress = () => {
         mutationKey: ["updateProgress"],
         mutationFn: fetchUpdateProgressMutationFunction,
         onSuccess: (data, variables) => {
-            queryClient.setQueryData(queryKeys.progress.courseProgress(variables.courseId), data);
+            queryClient.setQueryData(queryKeys.progress.courseProgress(variables.courseId, user?.id, user?.role), data);
+            queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.all() });
         },
     });
 };
@@ -90,15 +104,18 @@ interface UseCartParams {
     enabled?: boolean;
 }
 export function useCart({ enabled }: UseCartParams = {}) {
-    const fetchCart = async (): Promise<CartItem[]> => {
-        const res = await axiosGet<CartItem[]>("cart");
-        return res.data;
-    };
+    const user = useAuthStore(state => state.user);
+        const isHydrated = useAuthStore(state => state.isHydrated);
     return useQuery({
-        staleTime: Infinity,
-        queryFn: fetchCart,
-        enabled: enabled !== false,
-        queryKey: queryKeys.cart.list(),
+        staleTime: 10000,
+        refetchOnMount: "always",
+        refetchOnWindowFocus: "always",
+        queryFn: async ({ signal }): Promise<CartItem[]> => {
+            const res = await apiClient.get<CartItem[]>('/cart', { signal });
+            return res.data;
+        },
+        enabled: enabled !== false && isHydrated && !!user?.id,
+        queryKey: queryKeys.cart.list(user?.id, user?.country),
     });
 }
 export const useAddToCart = () => {
@@ -110,11 +127,7 @@ export const useAddToCart = () => {
     return useMutation({
         mutationKey: ["addToCart"],
         mutationFn: fetchAddToCartMutationFunction,
-        onSuccess: () => {
-            queryClient.invalidateQueries({
-                queryKey: queryKeys.cart.all(),
-            });
-        },
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.cart.all() }),
     });
 };
 export const useRemoveFromCart = () => {
@@ -125,11 +138,7 @@ export const useRemoveFromCart = () => {
     return useMutation({
         mutationKey: ["removeFromCart"],
         mutationFn: fetchRemoveFromCartMutationFunction,
-        onSuccess: () => {
-            queryClient.invalidateQueries({
-                queryKey: queryKeys.cart.all(),
-            });
-        },
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.cart.all() }),
     });
 };
 export const useClearCart = () => {
@@ -140,11 +149,7 @@ export const useClearCart = () => {
     return useMutation({
         mutationKey: ["clearCart"],
         mutationFn: fetchClearCartMutationFunction,
-        onSuccess: () => {
-            queryClient.invalidateQueries({
-                queryKey: queryKeys.cart.all(),
-            });
-        },
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.cart.all() }),
     });
 };
 interface UseEnrollmentsParams {

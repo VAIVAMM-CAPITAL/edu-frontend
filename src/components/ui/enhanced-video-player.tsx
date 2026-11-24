@@ -1,8 +1,11 @@
 "use client";
+import { PageLoader } from "@/components/ui/page-loader";
 import { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle, } from "react";
 import Hls from "hls.js";
+import { useProtectedVideoWatermark, WatermarkRecovery } from "./use-protected-video-watermark";
+import { deterProtectedVideoShortcut, deterProtectedVideoContextMenu } from "@/lib/protected-video-deterrents";
 import { cn } from "@/lib/utils";
-import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, Loader2, AlertCircle, RefreshCw, SkipBack, SkipForward, PictureInPicture2, Subtitles, Check, ChevronLeft, } from "lucide-react";
+import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, AlertCircle, RefreshCw, SkipBack, SkipForward, PictureInPicture2, Subtitles, Check, ChevronLeft } from "lucide-react";
 interface QualityLevel {
     index: number;
     height: number;
@@ -18,6 +21,7 @@ interface SubtitleTrack {
 }
 interface EnhancedVideoPlayerProps {
     src: string | null;
+    protectedContent?: boolean;
     className?: string;
     autoPlay?: boolean;
     onTimeUpdate?: (currentTime: number, duration: number) => void;
@@ -50,7 +54,7 @@ const formatTime = (seconds: number): string => {
     return `${mins}:${secs.toString().padStart(2, "0")}`;
 };
 type SettingsMenu = "main" | "quality" | "speed" | "subtitles";
-export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVideoPlayerProps>(({ src, className, autoPlay = false, onTimeUpdate, onLoadedMetadata, initialPosition = 0, onError, onEnded, poster, title, }, ref) => {
+export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVideoPlayerProps>(({ src, protectedContent = false, className, autoPlay = false, onTimeUpdate, onLoadedMetadata, initialPosition = 0, onError, onEnded, poster, title, }, ref) => {
     const videoRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<Hls | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -74,6 +78,14 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
     const [playbackSpeed, setPlaybackSpeed] = useState(1);
     const [subtitleTracks, setSubtitleTracks] = useState<SubtitleTrack[]>([]);
     const [currentSubtitle, setCurrentSubtitle] = useState<number>(-1);
+    const watermark = useProtectedVideoWatermark({
+        wrapperRef: containerRef, enabled: protectedContent && !!src, sourceKey: src,
+        pause: () => videoRef.current?.pause(),
+        resume: () => { void videoRef.current?.play().catch(() => { /* Browser controls can retry playback. */ }); },
+    });
+    const watermarkRef = useRef(watermark);
+    watermarkRef.current = watermark;
+
     useImperativeHandle(ref, () => ({
         play: () => videoRef.current?.play(),
         pause: () => videoRef.current?.pause(),
@@ -244,6 +256,7 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
         if (!video)
             return;
         const handleTimeUpdate = () => {
+            if (!watermarkRef.current.canPlay()) { video.pause(); return; }
             setCurrentTime(video.currentTime);
             onTimeUpdate?.(video.currentTime, video.duration);
             if (video.buffered.length > 0) {
@@ -310,6 +323,7 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
         const handleKeyDown = (e: KeyboardEvent) => {
             if (!containerRef.current?.contains(document.activeElement))
                 return;
+            if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
             const video = videoRef.current;
             if (!video)
                 return;
@@ -471,15 +485,13 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
         return level?.name || "Unknown";
     };
     const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
-    return (<div ref={containerRef} className={cn("group relative overflow-hidden bg-black aspect-video rounded-lg select-none", className)} onMouseMove={resetHideControlsTimer} onMouseLeave={() => isPlaying && setShowControls(false)} tabIndex={0}>
+    return (<div ref={containerRef} onKeyDownCapture={protectedContent && src ? deterProtectedVideoShortcut : undefined} onContextMenu={protectedContent && src ? deterProtectedVideoContextMenu : undefined} className={cn("group relative overflow-hidden bg-black aspect-video rounded-lg select-none", className)} onMouseMove={resetHideControlsTimer} onMouseLeave={() => isPlaying && setShowControls(false)} tabIndex={0}>
         
-        <video ref={videoRef} className="w-full h-full object-contain" playsInline poster={poster} onClick={togglePlay} onDoubleClick={toggleFullscreen}/>
+        <WatermarkRecovery blocked={watermark.blocked} onResume={watermark.recover} />
+        <video controlsList={protectedContent ? "nodownload" : undefined} ref={videoRef} className="w-full h-full object-contain" playsInline poster={poster} onClick={togglePlay} onDoubleClick={toggleFullscreen}/>
 
         
-        {isLoading && !error && (<div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-20">
-            <Loader2 className="h-12 w-12 text-primary animate-spin"/>
-            <span className="mt-3 text-white/80 text-sm">Loading video...</span>
-          </div>)}
+        {isLoading && !error && <PageLoader variant="overlay" size="md" label="Loading video" delay={0} className="z-20" />}
 
         
         {error && (<div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-gray-900 to-black z-20 p-6">

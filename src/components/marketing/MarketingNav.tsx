@@ -1,19 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { CartLink } from "@/components/commerce/cart-link";
+import { useAuthStore } from "@/lib/store/auth-store";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
-import { defaultTransition, fadeUp, staggerContainer } from "@/lib/marketing-motion";
-import { PRIMARY_NAV } from "@/config/site-nav";
+import { PRIMARY_NAV, signedInHome } from "@/config/site-nav";
 import { parseNavHref, scrollToHash } from "@/lib/site-navigation";
-import { Button } from "@/features/prime-landing/components/ui/Button";
-import { useScrollStore } from "@/features/prime-landing/components/providers/ScrollStore";
+import { Menu, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ModeToggle } from "@/components/theme-toggle";
 import { MarketSelector } from "@/components/commerce/market-selector";
 
 type MarketingNavProps = {
-  /** Landing homepage: hide on scroll down, theme from scroll store */
+  /** Landing uses a translucent header; both variants remain available while scrolling. */
   variant?: "landing" | "static";
 };
 
@@ -21,89 +23,14 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
   const router = useRouter();
   const pathname = usePathname();
   const isLanding = variant === "landing";
-  const scrollY = useScrollStore((s) => s.scrollY);
-  const theme = useScrollStore((s) => s.theme);
-  const [visible, setVisible] = useState(!isLanding);
+  const signedIn = useAuthStore(state => state.isHydrated && !!state.user);
+  const role = useAuthStore(state => state.user?.role);
+  // Cart is for learners; admins get their console instead.
+  const showCart = signedIn && role !== "PLATFORM_ADMIN";
+  const home = signedInHome(role);
+  // Until the saved sign-in is restored, show neither "Start learning" nor "My learning" (no signed-out flash).
+  const authKnown = useAuthStore(state => state.isHydrated);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [logoKey, setLogoKey] = useState(0);
-  const [hoveredHref, setHoveredHref] = useState<string | null>(null);
-  const hasAnimatedRef = useRef(false);
-  const lastYRef = useRef(0);
-
-  const navTheme = isLanding ? theme : "ink";
-  const isPaper = navTheme === "paper";
-
-  useEffect(() => {
-    // Landing page uses Lenis + scroll store. Other pages use native scroll.
-    if (!isLanding) return;
-
-    const heroThreshold = window.innerHeight * 0.6;
-    const pastHero = scrollY > heroThreshold;
-
-    if (!pastHero) {
-      setVisible(true);
-      lastYRef.current = scrollY;
-      if (!hasAnimatedRef.current) {
-        hasAnimatedRef.current = true;
-        setLogoKey((k) => k + 1);
-      }
-      return;
-    }
-
-    const lastY = lastYRef.current;
-    const delta = scrollY - lastY;
-    lastYRef.current = scrollY;
-
-    const DEADZONE = 8;
-    if (delta > DEADZONE) setVisible(false);
-    else if (delta < -DEADZONE) setVisible(true);
-
-    if (!hasAnimatedRef.current) {
-      hasAnimatedRef.current = true;
-      setLogoKey((k) => k + 1);
-    }
-  }, [scrollY, isLanding]);
-
-  useEffect(() => {
-    if (isLanding) return;
-
-    const DEADZONE = 8;
-    const TOP_STICKY = 96;
-    let raf = 0;
-
-    const onScroll = () => {
-      if (raf) return;
-      raf = window.requestAnimationFrame(() => {
-        raf = 0;
-        const y = window.scrollY || 0;
-        const lastY = lastYRef.current;
-        const delta = y - lastY;
-        lastYRef.current = y;
-
-        if (y < TOP_STICKY) {
-          setVisible(true);
-        } else if (delta > DEADZONE) {
-          setVisible(false);
-        } else if (delta < -DEADZONE) {
-          setVisible(true);
-        }
-
-        if (!hasAnimatedRef.current) {
-          hasAnimatedRef.current = true;
-          setLogoKey((k) => k + 1);
-        }
-      });
-    };
-
-    // Initialize.
-    lastYRef.current = typeof window !== "undefined" ? window.scrollY || 0 : 0;
-    setVisible(true);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (raf) window.cancelAnimationFrame(raf);
-    };
-  }, [isLanding]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -151,128 +78,84 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
       </Link>
 
       <nav
-        className={`fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-4 px-4 py-3 transition-all duration-500 sm:px-6 lg:px-10 lg:py-4 ${
-          visible ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"
-        }`}
+        className="fixed inset-x-0 top-0 z-50 border-b"
         style={{
           // Solid ink on static pages avoids logo/header seams on Windows (blur + opacity).
-          background: isPaper ? "rgba(252,251,248,0.92)" : isLanding ? "rgba(27,26,23,0.92)" : "#1b1a17",
-          backdropFilter: isLanding ? "blur(10px)" : undefined,
-          WebkitBackdropFilter: isLanding ? "blur(10px)" : undefined,
-          color: isPaper ? "var(--ink)" : "white",
+          background: "var(--nav-background)",
+          borderColor: "var(--nav-border)",
+          backdropFilter: isLanding ? "blur(12px)" : undefined,
+          WebkitBackdropFilter: isLanding ? "blur(12px)" : undefined,
+          color: "var(--text-primary)",
         }}
         aria-label="Primary"
       >
-        <Link
-          key={logoKey}
-          href="/"
-          className={`group inline-flex shrink-0 items-center bg-transparent transition-transform duration-500 ease-out hover:scale-[1.03] active:scale-[0.99]${logoKey > 0 && isLanding ? " logo-appear" : ""}`}
-          aria-label="Phantom King home"
-        >
-          <BrandLogo collapseOnMobile priority />
-        </Link>
-
-        <ul
-          className="relative hidden min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto rounded-full border px-1.5 py-1 text-xs lg:flex xl:text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          style={{
-            borderColor: isPaper ? "rgba(27,26,23,0.08)" : "rgba(255,255,255,0.08)",
-            background: isPaper ? "rgba(27,26,23,0.03)" : "rgba(255,255,255,0.04)",
-          }}
-          onMouseLeave={() => setHoveredHref(null)}
-        >
-          {PRIMARY_NAV.map((item) => {
-            const active = pathname === item.href;
-            const hovered = hoveredHref === item.href;
-            return (
-              <li key={item.href} className="shrink-0">
-                <a
-                  href={item.href}
-                  onMouseEnter={() => setHoveredHref(item.href)}
-                  onFocus={() => setHoveredHref(item.href)}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate(item.href);
-                  }}
-                  className="group relative z-10 inline-flex items-center whitespace-nowrap rounded-full px-3 py-1.5 font-medium tracking-wide outline-none transition-[color,transform] duration-300 hover:scale-[1.04]"
-                  style={{ color: hovered ? "var(--ink)" : undefined, opacity: hovered ? 1 : 0.7 }}
-                  aria-current={active ? "page" : undefined}
-                >
-                  {hovered && (
-                    <motion.span
-                      layoutId="nav-spotlight"
-                      aria-hidden="true"
-                      className="absolute inset-0 -z-10 rounded-full"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, var(--gold-bright), var(--gold))",
-                        boxShadow:
-                          "0 0 0 1px rgba(205,168,81,0.55), 0 8px 22px -6px rgba(205,168,81,0.7), 0 0 16px rgba(205,168,81,0.4)",
-                      }}
-                      transition={{ type: "spring", stiffness: 420, damping: 32, mass: 0.6 }}
-                    />
-                  )}
-                  <span className="relative">
-                    {item.label}
-                    {active && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute -bottom-1.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full"
-                        style={{ background: hovered ? "var(--ink)" : "var(--gold-bright)" }}
-                      />
-                    )}
-                  </span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-
-        {/* Mobile: hamburger only. Desktop: region + CTA */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <motion.button
-            type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--fog)] lg:hidden"
-            aria-expanded={menuOpen}
-            aria-controls="marketing-nav-menu"
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-            onClick={() => setMenuOpen((o) => !o)}
-            whileTap={{ scale: 0.94 }}
-          >
-            <span className="sr-only">Menu</span>
-            <motion.span
-              aria-hidden="true"
-              className="relative block h-3.5 w-[18px]"
-              animate={menuOpen ? "open" : "closed"}
-            >
-              {[
-                { top: 0, closed: { rotate: 0, y: 0 }, open: { rotate: 45, y: 6 } },
-                { top: 6, closed: { opacity: 1 }, open: { opacity: 0 } },
-                { top: 12, closed: { rotate: 0, y: 0 }, open: { rotate: -45, y: -6 } },
-              ].map((bar, i) => (
-                <motion.span
-                  key={i}
-                  className="absolute left-0 block h-[1.5px] w-full rounded-full bg-current"
-                  style={{ top: bar.top }}
-                  variants={{
-                    closed: bar.closed,
-                    open: bar.open,
-                  }}
-                  transition={{ duration: 0.25 }}
-                />
-              ))}
-            </motion.span>
-          </motion.button>
-
-          <div className="hidden items-center gap-2 sm:gap-3 lg:flex">
-            <MarketSelector tone="dark" />
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          {/* Small screens: menu button sits left of the logo. */}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <Button
               type="button"
-              variant="gold"
-              className="hidden h-10 px-4 text-xs sm:inline-flex"
-              onClick={() => router.push("/signup")}
+              variant="outline"
+              size="icon"
+              className="h-9 w-9 rounded-full border-[var(--nav-border)] bg-transparent text-current lg:hidden"
+              aria-expanded={menuOpen}
+              aria-controls="marketing-nav-menu"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              onClick={() => setMenuOpen((o) => !o)}
             >
-              Start learning
+              {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
             </Button>
+            <Link
+              href="/"
+              className="inline-flex shrink-0 items-center bg-transparent"
+              aria-label="Phantom King home"
+            >
+              <BrandLogo collapseOnMobile priority />
+            </Link>
+          </div>
+
+          <ul className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex xl:gap-1">
+            {PRIMARY_NAV.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <li key={item.href} className="shrink-0">
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="sm"
+                    className={`rounded-full px-2.5 text-[13px] font-medium xl:px-4 text-current hover:bg-[var(--nav-surface)] hover:text-current ${active ? "bg-[var(--nav-surface)]" : "opacity-80 hover:opacity-100"}`}
+                  >
+                    <a
+                      href={item.href}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate(item.href);
+                      }}
+                      aria-current={active ? "page" : undefined}
+                    >
+                      {item.label}
+                    </a>
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Cart and theme everywhere; region + CTA on desktop */}
+          <div className="flex shrink-0 items-center gap-2">
+            {showCart && <CartLink className="h-9 rounded-full border-[var(--nav-border)] text-inherit hover:bg-[var(--nav-surface)]" />}
+            <ModeToggle className="h-9 w-9 rounded-full text-current hover:bg-[var(--nav-surface)] hover:text-current" />
+            <div className="hidden items-center gap-2 lg:flex">
+              <MarketSelector tone="dark" />
+              {/* On mid-size screens sign-in stays in the hero and the menu, so the links keep their room. */}
+              {authKnown && !signedIn && <Button asChild variant="ghost" size="sm" className="hidden h-11 rounded-full text-current xl:inline-flex"><Link href="/login">Sign in</Link></Button>}
+              {authKnown ? (
+                <Button asChild size="sm" className="h-11 rounded-full px-4">
+                  <Link href={signedIn ? home.href : "/signup"}>{signedIn ? home.label : "Start learning"}</Link>
+                </Button>
+              ) : (
+                <span aria-hidden="true" className="inline-block h-11 w-[8.5rem] rounded-full" />
+              )}
+            </div>
           </div>
         </div>
       </nav>
@@ -282,63 +165,45 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
           <>
             <motion.button
               type="button"
-              className="fixed inset-0 z-[60] bg-black/50 lg:hidden"
+              className="fixed inset-0 z-[60] bg-black/40 lg:hidden"
               aria-label="Close menu overlay"
               onClick={() => setMenuOpen(false)}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.25 }}
+              transition={{ duration: 0.2 }}
             />
             <motion.div
               id="marketing-nav-menu"
-              className="fixed inset-x-4 top-[4.5rem] z-[70] max-h-[calc(100svh-6rem)] overflow-y-auto rounded-2xl border border-[var(--fog)] p-4 shadow-2xl lg:hidden"
-              style={{ backgroundColor: "var(--ink)" }}
-              initial={{ opacity: 0, y: -16, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -12, scale: 0.98 }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="fixed inset-x-4 top-[4.5rem] z-[70] max-h-[calc(100svh-6rem)] overflow-y-auto rounded-xl border p-3 shadow-xl lg:hidden"
+              style={{ backgroundColor: "var(--surface-ink)", borderColor: "var(--nav-border)", color: "var(--text-primary)" }}
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             >
-              <motion.ul
-                className="flex flex-col gap-1"
-                variants={staggerContainer}
-                initial="hidden"
-                animate="visible"
-              >
+              <ul className="flex flex-col gap-1">
                 {PRIMARY_NAV.map((item) => (
-                  <motion.li key={item.href} variants={fadeUp} transition={defaultTransition}>
-                    <motion.a
-                      href={item.href}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate(item.href);
-                      }}
-                      className="block rounded-lg px-4 py-3 text-sm"
-                      style={{ color: "var(--text-primary)" }}
-                      whileHover={{ x: 4, backgroundColor: "rgba(255,255,255,0.05)" }}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      {item.label}
-                    </motion.a>
-                  </motion.li>
+                  <li key={item.href}>
+                    <Button asChild variant="ghost" className="h-11 w-full justify-start px-3 text-sm text-current hover:bg-[var(--nav-surface)] hover:text-current">
+                      <a
+                        href={item.href}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate(item.href);
+                        }}
+                      >
+                        {item.label}
+                      </a>
+                    </Button>
+                  </li>
                 ))}
-              </motion.ul>
-              <motion.div
-                className="mt-4 border-t border-[var(--fog)] pt-4"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2, ...defaultTransition }}
-              >
-                <MarketSelector tone="dark" className="mb-3 w-full [&_select]:w-full" />
-                <Button
-                  type="button"
-                  variant="gold"
-                  className="w-full"
-                  onClick={() => router.push("/signup")}
-                >
-                  Start learning
-                </Button>
-              </motion.div>
+              </ul>
+              <div className="mt-3 space-y-3 border-t pt-3" style={{ borderColor: "var(--nav-border)" }}>
+                <MarketSelector tone="dark" className="h-10 w-full" />
+                {authKnown && !signedIn && <Button asChild variant="outline" className="h-11 w-full border-[var(--nav-border)] bg-transparent text-current"><Link href="/login">Sign in</Link></Button>}
+                {authKnown && <Button asChild className="h-11 w-full"><Link href={signedIn ? home.href : "/signup"}>{signedIn ? home.label : "Start learning"}</Link></Button>}
+              </div>
             </motion.div>
           </>
         )}

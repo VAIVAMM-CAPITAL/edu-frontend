@@ -1,7 +1,8 @@
 "use client";
+import { PageLoader } from "@/components/ui/page-loader";
 import { useEffect, useRef, useState, useCallback } from "react";
 import Hls from "hls.js";
-import { Loader2, Lock, Play, RefreshCw, AlertCircle } from "lucide-react";
+import { Lock, Play, RefreshCw, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 interface HlsVideoPlayerProps {
@@ -237,10 +238,7 @@ export function HlsVideoPlayer({ src, className, autoPlay = false, onTimeUpdate,
       <video ref={videoRef} className={cn("w-full h-full", (isLoading || error) && "invisible")} controls playsInline controlsList="nodownload" onContextMenu={(e) => e.preventDefault()}/>
 
       
-      {isLoading && !error && (<div className="absolute inset-0 flex items-center justify-center bg-black/90">
-          <Loader2 className="h-8 w-8 text-white animate-spin"/>
-          <span className="ml-2 text-white text-sm">Loading video...</span>
-        </div>)}
+      {isLoading && !error && <PageLoader variant="overlay" size="md" label="Loading video" delay={0} />}
 
       
       {error && (<div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-900 text-white p-4">

@@ -1,4 +1,5 @@
 "use client";
+import { PageLoader } from "@/components/ui/page-loader";
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -125,18 +126,14 @@ export default function EnrollmentManagementPage() {
 
                 <p aria-live="polite" className="ls-nums text-sm text-[var(--ls-ink-quiet)]">
                     {isLoading
-                        ? "Loading enrollments…"
+                        ? ""
                         : total !== undefined
                           ? `${total} enrolment${total === 1 ? "" : "s"}`
                           : `${rows.length} shown`}
                 </p>
 
-                {isLoading && !isFetching ? (
-                    <div className="space-y-3">
-                        {[1, 2, 3, 4, 5].map((i) => (
-                            <Skeleton key={i} className="h-16" />
-                        ))}
-                    </div>
+                {isLoading ? (
+                    <PageLoader variant="section" label="Loading enrollments" />
                 ) : rows.length === 0 ? (
                     <Panel>
                         <EmptyState

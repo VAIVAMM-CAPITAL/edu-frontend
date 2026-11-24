@@ -8,6 +8,8 @@ export const MARKETS = [
   { code: "UK", country: "GB", name: "United Kingdom", currency: "GBP", locale: "en-GB", flag: "🇬🇧", gateway: "STRIPE" },
   { code: "AE", country: "AE", name: "United Arab Emirates", currency: "AED", locale: "en-AE", flag: "🇦🇪", gateway: "STRIPE" },
   { code: "IN", country: "IN", name: "India", currency: "INR", locale: "en-IN", flag: "🇮🇳", gateway: "RAZORPAY" },
+  { code: "SG", country: "SG", name: "Singapore", currency: "SGD", locale: "en-SG", flag: "🇸🇬", gateway: "RAZORPAY" },
+  { code: "MY", country: "MY", name: "Malaysia", currency: "MYR", locale: "en-MY", flag: "🇲🇾", gateway: "RAZORPAY" },
 ] as const;
 
 export type MarketCode = (typeof MARKETS)[number]["code"];
@@ -58,10 +60,14 @@ export function formatMoney(amount: string | number | null | undefined, currency
 
 /** Price fields the API returns for a module in the visitor's market. */
 export interface MarketPrice {
+  hasAccess?: boolean;
+  isPurchased?: boolean;
   price: string | null;
   compareAtPrice?: string | number | null;
   currency: string;
   purchasable?: boolean;
+  /** Advertised coupon for this module (badge), when the visitor does not own it. */
+  offer?: { couponCode: string; discountType: string; discountValue: string; discountAmount: string; finalAmount: string; currency: string; endsAt: string } | null;
 }
 
 /** A module can be bought when it has a price in the visitor's market. */

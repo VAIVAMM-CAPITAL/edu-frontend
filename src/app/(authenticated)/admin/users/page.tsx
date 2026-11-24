@@ -17,6 +17,8 @@ import { StatusPill } from "@/components/learning/status-pill";
 import { sentenceCaseEnum } from "@/components/learning/format";
 import { useUsers } from "@/features/users/hooks/use-users";
 import type { User } from "@/features/users/types";
+import { ROLE_OPTIONS, roleLabel } from "@/lib/roles";
+import { UserDetailsDialog } from "@/features/users/components/user-details-dialog";
 import { EditUserDialog } from "@/features/users/components/edit-user-dialog";
 import { useDebounce } from "@/hooks/use-debounce";
 
@@ -32,6 +34,7 @@ export default function AdminUserManagementPage() {
     const [roleFilter, setRoleFilter] = useState<string>("all");
     const [page, setPage] = useState(1);
     const limit = 20;
+    const [viewingUser, setViewingUser] = useState<User | null>(null);
     const [editingUser, setEditingUser] = useState<User | null>(null);
     const [isEditOpen, setIsEditOpen] = useState(false);
 
@@ -68,11 +71,28 @@ export default function AdminUserManagementPage() {
     const columns: OpsColumn<User>[] = [
         { key: "name", header: "Name", primary: true, cell: displayName },
         { key: "email", header: "Email", secondary: true, cell: (user) => user.email },
+        { key: "accountId", header: "Account ID", cell: (user) => <span className="font-mono text-xs">{user.publicId ?? "—"}</span> },
+        {
+            key: "plan",
+            header: "Plan",
+            cell: (user) =>
+                user.plan ? (
+                    <span className="inline-flex flex-col">
+                        <span className="inline-flex w-fit items-center rounded-full border border-[var(--ls-accent)] bg-[var(--ls-accent-tint)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ls-accent-ink)]">{user.plan.name} member</span>
+                        <span className="mt-0.5 text-[11px] text-[var(--ls-ink-quiet)]">
+                            since {new Date(user.plan.since).toLocaleDateString(undefined, { dateStyle: "medium" })}
+                            {user.plan.upgrades > 0 ? " · upgraded" : ""}
+                        </span>
+                    </span>
+                ) : (
+                    <span className="text-xs text-[var(--ls-ink-quiet)]">No plan</span>
+                ),
+        },
         {
             key: "role",
             header: "Role",
             badge: true,
-            cell: (user) => <StatusPill tone="neutral">{sentenceCaseEnum(user.role)}</StatusPill>,
+            cell: (user) => <StatusPill tone={user.role === "PLATFORM_ADMIN" ? "accent" : "neutral"}>{roleLabel(user.role)}</StatusPill>,
         },
         {
             key: "status",
@@ -126,10 +146,11 @@ export default function AdminUserManagementPage() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">All roles</SelectItem>
-                                    <SelectItem value="LEARNER">Learner</SelectItem>
-                                    <SelectItem value="INSTRUCTOR">Instructor</SelectItem>
-                                    <SelectItem value="CORPORATE_ADMIN">Corporate admin</SelectItem>
-                                    <SelectItem value="PLATFORM_ADMIN">Platform admin</SelectItem>
+                                    {ROLE_OPTIONS.map((option) => (
+                                        <SelectItem key={option.value} value={option.value}>
+                                            {option.label}
+                                        </SelectItem>
+                                    ))}
                                 </SelectContent>
                             </Select>
                         ) : (
@@ -163,7 +184,7 @@ export default function AdminUserManagementPage() {
                         getRowKey={(user) => user.id}
                         isFetching={isFetching}
                         renderActions={(user) => (
-                            <Button
+                            <div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => setViewingUser(user)} aria-label={`View details for ${displayName(user)}`}>Details</Button><Button
                                 variant="outline"
                                 size="sm"
                                 className="w-full sm:w-auto"
@@ -171,7 +192,7 @@ export default function AdminUserManagementPage() {
                             >
                                 Edit
                                 <span className="sr-only"> {displayName(user)}</span>
-                            </Button>
+                            </Button></div>
                         )}
                         footer={
                             <OpsPager
@@ -184,6 +205,7 @@ export default function AdminUserManagementPage() {
                     />
                 )}
 
+                <UserDetailsDialog user={viewingUser} onClose={() => setViewingUser(null)} />
                 <EditUserDialog open={isEditOpen} onOpenChange={setIsEditOpen} user={editingUser} />
             </div>
         </LearningSurface>

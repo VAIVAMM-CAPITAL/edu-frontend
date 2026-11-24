@@ -114,7 +114,7 @@ test("learner course detail", async ({ context, page, baseURL }) => {
     const { COURSE_CATALOGUE } = await import("./support/fixtures");
     await mockApi(page, { course: COURSE_CATALOGUE });
     await page.goto("/learner/courses/course-sql");
-    await page.getByRole("complementary", { name: "Enrolment" }).waitFor();
+    await page.getByRole("complementary", { name: "Module summary" }).waitFor();
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${OUT}/10-learner-course-detail.png`, fullPage: true });
 });

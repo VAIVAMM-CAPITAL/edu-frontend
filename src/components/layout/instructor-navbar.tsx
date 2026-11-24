@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ModeToggle } from "@/components/theme-toggle";
 import { useAuthStore } from "@/lib/store/auth-store";
+import { MobileNavDrawer } from "./mobile-nav-drawer";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { LogOut, LayoutDashboard, BookOpen, Settings, Video, Pen } from "lucide-react";
@@ -14,8 +15,8 @@ export function InstructorNavbar() {
     const pathname = usePathname();
     const { user, logout } = useAuthStore();
     const queryClient = useQueryClient();
-    const handleLogout = () => {
-        logout();
+    const handleLogout = async () => {
+        await logout();
         queryClient.clear();
         if (typeof window !== 'undefined') {
             window.location.href = '/login';
@@ -37,10 +38,13 @@ export function InstructorNavbar() {
         { href: "/instructor/videos", label: "My Videos", icon: Video },
         { href: "/instructor/blogs", label: "Blog posts", icon: Pen },
     ];
-    return (<header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-4 bg-background/80 backdrop-blur-md border-b border-border">
-      <Link href="/instructor/dashboard" className="flex items-center gap-2">
-        <span className="text-xl font-bold tracking-tight">PHANTOM KING <span className="text-primary-gold">INSTRUCTOR</span></span>
-      </Link>
+    return (<header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between gap-2 px-3 sm:px-6 py-3 sm:py-4 bg-background/80 backdrop-blur-md border-b border-border">
+      <div className="flex min-w-0 items-center gap-2">
+        <MobileNavDrawer items={[...navItems, { href: "/instructor/settings", label: "Settings", icon: Settings }]} title={<span>PHANTOM KING <span className="text-primary-gold">INSTRUCTOR</span></span>}/>
+        <Link href="/instructor/dashboard" className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-base sm:text-xl font-bold tracking-tight">PHANTOM KING <span className="text-primary-gold hidden sm:inline">INSTRUCTOR</span></span>
+        </Link>
+      </div>
 
       <nav className="hidden md:flex items-center gap-1">
         {navItems.map((item) => {
@@ -79,7 +83,7 @@ export function InstructorNavbar() {
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <Link href="/instructor/profile">
+                <Link href="/instructor/settings">
                   <Settings className="mr-2 h-4 w-4"/>
                   <span>Settings</span>
                 </Link>

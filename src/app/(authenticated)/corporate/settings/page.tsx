@@ -1,11 +1,11 @@
 "use client";
+import { PageLoader } from "@/components/ui/page-loader";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { FormField } from "@/components/ui/form-field";
 import {
     LearningPageHeader,
@@ -60,8 +60,7 @@ export default function CorporateSettingsPage() {
     if (isLoading) {
         return (
             <LearningSurface>
-                <LearningPageHeader title="Loading..." />
-                <Skeleton className="h-64 w-full rounded-lg" />
+                <PageLoader label="Loading settings" />
             </LearningSurface>
         );
     }

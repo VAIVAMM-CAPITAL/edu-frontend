@@ -1,93 +1,23 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
-import { ScrollTrigger, registerGsap } from "@/features/prime-landing/lib/gsap";
+import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useScrollStore } from "@/features/prime-landing/components/providers/ScrollStore";
-import { Eyebrow } from "@/features/prime-landing/components/ui/Eyebrow";
-import { Button } from "@/features/prime-landing/components/ui/Button";
-import { FallbackHero } from "@/features/prime-landing/components/hero/FallbackHero";
+import { useAuthStore } from "@/lib/store/auth-store";
 
-const PortalScene = dynamic(
-  () =>
-    import("@/features/prime-landing/components/hero/PortalScene").then(
-      (m) => m.PortalScene
-    ),
-  { ssr: false, loading: () => <FallbackHero /> }
-);
-
+/** The existing closing actions, presented as a compact editorial sign-off. */
 export function Chapter8Graduation() {
-  const router = useRouter();
-  const rootRef = useRef<HTMLElement>(null);
-  const setChapter = useScrollStore((s) => s.setChapter);
-  const setMorph = useScrollStore((s) => s.setMorph);
-
-  useEffect(() => {
-    registerGsap();
-    const root = rootRef.current;
-    if (!root) return;
-
-    const morphTrigger = ScrollTrigger.create({
-      trigger: root,
-      start: "top bottom",
-      end: "bottom top",
-      scrub: 1,
-      onUpdate: (self) => setMorph(self.progress),
-    });
-    const chapterTrigger = ScrollTrigger.create({
-      trigger: root,
-      start: "top center",
-      end: "bottom center",
-      onEnter: () => setChapter("graduation"),
-      onEnterBack: () => setChapter("graduation"),
-    });
-
-    return () => {
-      morphTrigger.kill();
-      chapterTrigger.kill();
-    };
-  }, [setChapter, setMorph]);
-
+  const reduceMotion = useReducedMotion();
+  const setChapter = useScrollStore(s => s.setChapter);
+  const signedIn = useAuthStore(state => !!state.user);
   return (
-    <section
-      ref={rootRef}
-      id="chapter-graduation"
-      className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden"
-      style={{ backgroundColor: "var(--ink)" }}
-      aria-label="Begin"
-    >
-      <div className="absolute inset-0">
-        <PortalScene source="graduation" mode="graduation" />
-      </div>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[rgba(27,26,23,0.5)]"
-      />
-      <div className="relative z-10 flex flex-col items-center px-6 text-center">
-        <Eyebrow>Phantom King</Eyebrow>
-        <h2
-          className="display mt-4 max-w-[18ch]"
-          style={{
-            fontSize: "clamp(2.5rem, 7vw, 6rem)",
-            textShadow: "0 0 80px rgba(212,165,116,0.15)",
-            color: "var(--text-primary)",
-          }}
-        >
-          Learn the market. Understand the risk.{" "}
-          <em className="italic text-[var(--gold)]">Master your process.</em>
-        </h2>
-        <p className="body-lg mt-6 max-w-xl">Education first. No promises of profit, and no shortcuts around risk.</p>
-        <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row">
-          <Button type="button" variant="primary" onClick={() => router.push("/signup")}>
-            Start Learning
-          </Button>
-          <Button type="button" variant="ghost" onClick={() => router.push("/contact")}>
-            Contact Our Team
-          </Button>
-        </div>
-      </div>
-    </section>
+    <motion.section id="chapter-graduation" className="border-t border-[var(--fog)] bg-[var(--paper)] px-4 py-10 sm:px-6 sm:py-12 lg:px-8" aria-labelledby="closing-heading" onViewportEnter={() => setChapter("graduation")}>
+      <motion.div initial={reduceMotion ? false : { opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .4 }} transition={{ duration: .45 }} className="mx-auto flex max-w-7xl flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <div><p className="text-[10px] uppercase tracking-[.14em] text-[var(--gold-bright)]">Your next chapter</p><h2 id="closing-heading" className="pk-section-title mt-3">{signedIn ? "Pick up where you left off." : "Start with a clearer perspective."}</h2></div>
+        <div className="flex flex-wrap items-center gap-3"><Button asChild size="lg" className="h-12 gap-2 rounded-lg px-5 text-xs"><Link href={signedIn ? "/learner/my-courses" : "/courses"}>{signedIn ? "Go to my learning" : "Browse modules"}<ArrowRight aria-hidden="true" /></Link></Button><Button asChild size="lg" variant="outline" className="h-12 rounded-lg border-[var(--fog)] bg-transparent px-5 text-xs text-[var(--text-primary)]"><Link href="/contact">Contact our team</Link></Button></div>
+      </motion.div>
+    </motion.section>
   );
 }
-

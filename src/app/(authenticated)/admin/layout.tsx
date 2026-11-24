@@ -13,25 +13,30 @@ import {
   Tag,
   Layers,
   Pen,
+  UserCog,
+  Crown,
 } from "lucide-react";
 import { useAuthStore } from "@/lib/store/auth-store";
 
 const fullAdminItems = [
   { label: "Dashboard", href: "/admin/dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
   { label: "Users", href: "/admin/users", icon: <Users className="h-4 w-4" /> },
-  { label: "Courses", href: "/admin/courses", icon: <BookOpen className="h-4 w-4" /> },
+  { label: "Modules", href: "/admin/courses", icon: <BookOpen className="h-4 w-4" /> },
   { label: "Categories", href: "/admin/categories", icon: <Layers className="h-4 w-4" /> },
   { label: "Companies", href: "/admin/companies", icon: <Building2 className="h-4 w-4" /> },
   { label: "Enrollments", href: "/admin/enrollments", icon: <Users className="h-4 w-4" /> },
   { label: "Payments", href: "/admin/payments", icon: <CreditCard className="h-4 w-4" /> },
+  { label: "Plans", href: "/admin/plans", icon: <Crown className="h-4 w-4" /> },
   { label: "Coupons", href: "/admin/coupons", icon: <Tag className="h-4 w-4" /> },
   { label: "Blog", href: "/admin/blogs", icon: <Pen className="h-4 w-4" /> },
   { label: "Moderation", href: "/admin/moderation", icon: <Shield className="h-4 w-4" /> },
   { label: "Settings", href: "/admin/settings", icon: <Settings className="h-4 w-4" /> },
+  { label: "My account", href: "/admin/account", icon: <UserCog className="h-4 w-4" /> },
 ];
 
 const contentAdminItems = [
   { label: "Blog", href: "/admin/blogs", icon: <Pen className="h-4 w-4" /> },
+  { label: "My account", href: "/admin/account", icon: <UserCog className="h-4 w-4" /> },
 ];
 
 export default function AdminLayout({

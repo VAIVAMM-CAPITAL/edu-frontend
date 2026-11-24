@@ -8,7 +8,11 @@ export const COMPANY = {
 } as const;
 
 /**
- * Public support address. Set NEXT_PUBLIC_CONTACT_EMAIL per environment;
- * when it is empty the site shows no email address at all.
+ * Destination for the contact email draft; the page shows a button rather than the address.
+ * NEXT_PUBLIC_CONTACT_EMAIL can override the default support inbox.
  */
-export const CONTACT_EMAIL = (process.env.NEXT_PUBLIC_CONTACT_EMAIL || "").trim();
+export const CONTACT_EMAIL = (process.env.NEXT_PUBLIC_CONTACT_EMAIL || "").trim() || "phantommking24@gmail.com";
+
+export const INSTAGRAM_URL = "https://www.instagram.com/phantommking24/";
+
+export const X_URL = "https://x.com/phantommking24";

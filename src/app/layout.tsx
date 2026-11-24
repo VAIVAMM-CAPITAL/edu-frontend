@@ -3,6 +3,8 @@ import { Manrope, Inter, Poppins } from "next/font/google";
 import "../../globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Providers } from "@/components/providers";
+import { NavigationLoader } from "@/components/navigation/navigation-loader";
+import { Suspense } from "react";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/config/site";
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -137,6 +139,10 @@ export default function RootLayout({ children, }: Readonly<{
       <body className={`${manrope.variable} ${inter.variable} ${poppins.variable} font-sans antialiased`}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
           <Providers>{children}</Providers>
+          {/* Page-to-page loader (links, Back/Forward, code navigation). Suspense keeps search-param reads client-only. */}
+          <Suspense fallback={null}>
+            <NavigationLoader />
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>);

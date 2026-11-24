@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import { useLesson, useUpdateLesson, useUpdateQuizQuestions } from "@/lib/hooks/use-lessons";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
@@ -23,7 +22,6 @@ interface LessonEditorDialogProps {
 export function LessonEditorDialog({ open, onOpenChange, lessonId, courseId }: LessonEditorDialogProps) {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
-    const [isFreePreview, setIsFreePreview] = useState(false);
     const [textContent, setTextContent] = useState("");
     const [videoUrl, setVideoUrl] = useState("");
     const [duration, setDuration] = useState(0);
@@ -36,7 +34,6 @@ export function LessonEditorDialog({ open, onOpenChange, lessonId, courseId }: L
         if (lesson) {
             setTitle(lesson.title);
             setDescription(lesson.description || "");
-            setIsFreePreview(lesson.isFreePreview || false);
             setTextContent(lesson.textContent || "");
             setVideoUrl(lesson.videoUrl || "");
             setDuration(lesson.duration || 0);
@@ -63,7 +60,6 @@ export function LessonEditorDialog({ open, onOpenChange, lessonId, courseId }: L
                 dto: {
                     title,
                     description,
-                    isFreePreview,
                     textContent: lesson?.type === "TEXT" ? textContent : undefined,
                     videoUrl: lesson?.type === "VIDEO" ? videoUrl : undefined,
                     duration: lesson?.type === "VIDEO" ? duration : undefined,
@@ -110,13 +106,7 @@ export function LessonEditorDialog({ open, onOpenChange, lessonId, courseId }: L
                 </div>
 
                 
-                <div className="flex items-center justify-between p-4 rounded-xl border bg-card shadow-sm">
-                    <div className="space-y-1">
-                        <Label htmlFor="free-preview" className="text-base font-medium cursor-pointer">Free Preview</Label>
-                        <p className="text-sm text-muted-foreground">Allow students to view this without purchasing.</p>
-                    </div>
-                    <Switch id="free-preview" checked={isFreePreview} onCheckedChange={setIsFreePreview}/>
-                </div>
+                {/* No free previews: every video is watched through a paid module or plan. */}
 
                 {lesson?.type === "VIDEO" && (<div className="space-y-6 pt-2">
                          <div className="flex items-center justify-between">

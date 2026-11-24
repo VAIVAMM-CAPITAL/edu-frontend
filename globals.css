@@ -146,7 +146,7 @@
   --input: #ddd5c7;
   --ring: #927b52;
 
-  --radius: 0.375rem;
+  --radius: 0.5rem;
 }
 
 .dark {
@@ -275,3 +275,24 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Shared control and type rules keep operations and learning screens consistent. */
+.learning-surface h1,
+.learning-surface h2 {
+  font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+}
+.learning-surface button,
+.learning-surface [role="combobox"],
+.learning-surface input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+  min-height: 2.5rem;
+}
+@media (pointer: coarse) {
+  .learning-surface button,
+  .learning-surface [role="combobox"],
+  .learning-surface input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+    min-height: 2.75rem;
+  }
+}
+
+/* Keep upgrade promotions behind the learner onboarding flow. */
+body[data-learner-tour="open"] [data-plan-promotion] { display: none; }

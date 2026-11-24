@@ -11,18 +11,23 @@ const publicRoutes = [
     "/terms-of-service",
     "/risk-disclosure",
 ];
+/** Signed-in users are sent to their dashboard from these. Emailed links
+ * (/reset-password, /verify-email) are not listed: they must always open. */
 const authRoutes = [
     "/login",
     "/signup",
     "/forgot-password",
-    "/reset-password",
-    "/verify-email",
 ];
 const roleBasedRoutes: Record<string, string[]> = {
     LEARNER: [
         "/learner/dashboard",
         "/learner/my-courses",
         "/learner/profile",
+        "/learner/settings",
+        "/learner/certificates",
+        "/learner/payments",
+        "/learner/invoices",
+        "/learner/plan-payment",
         "/learner/course",
         "/learner/checkout",
         "/learner/cart",
@@ -32,7 +37,7 @@ const roleBasedRoutes: Record<string, string[]> = {
     INSTRUCTOR: ["/instructor"],
     CORPORATE_ADMIN: ["/corporate"],
     PLATFORM_ADMIN: ["/admin", "/instructor"],
-    CONTENT_ADMIN: ["/admin/blogs"],
+    CONTENT_ADMIN: ["/admin/blogs", "/admin/account"],
 };
 const publicPrefixes = ["/courses", "/about", "/contact"];
 function decodeJwtPayload(token: string): {
@@ -88,11 +93,16 @@ export function proxy(request: NextRequest) {
 }
 function route(request: NextRequest): NextResponse {
     const { pathname } = request.nextUrl;
-    const token = request.cookies.get("auth-token")?.value;
+    // HTTP-only session cookies set by the API. The role is read only to route
+    // between dashboards; every API call is still authorized on the server.
+    const accessToken = request.cookies.get("pk_at")?.value;
+    const hasSession = !!accessToken || !!request.cookies.get("pk_rt")?.value;
+    const token = hasSession ? accessToken ?? "" : undefined;
     if (pathname.startsWith("/learner/checkout")) {
         return NextResponse.redirect(new URL("/learner/cart", request.url));
     }
     if (pathname === "/" ||
+        pathname === "/manifest.json" ||
         pathname.startsWith("/api") ||
         pathname.startsWith("/_next"))
         return NextResponse.next();
@@ -112,13 +122,18 @@ function route(request: NextRequest): NextResponse {
         "/contact",
         "/privacy-policy",
     ];
-    if (!token) {
+    if (!hasSession) {
         if (isPublicRoute || isPublicPrefix)
             return NextResponse.next();
         const loginUrl = new URL("/login", request.url);
         loginUrl.searchParams.set("redirect", pathname);
         return NextResponse.redirect(loginUrl);
     }
+    // Emailed links work whether or not this browser is signed in.
+    if (pathname.startsWith("/reset-password") || pathname.startsWith("/verify-email"))
+        return NextResponse.next();
+    // Only a refresh cookie: the client renews the access token on its first API call.
+    if (!token) return NextResponse.next();
     const payload = decodeJwtPayload(token);
     const userRole = payload?.role || "LEARNER";
     const dashboardRoute = getDashboardRoute(userRole);

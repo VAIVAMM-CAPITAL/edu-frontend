@@ -25,7 +25,8 @@ export function usePayments({ enabled, filters }: UsePaymentsParams = {}) {
         return res.data;
     };
     return useQuery({
-        staleTime: Infinity,
+        staleTime: 15000,
+        refetchOnWindowFocus: true,
         queryFn: fetchPayments,
         enabled: enabled !== false,
         queryKey: queryKeys.payments.list(filters),
@@ -75,7 +76,11 @@ export const useVerifyPayment = () => {
     return useMutation({
         mutationKey: ["verifyPayment"],
         mutationFn: fetchVerifyPaymentMutationFunction,
-        onSuccess: () => {
+        onSuccess: (result) => {
+            if (result.success) {
+                queryClient.invalidateQueries({ queryKey: queryKeys.courses.all() });
+                queryClient.invalidateQueries({ queryKey: ["plans"] });
+            }
             queryClient.invalidateQueries({
                 queryKey: queryKeys.payments.all(),
             });

@@ -1,4 +1,5 @@
 "use client";
+import { safeReturnPath, rememberAuthReturn, authReturnHref } from "@/lib/auth-return";
 import { AuthSplitLayout } from "@/components/layout/auth-split-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,13 +14,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { Suspense, useEffect } from "react";
 import { toast } from "sonner";
-import { AnimatedLineChart } from "@/components/auth/auth-charts";
+import { GoogleSignInButton, googleSignInError } from "@/components/auth/google-sign-in-button";
+import { apiClient } from "@/lib/api/client";
 
-function safeRedirectTarget(raw: string | null): string | null {
-    if (!raw) return null;
-    if (!raw.startsWith("/") || raw.startsWith("//")) return null;
-    return raw;
-}
 const loginSchema = z.object({
     email: z.string().email("Invalid email address").transform((e) => e.toLowerCase().trim()),
     password: z.string().min(1, "Password is required"),
@@ -35,17 +32,29 @@ export default function LoginPage() {
 function LoginPageInner() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const redirectTarget = safeRedirectTarget(searchParams.get("redirect"));
-    const { user } = useAuthStore();
+    const redirectTarget = safeReturnPath(searchParams.get("redirect"));
+    useEffect(() => { rememberAuthReturn(redirectTarget); }, [redirectTarget]);
+    const { user, clearSession } = useAuthStore();
     const login = useLogin();
     const { register, handleSubmit, formState: { errors }, } = useForm<LoginFormData>({
         resolver: zodResolver(loginSchema),
     });
+    // A saved profile is not proof of a session: confirm with the server first.
     useEffect(() => {
-        if (user) {
-            router.push(redirectTarget ?? "/dashboard");
-        }
-    }, [user, router, redirectTarget]);
+        if (!user) return;
+        let active = true;
+        apiClient.get("/auth/me")
+            .then(() => active && router.push(redirectTarget ?? "/dashboard"))
+            .catch(() => active && clearSession());
+        return () => {
+            active = false;
+        };
+    }, [user, router, redirectTarget, clearSession]);
+    useEffect(() => {
+        const message = googleSignInError(searchParams.get("error"));
+        if (message) toast.error(message);
+        if (searchParams.get("reason") === "session_expired") toast.info("Your session ended. Please sign in again.");
+    }, [searchParams]);
     function handleFormSubmit(data: LoginFormData) {
         login.mutateAsync(data).catch((error: unknown) => {
             const errorMessage = error instanceof Error
@@ -54,7 +63,7 @@ function LoginPageInner() {
             toast.error(errorMessage);
         });
     }
-    return (<AuthSplitLayout title="Phantom King" subtitle="Sign in to continue your learning journey." image={<AnimatedLineChart />}>
+    return (<AuthSplitLayout title="Phantom King" subtitle="Sign in to continue your learning journey.">
       <div className="space-y-5 sm:space-y-6">
         <header className="space-y-1.5 sm:space-y-2">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
@@ -96,12 +105,14 @@ function LoginPageInner() {
             {login.isPending ? "Signing in..." : "Sign In"}
           </Button>
 
+          <GoogleSignInButton redirect={redirectTarget}/>
+
           <div className="text-center text-sm pt-2 sm:pt-4">
             <span className="text-muted-foreground">
               Don&apos;t have an account?{" "}
             </span>
-            <Link href="/signup" className="text-primary hover:underline font-semibold">
-              Apply for Access
+            <Link href={authReturnHref("/signup", redirectTarget)} className="text-primary hover:underline font-semibold">
+              Create account
             </Link>
           </div>
         </form>
