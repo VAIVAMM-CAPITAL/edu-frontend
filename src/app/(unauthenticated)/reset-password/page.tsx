@@ -15,7 +15,7 @@ import { z } from "zod";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 const resetPasswordSchema = z
     .object({
@@ -42,7 +42,7 @@ function InvalidLink() {
         </div>
         <CardTitle className="text-2xl font-bold">Link expired</CardTitle>
         <CardDescription>
-          This password reset link is invalid, has expired, or was already used. Request a new one; it is valid for 24 hours.
+          This password reset link is invalid, has expired, or was already used. Request a new one; it works for 2 minutes.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -69,6 +69,16 @@ function ResetPasswordForm() {
         resolver: zodResolver(resetPasswordSchema),
         defaultValues: { newPassword: "", confirmPassword: "" },
     });
+    // Counted from when the server answered, using the seconds it reported: a wrong
+    // device clock cannot stretch or shorten the 2 minutes.
+    const deadline = link.data?.valid && link.data.secondsRemaining !== undefined ? link.dataUpdatedAt + link.data.secondsRemaining * 1000 : null;
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        if (deadline === null) return;
+        const timer = window.setInterval(() => setNow(Date.now()), 1000);
+        return () => window.clearInterval(timer);
+    }, [deadline]);
+    const secondsLeft = deadline === null ? null : Math.max(0, Math.ceil((deadline - now) / 1000));
     const newPassword = watch("newPassword");
     const confirmPassword = watch("confirmPassword");
     // A server error belongs to the previous attempt: clear it once the user edits.
@@ -96,6 +106,7 @@ function ResetPasswordForm() {
       </Shell>);
     }
     if (!link.data?.valid && !resetPassword.isSuccess) return <InvalidLink />;
+    if (secondsLeft === 0 && !resetPassword.isSuccess && !resetPassword.isPending) return <InvalidLink />;
 
     if (resetPassword.isSuccess) {
         return (<Shell>
@@ -123,6 +134,9 @@ function ResetPasswordForm() {
         <CardDescription className="text-center">
           Choose a new password. It can&apos;t be one of your last 3 passwords.
         </CardDescription>
+        {secondsLeft !== null ? (<p className="text-center text-sm text-muted-foreground" role="timer" aria-live="off" data-testid="reset-link-countdown">
+            This link expires in <span className="font-semibold tabular-nums text-foreground">{Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}</span>
+          </p>) : null}
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit((data) => resetPassword.mutate({ token, newPassword: data.newPassword }))} className="space-y-4" noValidate>
