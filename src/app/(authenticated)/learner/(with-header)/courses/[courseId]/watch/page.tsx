@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 import { EnhancedVideoPlayer } from "@/components/ui/enhanced-video-player";
 import { BunnyEmbedPlayer } from "@/components/ui/bunny-embed-player";
 import { PaidCourseResources } from "@/components/course/paid-course-resources";
-import { useLessonPlaybackUrl } from "@/features/lessons/hooks/use-lesson-playback";
+import { useLessonPlaybackUrl, usePinnedEmbedUrl } from "@/features/lessons/hooks/use-lesson-playback";
 import { useSaveVideoProgress } from "@/features/lessons/hooks/use-lesson-progress";
 import { formatDuration, getCourseVideoDuration, getVideoDuration } from "@/lib/duration";
 /** The learner already pressed Play, so start the signed embed immediately. */
@@ -246,6 +246,8 @@ export default function CoursePlayerPage({ params, }: {
         isCurrentLessonAccessible && (canPreviewDraft || lessonStates.get(currentLesson.lessonId)?.unlocked === true)
         ? currentLesson.lessonId
         : null);
+    // Pinned per lesson: the background URL refresh must not reload Bunny's player mid-video.
+    const embedUrl = usePinnedEmbedUrl(currentLesson?.lessonId, playbackData?.embedUrl);
     const lessonProgress = progress?.lessonProgress?.find((lp) => lp.lessonId === currentLesson?.lessonId);
     const { saveProgress, saveNow } = useSaveVideoProgress({
         onUnlocked: announceUnlocked,
@@ -498,7 +500,7 @@ export default function CoursePlayerPage({ params, }: {
                             <Play className="h-9 w-9 translate-x-0.5 fill-current"/>
                           </span>
                           <span className="text-lg font-medium">{currentLesson.title}</span>
-                        </button>) : isLoadingPlayback ? (<PageLoader variant="overlay" size="md" label="Loading video" delay={0} />) : playbackData?.embedUrl ? (<BunnyEmbedPlayer key={playbackData.embedUrl} src={withAutoplay(playbackData.embedUrl)} className="w-full h-full" title={currentLesson.title} initialPosition={lessonProgress?.lastPosition || 0} onTimeUpdate={(currentTime) => {
+                        </button>) : isLoadingPlayback ? (<PageLoader variant="overlay" size="md" label="Loading video" delay={0} />) : embedUrl ? (<BunnyEmbedPlayer key={currentLesson.lessonId} src={withAutoplay(embedUrl)} className="w-full h-full" title={currentLesson.title} initialPosition={lessonProgress?.lastPosition || 0} onTimeUpdate={(currentTime) => {
                         saveProgress(currentTime);
                     }} onPause={() => saveNow()} onEnded={() => saveNow()}/>) : playbackData?.signedUrl ? (<EnhancedVideoPlayer protectedContent src={playbackData.signedUrl} className="w-full h-full" autoPlay={false} initialPosition={lessonProgress?.lastPosition || 0} title={currentLesson.title} onEnded={() => saveNow()} onTimeUpdate={(currentTime) => {
                         saveProgress(currentTime);

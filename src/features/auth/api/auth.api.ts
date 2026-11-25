@@ -33,8 +33,10 @@ export const authApi = {
         }
         return parseJsonResponse<RegisterResponse>(response);
     },
+    /** `devResetUrl` comes back only in development while emails are not delivered. */
     async forgotPassword(dto: ForgotPasswordDto): Promise<{
         message: string;
+        devResetUrl?: string;
     }> {
         const response = await fetch(`${getAuthBaseUrl()}/auth/forgot-password`, {
             method: 'POST',

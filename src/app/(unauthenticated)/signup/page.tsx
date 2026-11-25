@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
+import { GoogleOneTap } from "@/components/auth/google-one-tap";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
@@ -107,6 +108,7 @@ function SignupPageInner() {
             </form>
             {registerUser.isError && <p role="alert" className="text-sm text-destructive">{registerUser.error instanceof Error ? registerUser.error.message : 'Unable to create your account. Please try again.'}</p>}
             <GoogleSignInButton label="Sign up with Google" redirect={redirectTarget} />
+            <GoogleOneTap redirect={redirectTarget} context="signup" />
             <div className="text-center text-sm"><span className="text-muted-foreground">Already a member? </span><Link href={authReturnHref('/login', redirectTarget)} className="font-semibold text-primary hover:underline">Sign In</Link></div>
         </div>
     </AuthSplitLayout>;

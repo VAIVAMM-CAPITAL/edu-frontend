@@ -15,6 +15,7 @@ import { useAuthStore } from "@/lib/store/auth-store";
 import { Suspense, useEffect } from "react";
 import { toast } from "sonner";
 import { GoogleSignInButton, googleSignInError } from "@/components/auth/google-sign-in-button";
+import { GoogleOneTap } from "@/components/auth/google-one-tap";
 import { apiClient } from "@/lib/api/client";
 
 const loginSchema = z.object({
@@ -106,6 +107,7 @@ function LoginPageInner() {
           </Button>
 
           <GoogleSignInButton redirect={redirectTarget}/>
+          <GoogleOneTap redirect={redirectTarget}/>
 
           <div className="text-center text-sm pt-2 sm:pt-4">
             <span className="text-muted-foreground">

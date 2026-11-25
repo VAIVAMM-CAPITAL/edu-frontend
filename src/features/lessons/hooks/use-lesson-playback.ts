@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
 import { apiClient } from "@/lib/api/client";
@@ -69,13 +70,36 @@ export function useLessonPlaybackUrl(lessonId: string | null): UseLessonPlayback
         refetchInterval: (_data, query) => query.state.error?.type === "not_ready" ? 15000 : 8 * 60 * 1000,
         refetchIntervalInBackground: false,
     });
+    // A player that has just opened never reuses cached data: it waits until the
+    // server has re-checked this learner's access (refetchOnMount "always"). After
+    // that, the background refresh every 8 minutes keeps the data on screen, so the
+    // video is not torn down mid-lesson. Revoked access or a removed video stops
+    // playback; a passing network error does not.
+    const stopped = query.isError && query.error?.type !== "network";
+    const revalidated = !query.isFetching || query.isFetchedAfterMount;
+    const data = lessonId && !stopped && revalidated ? query.data : undefined;
     return {
-        data: lessonId && !query.isFetching && !query.isError ? query.data : undefined,
-        isLoading: query.isLoading || query.isFetching,
+        data,
+        isLoading: !!lessonId && !data && !stopped && (query.isLoading || query.isFetching),
         isError: query.isError,
         error: query.error,
         errorType: query.error?.type,
         errorMessage: query.error?.message,
         refetch: query.refetch,
     };
+}
+
+/**
+ * The embed URL a lesson's player started with. Bunny checks the signed URL only
+ * when its player page loads, so a refreshed URL must not reload the iframe mid-lesson;
+ * the fresh one is used the next time the player starts (another lesson, or after it closes).
+ */
+export function usePinnedEmbedUrl(lessonId: string | null | undefined, url: string | null | undefined): string | null {
+    const pinned = useRef<{ lessonId: string; url: string } | null>(null);
+    if (!lessonId || !url) {
+        pinned.current = null;
+        return url ?? null;
+    }
+    if (pinned.current?.lessonId !== lessonId) pinned.current = { lessonId, url };
+    return pinned.current.url;
 }

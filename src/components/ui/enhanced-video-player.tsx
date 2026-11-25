@@ -107,22 +107,37 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
             }, 3000);
         }
     }, [isPlaying]);
+    // The signed URL is refreshed every few minutes while a lesson plays. Only a
+    // different video rebuilds the player: a fresh signature for the same stream is
+    // picked up by the loader below for the next segments, so playback never stops.
+    // (Native HLS in Safari cannot swap signatures; it reloads at the same second and play state.)
+    const usesHlsJs = typeof window !== "undefined" && Hls.isSupported();
+    const signatureRef = useRef("");
+    signatureRef.current = src?.includes("?") ? src.substring(src.indexOf("?")) : "";
+    const latestRef = useRef({ initialPosition, onError });
+    latestRef.current = { initialPosition, onError };
+    const streamRef = useRef<string | null>(null);
+    const playerKey = !src ? "" : usesHlsJs ? src.split("?")[0] : src;
     useEffect(() => {
         if (!src || !videoRef.current) {
             setIsLoading(false);
             return;
         }
+        const video = videoRef.current;
+        const stream = src.split("?")[0];
+        // Same stream with a new signature (Safari): continue from where the learner is.
+        const sameStream = streamRef.current === stream && video.currentTime > 0;
+        const resumeAt = sameStream ? video.currentTime : latestRef.current.initialPosition;
+        const resumePlaying = sameStream && !video.paused;
+        streamRef.current = stream;
+        const onError = (message: string) => latestRef.current.onError?.(message);
         setIsLoading(true);
         setError(null);
-        const video = videoRef.current;
         if (hlsRef.current) {
             hlsRef.current.destroy();
             hlsRef.current = null;
         }
         if (Hls.isSupported()) {
-            const signatureQueryString = src.includes("?")
-                ? src.substring(src.indexOf("?"))
-                : "";
             const urlWithoutQuery = src.split("?")[0];
             const lastSlashIndex = urlWithoutQuery.lastIndexOf("/");
             const baseUrl = lastSlashIndex !== -1
@@ -131,6 +146,8 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
             const DefaultLoader = Hls.DefaultConfig.loader;
             class SignedLoader extends DefaultLoader {
                 load(context: Parameters<InstanceType<typeof DefaultLoader>["load"]>[0], config: Parameters<InstanceType<typeof DefaultLoader>["load"]>[1], callbacks: Parameters<InstanceType<typeof DefaultLoader>["load"]>[2]) {
+                    // Always the newest signature, so segments keep loading after a refresh.
+                    const signatureQueryString = signatureRef.current;
                     if (signatureQueryString && !context.url.includes("?")) {
                         if (!context.url.startsWith("http")) {
                             context.url = baseUrl + context.url + signatureQueryString;
@@ -176,10 +193,10 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
                     name: `${level.height}p`,
                 }));
                 setQualityLevels(levels.sort((a, b) => b.height - a.height));
-                if (initialPosition > 0) {
-                    video.currentTime = initialPosition;
+                if (resumeAt > 0) {
+                    video.currentTime = resumeAt;
                 }
-                if (autoPlay) {
+                if (autoPlay || resumePlaying) {
                     video.play().catch(() => { });
                 }
             });
@@ -234,9 +251,9 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
             video.src = src;
             video.addEventListener("loadedmetadata", () => {
                 setIsLoading(false);
-                if (initialPosition > 0)
-                    video.currentTime = initialPosition;
-                if (autoPlay)
+                if (resumeAt > 0)
+                    video.currentTime = resumeAt;
+                if (autoPlay || resumePlaying)
                     video.play().catch(() => { });
             });
             video.addEventListener("error", () => {
@@ -250,7 +267,8 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
             onError?.("HLS not supported");
             setIsLoading(false);
         }
-    }, [src, initialPosition, autoPlay, onError]);
+        // `playerKey` is the stream identity; the signature and callbacks are read from refs.
+    }, [playerKey, autoPlay]);
     useEffect(() => {
         const video = videoRef.current;
         if (!video)
