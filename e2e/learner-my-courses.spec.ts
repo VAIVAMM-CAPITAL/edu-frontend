@@ -72,7 +72,7 @@ test.describe("learner enrolment list", () => {
 
         const record = enrolmentRecords(page).filter({ hasText: "Audit Analytics" });
         await expect(record).toContainText("Revoked");
-        await expect(record).not.toContainText("Section access");
+        await expect(record).not.toContainText("Submodule access");
         await expect(record.getByRole("link", { name: /Watch section/ })).toHaveCount(0);
         await expect(record.getByRole("link", { name: /View course/ })).toBeVisible();
     });
@@ -97,8 +97,8 @@ test.describe("learner enrolment list", () => {
 
         const record = enrolmentRecords(page).filter({ hasText: "Spreadsheet Modelling" });
 
-        await expect(record).toContainText("Section access");
-        await expect(record).toContainText("Access to 4 sections");
+        await expect(record).toContainText("Submodule access");
+        await expect(record).toContainText("Access to 4 submodules");
         await expect(record).toContainText("Pivot tables");
         // Only the first three are listed, the rest are summarised.
         await expect(record).toContainText("+ 1 more");

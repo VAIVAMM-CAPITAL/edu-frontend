@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test";
+import { testUser, type TestRole } from "./session";
 import {
     ADMIN_COMPANIES,
     BLOG_POSTS,
@@ -57,6 +58,20 @@ export interface ApiRecorder {
 
 const has = (o: ApiOverrides, k: keyof ApiOverrides) => Object.prototype.hasOwnProperty.call(o, k);
 
+/** The signed-in test account, read from the pk_at cookie signIn() set (as the real API reads the session). */
+async function sessionUser(route: Route) {
+    const cookie = (await route.request().allHeaders())["cookie"] ?? "";
+    const token = /(?:^|;\s*)pk_at=([^;]+)/.exec(cookie)?.[1];
+    if (!token) return null;
+    try {
+        const payload = JSON.parse(Buffer.from(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf-8")) as { role?: TestRole };
+        // A country and account ID, so the account screens render without their first-run prompts.
+        return payload.role ? { ...testUser(payload.role), country: "IN", publicId: "PHNTM-TEST" } : null;
+    } catch {
+        return null;
+    }
+}
+
 function json(route: Route, body: unknown, status = 200) {
     return route.fulfill({
         status,
@@ -77,6 +92,18 @@ export async function mockApi(page: Page, overrides: ApiOverrides = {}): Promise
         const path = url.pathname.replace(/^\/api/, "");
         recorder.requests.push(`${path}${url.search}`);
 
+        // The signed-in account: the test user whose session cookie signIn() set.
+        if (path === "/auth/me" || path === "/auth/refresh") {
+            const user = await sessionUser(route);
+            if (user) return json(route, user);
+        }
+        // The site-wide plan pop-up: no plans, so it stays hidden unless a test serves its own.
+        if (path === "/plans") return json(route, { data: [] });
+        if (path === "/plans/suggestion") return json(route, null);
+        // Shaped like the real API: an empty cart, no community access, an empty video library.
+        if (path === "/cart") return json(route, []);
+        if (path === "/plans/community") return json(route, { eligible: false, level: null, url: null });
+        if (path === "/courses/video-library") return json(route, { data: [], totalVideos: 0 });
         if (path.startsWith("/files/storage/download-url")) {
             return json(route, { url: PIXEL });
         }
@@ -163,7 +190,14 @@ export async function mockApi(page: Page, overrides: ApiOverrides = {}): Promise
             return json(route, has(overrides, "categories") ? overrides.categories : CATEGORIES);
         }
         if (/^\/progress\/courses\/[^/]+$/.test(path)) {
-            return json(route, has(overrides, "progress") ? overrides.progress : PROGRESS_SQL);
+            if (has(overrides, "progress")) return json(route, overrides.progress);
+            // Like the real API: a module whose enrolment is completed reports finished progress.
+            const courseId = decodeURIComponent(path.split("/").pop()!);
+            const enrolment = (enrolmentsResponse().data as Array<{ courseId: string; status: string }>).find((item) => item.courseId === courseId);
+            if (enrolment?.status === "COMPLETED") {
+                return json(route, { ...PROGRESS_SQL, courseId, progress: "100", moduleCompleted: true, videosWatched: PROGRESS_SQL.videosTotal, videosCompleted: PROGRESS_SQL.videosTotal });
+            }
+            return json(route, { ...PROGRESS_SQL, courseId, moduleCompleted: false });
         }
         if (/^\/courses\/[^/]+$/.test(path)) {
             return json(route, has(overrides, "course") ? overrides.course : COURSE_SQL);

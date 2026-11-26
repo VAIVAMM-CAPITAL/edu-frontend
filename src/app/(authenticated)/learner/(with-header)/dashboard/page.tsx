@@ -93,11 +93,8 @@ export default function LearnerDashboardPage() {
                     </section>
                 ) : null}
 
-                {recentlyAdded.length > 0 ? (
-                    <section aria-label="Recently added">
-                        <CourseCarousel title="Recently added" courses={recentlyAdded} />
-                    </section>
-                ) : null}
+                {/* The carousel is itself the labelled "Recently added" region. */}
+                {recentlyAdded.length > 0 ? <CourseCarousel title="Recently added" courses={recentlyAdded} /> : null}
 
                 {categoryCarousels.map(({ category, courses }) => {
                     if (courses.length === 0) return null;

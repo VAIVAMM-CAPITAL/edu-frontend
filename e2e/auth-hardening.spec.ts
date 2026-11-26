@@ -107,3 +107,23 @@ test("the reset form counts down the link's 2 minutes by the server's clock, the
     await expect(page.getByText("Link expired")).toBeVisible({ timeout: 6_000 });
     await expect(page.getByText(/works for 2 minutes/)).toBeVisible();
 });
+
+test('both signup and a recovered login page initialize One Tap and keep the explicit Google button', async ({ context, baseURL }) => {
+    for (const path of ['/signup', '/login?reason=session_revoked']) {
+        const page = await context.newPage();
+        // Simulate a prompt available for user selection; do not auto-select an identity.
+        await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({ contentType: 'text/javascript', body: `window.__prompted = false; window.google = { accounts: { id: { initialize(options) { window.__googleOptions = options; }, prompt() { window.__prompted = true; }, cancel() {} } } };` }));
+        await page.route('**/api/**', route => {
+            const path = new URL(route.request().url()).pathname;
+            if (path === '/api/auth/providers') return route.fulfill({ json: { password: true, google: true, googleClientId: 'test.apps.googleusercontent.com' } });
+            if (path === '/api/auth/google/one-tap/nonce') return route.fulfill({ json: { nonce: 'verified-test-nonce', clientId: 'test.apps.googleusercontent.com' } });
+            return route.fulfill({ json: [] });
+        });
+        await page.goto(baseURL! + path);
+        await expect(page.getByRole('link', { name: /^(Continue|Sign up) with Google$/ })).toHaveAttribute('href', '/api/auth/google');
+        await expect.poll(() => page.evaluate(() => (window as any).__prompted)).toBe(true);
+        expect(await page.evaluate(() => (window as any).__googleOptions.auto_select)).toBe(false);
+        expect(await page.evaluate(() => (window as any).__googleOptions.nonce)).toBe('verified-test-nonce');
+        await page.close();
+    }
+});

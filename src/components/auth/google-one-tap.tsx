@@ -54,6 +54,35 @@ const errorMessage = (error: unknown) =>
     (error as { response?: { data?: { message?: string } } })?.response?.data?.message || "Google sign-in failed. Please try again or use your password.";
 
 /**
+ * One prompt per page visit. React (Strict Mode, fast refresh) may run the effect
+ * twice; cancelling Google's request in between makes FedCM abort ("signal is
+ * aborted"), so the prompt is started once and only cancelled when the sign-in
+ * page has really gone.
+ */
+let started: Promise<void> | null = null;
+let onCredential: ((response: { credential?: string }) => void) | null = null;
+let closeTimer: number | undefined;
+
+async function startPrompt(context: "signin" | "signup") {
+    const { data: providers } = await apiClient.get<{ google: boolean; googleClientId?: string | null }>("/auth/providers");
+    if (!providers.google || !providers.googleClientId) return;
+    const { data: start } = await apiClient.get<{ nonce: string; clientId: string }>("/auth/google/one-tap/nonce");
+    await loadGoogleScript();
+    if (!window.google || !onCredential) return;
+    window.google.accounts.id.initialize({
+        client_id: start.clientId,
+        nonce: start.nonce,
+        callback: (response) => onCredential?.(response),
+        auto_select: false,
+        cancel_on_tap_outside: true,
+        context,
+        itp_support: true,
+        use_fedcm_for_prompt: true,
+    });
+    window.google.accounts.id.prompt();
+}
+
+/**
  * Google One Tap: the browser's own "Continue as …" prompt on the sign-in and
  * sign-up pages. Shown only when the API has Google sign-in configured. The ID
  * token must carry a nonce the API issued to this browser (HTTP-only cookie),
@@ -66,9 +95,8 @@ export function GoogleOneTap({ redirect, context = "signin" }: { redirect?: stri
     redirectRef.current = redirect;
 
     useEffect(() => {
-        let cancelled = false;
-
-        const onCredential = async ({ credential }: { credential?: string }) => {
+        window.clearTimeout(closeTimer);
+        const handler = async ({ credential }: { credential?: string }) => {
             if (!credential || busy.current) return;
             busy.current = true;
             const pending = toast.loading("Signing you in with Google…");
@@ -85,31 +113,20 @@ export function GoogleOneTap({ redirect, context = "signin" }: { redirect?: stri
                 toast.error(errorMessage(error), { id: pending });
             }
         };
-
-        (async () => {
-            const { data: providers } = await apiClient.get<{ google: boolean; googleClientId?: string | null }>("/auth/providers");
-            if (cancelled || !providers.google || !providers.googleClientId) return;
-            const { data: start } = await apiClient.get<{ nonce: string; clientId: string }>("/auth/google/one-tap/nonce");
-            await loadGoogleScript();
-            if (cancelled || !window.google) return;
-            window.google.accounts.id.initialize({
-                client_id: start.clientId,
-                nonce: start.nonce,
-                callback: (response) => void onCredential(response),
-                auto_select: false,
-                cancel_on_tap_outside: true,
-                context,
-                itp_support: true,
-                use_fedcm_for_prompt: true,
-            });
-            window.google.accounts.id.prompt();
-        })().catch(() => {
+        onCredential = (response) => void handler(response);
+        started ??= startPrompt(context).catch(() => {
             // No prompt (Google unavailable, blocked, or turned off): the button and password sign-in still work.
+            started = null;
         });
 
         return () => {
-            cancelled = true;
-            window.google?.accounts?.id?.cancel();
+            onCredential = null;
+            // A Strict Mode re-run mounts again straight away; only a real exit closes the prompt.
+            closeTimer = window.setTimeout(() => {
+                if (onCredential) return;
+                started = null;
+                window.google?.accounts?.id?.cancel();
+            }, 500);
         };
     }, [context, setUser]);
 

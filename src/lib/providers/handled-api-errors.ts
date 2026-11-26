@@ -28,6 +28,18 @@ export function isHandledApiAnswer(error: unknown): boolean {
     return ["access_denied", "not_found", "not_ready"].includes(type ?? "");
 }
 
+/**
+ * Google One Tap (FedCM) logs these when the browser itself ends a pending
+ * "Continue as …" request: the page navigated or redirected (sign out, back
+ * button, session ended), or no Google account is signed in. Nothing failed;
+ * the prompt starts again on the next sign-in page. Other Google errors still show.
+ */
+const BENIGN_GOOGLE_PROMPT = /^\[GSI_LOGGER\]: FedCM get\(\) rejects with (AbortError|NetworkError)\b/;
+
+export function isBenignGooglePromptLog(args: unknown[]): boolean {
+    return typeof args[0] === "string" && BENIGN_GOOGLE_PROMPT.test(args[0]);
+}
+
 let installed = false;
 
 export function ignoreHandledApiAnswersInConsole() {
@@ -36,6 +48,7 @@ export function ignoreHandledApiAnswersInConsole() {
     const original = console.error.bind(console);
     console.error = (...args: unknown[]) => {
         if (args.length === 1 && isHandledApiAnswer(args[0])) return;
+        if (isBenignGooglePromptLog(args)) return;
         original(...args);
     };
 }

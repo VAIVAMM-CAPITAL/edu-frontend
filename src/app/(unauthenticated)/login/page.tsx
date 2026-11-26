@@ -10,13 +10,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { Suspense, useEffect } from "react";
 import { toast } from "sonner";
 import { GoogleSignInButton, googleSignInError } from "@/components/auth/google-sign-in-button";
 import { GoogleOneTap } from "@/components/auth/google-one-tap";
 import { apiClient } from "@/lib/api/client";
+import { SignedInGate } from "@/components/auth/signed-in-gate";
 
 const loginSchema = z.object({
     email: z.string().email("Invalid email address").transform((e) => e.toLowerCase().trim()),
@@ -31,26 +32,15 @@ export default function LoginPage() {
     );
 }
 function LoginPageInner() {
-    const router = useRouter();
     const searchParams = useSearchParams();
     const redirectTarget = safeReturnPath(searchParams.get("redirect"));
     useEffect(() => { rememberAuthReturn(redirectTarget); }, [redirectTarget]);
-    const { user, clearSession } = useAuthStore();
     const login = useLogin();
     const { register, handleSubmit, formState: { errors }, } = useForm<LoginFormData>({
         resolver: zodResolver(loginSchema),
     });
-    // A saved profile is not proof of a session: confirm with the server first.
-    useEffect(() => {
-        if (!user) return;
-        let active = true;
-        apiClient.get("/auth/me")
-            .then(() => active && router.push(redirectTarget ?? "/dashboard"))
-            .catch(() => active && clearSession());
-        return () => {
-            active = false;
-        };
-    }, [user, router, redirectTarget, clearSession]);
+    // Whether someone is still signed in is decided by the server (SignedInGate),
+    // never by a persisted profile or a leftover cookie.
     useEffect(() => {
         const message = googleSignInError(searchParams.get("error"));
         if (message) toast.error(message);
@@ -65,6 +55,7 @@ function LoginPageInner() {
         });
     }
     return (<AuthSplitLayout title="Phantom King" subtitle="Sign in to continue your learning journey.">
+      <SignedInGate action="sign in">
       <div className="space-y-5 sm:space-y-6">
         <header className="space-y-1.5 sm:space-y-2">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
@@ -119,5 +110,6 @@ function LoginPageInner() {
           </div>
         </form>
       </div>
+      </SignedInGate>
     </AuthSplitLayout>);
 }

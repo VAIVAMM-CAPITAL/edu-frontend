@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { authApi } from "../api/auth.api";
 import { LoginDto, RegisterDto, ForgotPasswordDto, ResetPasswordDto, } from "../types";
-function getDashboardRoute(role: string): string {
+export function getDashboardRoute(role: string): string {
     const roleToPath = {
         LEARNER: "/learner/dashboard",
         PLATFORM_ADMIN: "/admin/dashboard",

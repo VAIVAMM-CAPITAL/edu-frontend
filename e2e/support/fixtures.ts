@@ -145,8 +145,8 @@ export const COURSE_SQL = {
             title: "Getting your bearings",
             order: 1,
             lessons: [
-                { id: "l1", lessonId: "l1", type: "VIDEO", sectionId: "s1", title: "Why SQL still wins", order: 1, duration: 480 },
-                { id: "l2", lessonId: "l2", type: "VIDEO", sectionId: "s1", title: "Tables, rows and keys", order: 2, duration: 720 },
+                { id: "l1", lessonId: "l1", type: "VIDEO", status: "READY", sectionId: "s1", title: "Why SQL still wins", order: 1, duration: 480 },
+                { id: "l2", lessonId: "l2", type: "VIDEO", status: "READY", sectionId: "s1", title: "Tables, rows and keys", order: 2, duration: 720 },
             ],
         },
         {
@@ -156,9 +156,9 @@ export const COURSE_SQL = {
             title: "Shaping results",
             order: 2,
             lessons: [
-                { id: "l3", lessonId: "l3", type: "VIDEO", sectionId: "s2", title: "Filtering with WHERE", order: 1, duration: 900 },
-                { id: "l4", lessonId: "l4", type: "VIDEO", sectionId: "s2", title: "Grouping and aggregates", order: 2, duration: 1500 },
-                { id: "l5", lessonId: "l5", type: "VIDEO", sectionId: "s2", title: "Joins without fear", order: 3, duration: 2100 },
+                { id: "l3", lessonId: "l3", type: "VIDEO", status: "READY", sectionId: "s2", title: "Filtering with WHERE", order: 1, duration: 900 },
+                { id: "l4", lessonId: "l4", type: "VIDEO", status: "READY", sectionId: "s2", title: "Grouping and aggregates", order: 2, duration: 1500 },
+                { id: "l5", lessonId: "l5", type: "VIDEO", status: "READY", sectionId: "s2", title: "Joins without fear", order: 3, duration: 2100 },
             ],
         },
     ],
@@ -170,6 +170,10 @@ export const PROGRESS_SQL = {
     userId: "user-learner-1",
     courseId: "course-sql",
     progress: "40",
+    // As the API reports them: videos in the module, started or watched, and finished.
+    videosTotal: 5,
+    videosWatched: 3,
+    videosCompleted: 2,
     timeSpent: 7860,
     lastAccessed: "2026-09-18T16:20:00.000Z",
     updatedAt: "2026-09-18T16:20:00.000Z",
@@ -448,6 +452,7 @@ export const ADMIN_COUPONS = [
         usageCount: 42,
         usageLimit: 500,
         isActive: true,
+        isScheduled: true, // switched on by the admin (as the API reports it)
         categories: [{ categoryId: "cat-1", name: "Data & Analytics" }],
         courses: [],
     },

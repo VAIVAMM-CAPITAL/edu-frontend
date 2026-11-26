@@ -37,16 +37,19 @@ test("King's Circle still gets an Elite upgrade action when no module cards rema
     const requested = [], continued = [];
     const { ModuleSuggestions } = load('../src/features/plans/components/module-suggestions.tsx', {
         react: { useState: value => [value, () => {}] },
-        '@/features/plans/plans.api': { useModuleSuggestions: () => ({ data: { allAccess: false, data: [], suggestedUpgrade: upgrade } }), startPlanCheckout: async id => { requested.push(id); return { amount: '500.00', gateway: 'STRIPE' }; } },
+        '@/features/plans/plans.api': { useModuleSuggestions: () => ({ data: { allAccess: false, data: [], suggestedUpgrade: upgrade } }), startPlanCheckout: async id => { requested.push(id); return { amount: '500.00', gateway: 'STRIPE' }; }, planPaymentHref: (planId, couponCode) => `/learner/plan-payment/${encodeURIComponent(planId)}${couponCode ? `?coupon=${encodeURIComponent(couponCode)}` : ''}` },
         '@/features/payments/continue-to-payment': { continueToPayment: async payment => continued.push(payment) },
     });
     const tree = ModuleSuggestions({});
     assert.ok(tree);
     assert.match(text(tree), /Upgrade to Elite Circle/);
     assert.match(text(tree), /AED 500\.00/);
-    await find(tree, node => node.type === 'button').props.onClick();
-    assert.deepEqual(requested, ['elite']);
-    assert.equal(continued[0].amount, '500.00');
+    // The upgrade opens the plan payment page (price, coupon and time limit), which starts the checkout.
+    const upgradeLink = find(tree, node => typeof node.props?.href === 'string' && node.props.href.startsWith('/learner/plan-payment/'));
+    assert.ok(upgradeLink, 'an upgrade link to the plan payment page');
+    assert.equal(upgradeLink.props.href, '/learner/plan-payment/elite');
+    assert.deepEqual(requested, [], 'no payment starts before the learner reviews it');
+    assert.deepEqual(continued, []);
 });
 test('a fully credited upgrade redirects to verification without loading a payment SDK', async () => {
     const destinations = [];
@@ -64,7 +67,7 @@ test('suggestions show real available modules independently of certificates and 
     const response = { data: { allAccess: false, data: [suggestion('current', 'Current module'), suggestion('next', 'Order Blocks and Gold Today'), suggestion('c120c807-3683-4fd7-b46c-0bb560786139', 'Blockchain Fundamentals')] } };
     const { ModuleSuggestions } = load('../src/features/plans/components/module-suggestions.tsx', {
         react: { useState: value => [value, () => {}] },
-        '@/features/plans/plans.api': { useModuleSuggestions: () => response },
+        '@/features/plans/plans.api': { useModuleSuggestions: () => response, planPaymentHref: (planId, couponCode) => `/learner/plan-payment/${encodeURIComponent(planId)}${couponCode ? `?coupon=${encodeURIComponent(couponCode)}` : ''}` },
     });
     const tree = ModuleSuggestions({ afterCourseId: 'current' });
     assert.match(text(tree), /Order Blocks and Gold Today/);

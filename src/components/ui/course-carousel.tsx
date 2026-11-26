@@ -53,7 +53,7 @@ export function CourseCarousel({ title, courses, className, showScrollButtons = 
                 </div>}
             </div>
             <ul ref={scrollRef} className="flex snap-x snap-mandatory gap-5 overflow-x-auto px-1 pb-4 pt-1">
-                {visibleCourses.map(course => <li key={course.courseId} className="flex w-[min(85vw,340px)] shrink-0 snap-start [&>article]:w-full"><CourseCard intent={intent} libraryModule={library.isSuccess ? library.data.data.find(module => module.courseId === course.courseId) ?? null : undefined} course={{ ...course, hasAccess: course.hasAccess || enrolledCourseIds?.has(course.courseId) }} /></li>)}
+                {visibleCourses.map(course => <li key={course.courseId} className="flex w-[min(85vw,340px)] shrink-0 snap-start [&>article]:w-full"><CourseCard intent={intent} libraryModule={library.isSuccess ? (Array.isArray(library.data?.data) ? library.data.data.find(module => module.courseId === course.courseId) ?? null : null) : undefined} course={{ ...course, hasAccess: course.hasAccess || enrolledCourseIds?.has(course.courseId) }} /></li>)}
             </ul>
         </section>
     );

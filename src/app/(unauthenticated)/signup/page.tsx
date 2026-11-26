@@ -15,6 +15,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { GoogleOneTap } from "@/components/auth/google-one-tap";
+import { SignedInGate } from "@/components/auth/signed-in-gate";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
@@ -57,7 +58,6 @@ function SignupPageInner() {
         { label: 'Special character', valid: /[@$!%*?&]/.test(password) },
     ];
     useEffect(() => { const market = MARKETS.find(item => item.code === readMarketCookie()); if (market) setValue('phoneCountry', market.country); }, [setValue]);
-    useEffect(() => { if (user) router.push(redirectTarget ?? "/dashboard"); }, [user, router, redirectTarget]);
     const advance = async () => {
         if (advancing.current || registerUser.isPending || step === STEPS.length - 1) return;
         advancing.current = true;
@@ -78,6 +78,7 @@ function SignupPageInner() {
     };
     const error = (name: keyof SignupFormData) => errors[name] ? <p id={`${name}-error`} className="text-xs text-destructive" role="alert">{errors[name]?.message}</p> : null;
     return <AuthSplitLayout title="Phantom King" subtitle="Create your account and start learning today.">
+      <SignedInGate action="create an account">
         <div className="space-y-6">
             <header className="space-y-2"><h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Create Account</h1><p className="text-sm text-muted-foreground">Your next chapter starts here.</p></header>
             <div className="space-y-2" role="progressbar" aria-label="Signup progress" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step + 1} aria-valuetext={`Step ${step + 1} of 5: ${STEPS[step].title}`}>
@@ -111,5 +112,6 @@ function SignupPageInner() {
             <GoogleOneTap redirect={redirectTarget} context="signup" />
             <div className="text-center text-sm"><span className="text-muted-foreground">Already a member? </span><Link href={authReturnHref('/login', redirectTarget)} className="font-semibold text-primary hover:underline">Sign In</Link></div>
         </div>
+      </SignedInGate>
     </AuthSplitLayout>;
 }

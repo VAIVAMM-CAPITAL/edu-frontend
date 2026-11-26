@@ -16,11 +16,14 @@ function harness(native = true) {
         useRef(initial) { const i = cursor++; if (!(i in slots)) slots[i] = { current: initial }; return slots[i]; },
         useCallback(fn, deps) { const i = cursor++; if (!slots[i] || deps.some((v, j) => v !== slots[i].deps[j])) slots[i] = { fn, deps }; return slots[i].fn; },
         useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = initial; return [slots[i], value => { slots[i] = value; }]; },
+        useId() { const i = cursor++; if (!(i in slots)) slots[i] = `pk-test-id-${i}`; return slots[i]; },
         useEffect(fn, deps) { const i = cursor++; if (!slots[i] || deps.some((v, j) => v !== slots[i][j])) { slots[i] = deps; effects.push(() => { cleanups[i]?.(); cleanups[i] = fn(); }); } },
     };
     const exports = {};
     vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '../src/components/ui/bunny-embed-player.tsx'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, { exports, window, document, URL, require(name) {
         if (name === 'react') return react;
+        // Session lock integration: an active session that never locks during these tests.
+        if (name === '@/lib/session-security') return { reportVideoFrame() {}, stopSessionVideo() {}, securitySnapshot: () => ({ status: 'active' }) };
         if (name === './use-protected-video-watermark') return { useProtectedVideoWatermark: () => ({ blocked: false, canPlay: () => playbackAllowed, recover() {} }), WatermarkRecovery: 'WatermarkRecovery' };
         if (name === '@/lib/protected-video-deterrents') {
             const exports = {};

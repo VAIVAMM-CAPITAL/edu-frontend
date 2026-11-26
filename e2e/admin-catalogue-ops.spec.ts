@@ -53,17 +53,17 @@ test.describe("training operations — catalogue admin", () => {
 
         const percentage = table.getByRole("row", { name: /LAUNCH25/ });
         await expect(percentage).toContainText("25%");
-        await expect(percentage).toContainText("(max $100)");
-        await expect(percentage).toContainText("42");
-        await expect(percentage).toContainText("500");
-        await expect(percentage).toContainText("Data & Analytics");
+        await expect(percentage).toContainText("Cap: 100 in coupon currency");
+        await expect(percentage).toContainText("42 / 500 used");
+        // Coupons are for membership plans only: no plan linked yet.
+        await expect(percentage).toContainText("No plan");
         await expect(percentage).toContainText("Active");
 
         // Past its validTill, so it reads as expired regardless of isActive.
         const expired = table.getByRole("row", { name: /OLDSALE/ });
-        await expect(expired).toContainText("$50");
+        await expect(expired).toContainText("50 in coupon currency");
         await expect(expired).toContainText("Expired");
-        await expect(expired).toContainText("All courses");
+        await expect(expired).toContainText("No plan");
     });
 
     test("moderation lists only courses awaiting review", async ({ page }) => {

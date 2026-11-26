@@ -13,17 +13,19 @@ function harness(count = 2) {
     const react = {
         useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }]; },
         useRef(initial) { const i = cursor++; if (!(i in slots)) slots[i] = { current: initial }; return slots[i]; },
+        useCallback(fn, deps) { const i = cursor++; if (!slots[i] || deps.some((value, j) => !Object.is(value, slots[i].deps[j]))) slots[i] = { fn, deps }; return slots[i].fn; },
+        useMemo(make, deps) { const i = cursor++; if (!slots[i] || deps.some((value, j) => !Object.is(value, slots[i].deps[j]))) slots[i] = { value: make(), deps }; return slots[i].value; },
         useEffect(fn, deps) { const i = cursor++; if (!slots[i] || deps.some((value, j) => !Object.is(value, slots[i][j]))) { slots[i] = deps; effects.push(fn); } },
     };
     const exported = {};
     const source = fs.readFileSync(path.join(__dirname, '../src/app/(authenticated)/learner/(with-header)/cart/page.tsx'), 'utf8');
     vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, {
         exports: exported,
-        window: { location: { origin: "http://localhost:3210" } },
+        window: { location: { origin: "http://localhost:3210" }, addEventListener() {}, removeEventListener() {}, setTimeout, clearTimeout },
         require(name) {
             if (name === 'react') return react;
             if (name === 'react/jsx-runtime') return require(name);
-            if (name === 'next/navigation') return { useRouter: () => ({ push() {} }) };
+            if (name === 'next/navigation') return { useRouter: () => ({ push() {}, replace() {} }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/learner/cart' };
             if (name === 'sonner') return { toast: new Proxy({}, { get: () => message => messages.push(message) }) };
             if (name.includes('cart/hooks')) return { useCart: () => ({ data: cart, isLoading: false }), useRemoveFromCart: mutation, useClearCart: mutation };
             if (name === '@/features/payments/continue-to-payment') return { continueToPayment: async () => 'cancelled' };

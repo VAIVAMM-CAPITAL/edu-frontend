@@ -26,7 +26,8 @@ test.describe("training operations — shared list shell", () => {
         await expect(table.getByRole("row")).toHaveCount(ADMIN_USERS.length + 1);
 
         const riya = table.getByRole("row", { name: /Riya Kapoor/ });
-        await expect(riya).toContainText("Instructor");
+        // Phantom King shows two account types: User and Admin.
+        await expect(riya).toContainText("User");
         await expect(riya).toContainText("Verified");
 
         // No first or last name keeps the existing N/A placeholder.
@@ -65,7 +66,7 @@ test.describe("training operations — shared list shell", () => {
         await expect(record).toHaveCount(1);
         // Every table field survives the switch to records.
         await expect(record).toContainText("riya@example.test");
-        await expect(record).toContainText("Instructor");
+        await expect(record).toContainText("User");
         await expect(record).toContainText("Created");
         await expect(record.getByRole("button", { name: /Edit/ })).toBeVisible();
 
@@ -94,12 +95,13 @@ test.describe("training operations — shared list shell", () => {
     });
 
     test("payments: search narrows by payment id", async ({ page }) => {
-        await mockApi(page);
+        const api = await mockApi(page);
         await page.goto("/admin/payments");
         await expect(page.getByRole("table")).toBeVisible();
 
-        await page.getByRole("textbox", { name: "Search payments by payment ID" }).fill("HFAIL");
-        await expect(page.getByRole("table").getByRole("row")).toHaveCount(2);
+        // The search runs on the server: the typed term reaches the payments API.
+        await page.getByRole("textbox", { name: "Search buyer, email, module or transaction" }).fill("HFAIL");
+        await expect.poll(() => api.requests.some((request) => request.startsWith("/payments") && request.includes("search=HFAIL"))).toBe(true);
     });
 
     test("companies: columns and destructive action preserved", async ({ page }) => {

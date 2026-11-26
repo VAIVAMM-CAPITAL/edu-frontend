@@ -28,7 +28,7 @@ const base = { courseId: 'real-course', title: 'Module', learningOutcomes: [], r
 test('module overview distinguishes missing prerequisites and never exposes resource download URLs', () => {
   const { CourseOverview } = load('../src/features/courses/components/course-overview.tsx');
   const tree = CourseOverview({ course: base });
-  assert.match(text(tree), /Topics you’ll study/);
+  assert.match(text(tree), /What you’ll learn/);
   assert.match(text(tree), /Published topic/);
   assert.match(text(tree), /Prerequisites have not been specified/);
   assert.match(text(tree), /Paid notes.pdf/);
@@ -38,7 +38,8 @@ test('module overview distinguishes missing prerequisites and never exposes reso
 
 test('admin-authored outcomes, requirements and audience replace generic fallbacks', () => {
   const { CourseOverview } = load('../src/features/courses/components/course-overview.tsx');
-  const content = text(CourseOverview({ course: { ...base, learningOutcomes: ['Understand risk', 'Understand risk', ' '], requirements: ['Know currency pairs'], targetAudience: ['Intermediate learners'] } }));
+  // Submodule names lead "What you'll learn"; written outcomes are used when a module has no playable submodule yet.
+  const content = text(CourseOverview({ course: { ...base, sections: [], learningOutcomes: ['Understand risk', 'Understand risk', ' '], requirements: ['Know currency pairs'], targetAudience: ['Intermediate learners'] } }));
   assert.match(content, /What you’ll learn/);
   assert.equal(content.match(/Understand risk/g).length, 1);
   assert.match(content, /Know currency pairs/);
@@ -46,24 +47,7 @@ test('admin-authored outcomes, requirements and audience replace generic fallbac
   assert.doesNotMatch(content, /have not been specified/);
 });
 
-test('comparison uses module IDs and all-access flags, itemises upgrade credit and blocks unavailable purchases', () => {
-  const { PlanComparison } = load('../src/features/plans/components/plan-comparison.tsx');
-  const common = { currency: 'AED', price: '100.00', amountDue: '75.00', upgradeCredit: '25.00', purchasable: true, canBuy: true, owned: false, tier: 1, videoCount: 5 };
-  const plans = [{ ...common, planId: 'a', name: 'First', modules: [{ courseId: 'one', title: 'Same title' }], includesAllModules: false }, { ...common, planId: 'b', name: 'Second', modules: [{ courseId: 'two', title: 'Same title' }], includesAllModules: true }, { ...common, planId: 'c', name: 'Unavailable', modules: [], includesAllModules: false, price: null, purchasable: false }];
-  const clicked = [];
-  const tree = PlanComparison({ plans, busyPlan: null, errors: {}, onBuy: plan => clicked.push(plan.planId) });
-  const rows = nodes(tree, node => node.type === 'tr' && nodes(node, child => child.type === 'th' && text(child) === 'Same title').length);
-  assert.equal(rows.length, 2);
-  assert.match(text(rows[0]).replace(/\s+/g, " "), /Included Included Not included/);
-  assert.match(text(rows[1]).replace(/\s+/g, " "), /Not included Included Not included/);
-  assert.match(text(tree), /Eligible credit/);
-  assert.match(text(tree), /AED 75.00/);
-  const buttons = nodes(tree, node => node.type === 'button');
-  assert.equal(buttons[2].props.disabled, true);
-  buttons[0].props.onClick();
-  assert.deepEqual(clicked, ['a']);
-});
-
+// The old PlanComparison component was replaced by PlanOfferComparison; plan comparison is covered by e2e/plan-offer.spec.ts.
 test('admin expectations save only the three metadata fields and retain edits after a failed save', async () => {
   const slots = []; let cursor = 0; const requests = [];
   const { CourseExpectationsEditor } = load('../src/features/courses/components/course-expectations-editor.tsx', {

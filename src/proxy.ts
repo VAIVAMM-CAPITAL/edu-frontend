@@ -93,11 +93,31 @@ export function proxy(request: NextRequest) {
 }
 function route(request: NextRequest): NextResponse {
     const { pathname } = request.nextUrl;
+    // The sign-in form must always be reachable. Cookie presence or a decoded
+    // JWT is not evidence that a database session is still active.
+    if (authRoutes.some(path => pathname === path || pathname.startsWith(path + "/"))) {
+        const response = NextResponse.next();
+        response.headers.set("Cache-Control", "private, no-store");
+        if (["session_revoked", "session_ended", "session_expired"].includes(request.nextUrl.searchParams.get("reason") ?? "")) {
+            for (const name of ["pk_at", "pk_rt", "pk_lock", "auth-token"]) response.cookies.set(name, "", { path: "/", maxAge: 0, httpOnly: name !== "auth-token", sameSite: "lax" });
+        }
+        return response;
+    }
+
     // HTTP-only session cookies set by the API. The role is read only to route
     // between dashboards; every API call is still authorized on the server.
     const accessToken = request.cookies.get("pk_at")?.value;
-    const hasSession = !!accessToken || !!request.cookies.get("pk_rt")?.value;
+    const hasSession = !!accessToken || !!request.cookies.get("pk_rt")?.value || !!request.cookies.get("pk_lock")?.value;
     const token = hasSession ? accessToken ?? "" : undefined;
+    // "/dashboard" is not a page of its own: signed in, it opens the homepage
+    // (checked against the server by app/dashboard); otherwise the sign-in form,
+    // or the sign-up form when the visitor came from it.
+    if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
+        if (hasSession) return NextResponse.next();
+        let from = "";
+        try { from = new URL(request.headers.get("referer") ?? "").pathname; } catch { from = ""; }
+        return NextResponse.redirect(new URL(from.startsWith("/signup") ? "/signup" : "/login", request.url));
+    }
     if (pathname.startsWith("/learner/checkout")) {
         return NextResponse.redirect(new URL("/learner/cart", request.url));
     }
@@ -126,7 +146,7 @@ function route(request: NextRequest): NextResponse {
         if (isPublicRoute || isPublicPrefix)
             return NextResponse.next();
         const loginUrl = new URL("/login", request.url);
-        loginUrl.searchParams.set("redirect", pathname);
+        loginUrl.searchParams.set("redirect", pathname + request.nextUrl.search); // keep ?coupon= and other query values
         return NextResponse.redirect(loginUrl);
     }
     // Emailed links work whether or not this browser is signed in.
@@ -143,7 +163,7 @@ function route(request: NextRequest): NextResponse {
         if (isAuthRoute)
             return NextResponse.next();
         const loginUrl = new URL("/login", request.url);
-        loginUrl.searchParams.set("redirect", pathname);
+        loginUrl.searchParams.set("redirect", pathname + request.nextUrl.search); // keep ?coupon= and other query values
         return NextResponse.redirect(loginUrl);
     }
     if (isAuthRoute) {

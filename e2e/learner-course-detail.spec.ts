@@ -28,7 +28,7 @@ test.describe("learner course detail", () => {
 
         const panel = page.getByRole("complementary", { name: "Module summary" });
         await expect(panel.getByRole("button", { name: "Add to cart" })).toBeVisible();
-        await expect(panel.getByRole("button", { name: "Buy now" })).toBeVisible();
+        await expect(panel.getByRole("button", { name: /^Buy module — / })).toBeVisible();
         await expect(panel.getByRole("button", { name: "Go to Course" })).toHaveCount(0);
     });
 
