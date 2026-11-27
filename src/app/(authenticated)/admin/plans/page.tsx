@@ -153,7 +153,8 @@ function PlanEditor({ plan, modules, sections, hidden, onDirtyChange }: { plan: 
         }
         const prices = plan.prices.map((price) => {
             const entry = draft.prices[price.market] ?? { amount: "", compareAt: "" };
-            return { market: price.market, amount: entry.amount.trim() ? Number(entry.amount) : null, compareAtAmount: entry.compareAt.trim() ? Number(entry.compareAt) : null };
+            // Round explicitly to avoid floating-point representation issues (e.g. 3499.1 → 3499.1000...01).
+            return { market: price.market, amount: entry.amount.trim() ? Math.round(Number(entry.amount) * 100) / 100 : null, compareAtAmount: entry.compareAt.trim() ? Math.round(Number(entry.compareAt) * 100) / 100 : null };
         });
         try {
             await update.mutateAsync({

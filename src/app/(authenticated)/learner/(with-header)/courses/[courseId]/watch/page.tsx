@@ -247,18 +247,8 @@ export default function CoursePlayerPage({ params, }: {
         courseId,
         enabled: canTrackProgress && !progressAccessDenied && isCurrentLessonAccessible && lessonStates.get(currentLesson?.lessonId ?? "")?.unlocked === true && currentLesson?.type === "VIDEO" && (currentLesson?.status === "READY" || canPreviewDraft),
     });
-    useEffect(() => {
-        if (!selectedLesson &&
-            course?.sections &&
-            accessibleSectionIds.length > 0) {
-            const firstAccessible = course.sections
-                .filter((s) => accessibleSectionIds.includes(s.sectionId))
-                .flatMap((s) => s.lessons)
-                .find((l) => l);
-            if (firstAccessible)
-                setSelectedLesson(firstAccessible.lessonId);
-        }
-    }, [course, accessibleSectionIds, selectedLesson]);
+    // No fallback effect needed: defaultLesson (above) already resolves the first
+    // accessible lesson once course + progress data are available, without racing.
     const toggleModule = (sectionId: string) => {
         setExpandedModules((prev) => {
             const next = new Set(prev);

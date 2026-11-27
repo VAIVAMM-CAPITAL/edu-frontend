@@ -23,7 +23,7 @@ export function AccountCountryGate({ children }: { children: React.ReactNode }) 
   const security = useSyncExternalStore(subscribeSecurity, securitySnapshot, serverSecuritySnapshot);
   const verified = security.verified && security.userId === user?.id && (security.status === "active" || security.status === "locked");
   const enabled = mounted && isHydrated && verified && !authPage;
-  const key = ["account-profile", user?.id];
+  const key = ["account-profile", user?.id ?? "unauthenticated"];
   // Back/forward restores pages from the browser cache without asking the server:
   // reload them so the session is checked again.
   useEffect(() => {

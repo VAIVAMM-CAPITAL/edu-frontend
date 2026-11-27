@@ -149,6 +149,7 @@ test("a signed-in learner sees the plan coupon on their dashboard and claims it"
 });
 
 test("the recommendation card minimises into a pill and opens again", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await mockPlans(page);
     await page.goto("/");
     const popup = page.getByTestId("plan-suggestion-popup");
@@ -177,6 +178,7 @@ test("the recommendation card minimises into a pill and opens again", async ({ p
 });
 
 test("the recommendation card fits a phone screen", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 390, height: 844 });
     await mockPlans(page);
     await page.goto("/");

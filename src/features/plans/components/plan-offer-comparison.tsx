@@ -28,7 +28,7 @@ export function planMoney(amount: string | number | null | undefined, currency: 
 }
 
 export const offerEndsLabel = (offer: CouponOffer) =>
-    new Date(offer.endsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    new Date(offer.endsAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
 
 /** "20% off" or "₹500 off". */
 export const offerShortLabel = (offer: CouponOffer) =>

@@ -268,7 +268,7 @@ export function PlanSuggestionPopup() {
                     </div>
 
                     {/* One short, complete announcement per slide change (only while the visitor is on the card). */}
-                    <p className="sr-only" aria-live={paused ? "polite" : "off"} aria-atomic="true">{`${plan.name}, plan ${index + 1} of ${slides.length}`}</p>
+                    <p className="sr-only" aria-live="polite" aria-atomic="true">{`${plan.name}, plan ${index + 1} of ${slides.length}`}</p>
                     <div key={plan.planId} className={cn(styles.slide, "mt-3 flex gap-3.5")} data-testid="plan-popup-slide" data-plan={plan.planId}>
                         <div className="relative flex h-[68px] w-[68px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#141412] p-2.5 ring-1 ring-[#cda851]/30">
                             <Image src="/brand/phantom-king-crown-2026.png" alt="" width={640} height={520} loading="eager" className="h-auto w-full object-contain" />

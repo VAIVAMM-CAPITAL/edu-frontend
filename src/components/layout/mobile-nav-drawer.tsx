@@ -65,7 +65,7 @@ export function MobileNavDrawer({ items, title, footer, hideFrom = "md" }: { ite
     }, [open]);
 
     return (<>
-      <button ref={openerRef} type="button" onClick={() => setOpen(true)} className={`${hidden} inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border/60 text-foreground transition-colors hover:bg-muted/60`} aria-label="Open menu" aria-expanded={open} aria-controls="mobile-nav-drawer">
+      <button ref={openerRef} type="button" onClick={() => setOpen(true)} className={`${hidden} inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border/60 text-foreground transition-colors hover:bg-muted/60`} aria-label="Open menu" aria-expanded={open}>
         <Menu className="h-5 w-5"/>
       </button>
 

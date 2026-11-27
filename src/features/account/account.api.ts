@@ -5,6 +5,7 @@ export interface AccountSession {
     sessionId: string;
     provider: string;
     userAgent: string | null;
+    /** Returned by the API for server-side session matching. Not displayed in the UI. */
     ipAddress: string | null;
     createdAt: string;
     lastUsedAt: string;

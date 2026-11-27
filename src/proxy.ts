@@ -51,6 +51,7 @@ const commonRoutes = [
     "/learner/profile",
     "/learner/cart",
     "/learner/courses",
+    "/learner/plan-payment", // any authenticated role may purchase a plan
 ];
 function decodeJwtPayload(token: string): {
     role?: string;
