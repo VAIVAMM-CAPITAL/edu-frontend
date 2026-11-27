@@ -5,16 +5,12 @@ import { useModuleReview } from "@/features/courses/hooks/use-module-review";
 import { use, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-    AlertCircle,
     ArrowLeft,
     BookOpen,
     CheckCircle2,
-    ChevronDown,
-    ClipboardCheck,
     Clock3,
     ExternalLink,
     FileText,
-    FolderOpen,
     IndianRupee,
     LayoutList,
     Layers,
@@ -22,14 +18,11 @@ import {
     ShieldCheck,
     Tag,
     User,
-    XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { SecureImage } from "@/components/ui/secure-image";
 import { SecureVideoPlayer } from "@/components/ui/secure-video-player";
 import { PageLoader } from "@/components/ui/page-loader";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LearningSurface, Panel } from "@/components/learning/learning-surface";
@@ -40,7 +33,10 @@ import { RecommendedFirstEditor } from "@/features/courses/components/recommende
 import { SubmodulePricesPanel } from "@/features/pricing/submodule-prices-panel";
 import { CountryPricesPanel } from "@/features/pricing/country-prices-panel";
 import { formatDuration } from "@/lib/duration";
-import { cn } from "@/lib/utils";
+import { CardTitle } from "./components/card-title";
+import { ModuleStats } from "./components/ModuleStats";
+import { CurriculumTab } from "./components/CurriculumTab";
+import { ReviewPanel } from "./components/ReviewPanel";
 
 const TABS = [
     { value: "overview", label: "Overview", icon: LayoutList },
@@ -61,30 +57,6 @@ function moduleState(status?: string, review?: string): { label: string; tone: S
     if (status === "PUBLISHED") return { label: "Published", tone: "ok" };
     if (status === "DRAFT") return { label: "Draft", tone: "neutral" };
     return { label: "Archived", tone: "neutral" };
-}
-
-function Stat({ icon: Icon, label, value }: { icon: typeof BookOpen; label: string; value: string }) {
-    return (
-        <div className="flex items-center gap-3 rounded-xl border border-[var(--ls-divider)] bg-[var(--ls-paper)] p-3.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--ls-accent-tint)] text-[var(--ls-accent-ink)]"><Icon className="h-4 w-4" aria-hidden="true" /></span>
-            <div className="min-w-0">
-                <p className="text-xs text-[var(--ls-ink-quiet)]">{label}</p>
-                <p className="ls-nums text-lg font-semibold leading-tight text-[var(--ls-ink)]">{value}</p>
-            </div>
-        </div>
-    );
-}
-
-function CardTitle({ title, description, action }: { title: string; description?: string; action?: React.ReactNode }) {
-    return (
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--ls-divider)] px-5 py-4">
-            <div className="min-w-0">
-                <h2 className="text-base font-semibold text-[var(--ls-ink)]">{title}</h2>
-                {description ? <p className="mt-0.5 text-sm text-[var(--ls-ink-quiet)]">{description}</p> : null}
-            </div>
-            {action}
-        </div>
-    );
 }
 
 export default function AdminModulePage({ params }: { params: Promise<{ courseId: string }> }) {
@@ -191,12 +163,7 @@ export default function AdminModulePage({ params }: { params: Promise<{ courseId
 
                 {/* Overview */}
                 <TabsContent value="overview" className="mt-0 space-y-6">
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                        <Stat icon={PlayCircle} label="Videos" value={String(stats.videos)} />
-                        <Stat icon={FolderOpen} label="Submodules" value={String(stats.submodules)} />
-                        <Stat icon={ClipboardCheck} label="Quizzes" value={String(stats.quizzes)} />
-                        <Stat icon={Clock3} label="Watch time" value={stats.duration ? formatDuration(stats.duration) : "—"} />
-                    </div>
+                    <ModuleStats stats={stats} />
                     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                         <Panel className="overflow-hidden">
                             <CardTitle title="About this module" description="As learners see it on the module page." />
@@ -261,107 +228,29 @@ export default function AdminModulePage({ params }: { params: Promise<{ courseId
 
                 {/* Curriculum */}
                 <TabsContent value="curriculum" className="mt-0 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="ls-nums text-sm text-[var(--ls-ink-quiet)]">{(course.sections ?? []).length} sections · {stats.videos} videos · {stats.quizzes} quizzes · {stats.duration ? formatDuration(stats.duration) : "—"}</p>
-                        <p className="text-xs text-[var(--ls-ink-quiet)]">Preview plays the video as an admin; learners never see this view.</p>
-                    </div>
-                    {(course.sections ?? []).map((section, index) => {
-                        const lessons = section.lessons ?? [];
-                        const videos = lessons.filter((lesson) => lesson.type === "VIDEO");
-                        const duration = videos.reduce((sum, lesson) => sum + (lesson.duration || 0), 0);
-                        return (
-                            <details key={section.sectionId} open={index === 0} className="group overflow-hidden rounded-xl border border-[var(--ls-divider)] bg-[var(--ls-paper)]">
-                                <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 hover:bg-[var(--ls-paper-quiet)] [&::-webkit-details-marker]:hidden">
-                                    <span className="ls-nums flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--ls-neutral-tint)] text-sm font-semibold text-[var(--ls-ink)]">{index + 1}</span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate font-medium text-[var(--ls-ink)]">{section.title}</span>
-                                        <span className="ls-nums block text-xs text-[var(--ls-ink-quiet)]">{videos.length} video{videos.length === 1 ? "" : "s"}{lessons.length > videos.length ? ` · ${lessons.length - videos.length} other` : ""}{duration ? ` · ${formatDuration(duration)}` : ""}</span>
-                                    </span>
-                                    <ChevronDown className="h-4 w-4 shrink-0 text-[var(--ls-ink-quiet)] transition-transform group-open:rotate-180" aria-hidden="true" />
-                                </summary>
-                                <ol className="divide-y divide-[var(--ls-divider)] border-t border-[var(--ls-divider)]">
-                                    {lessons.map((lesson, lessonIndex) => {
-                                        const Icon = lesson.type === "VIDEO" ? PlayCircle : lesson.type === "QUIZ" ? ClipboardCheck : FileText;
-                                        return (
-                                            <li key={lesson.lessonId} className="flex items-center gap-3 px-5 py-2.5 text-sm">
-                                                <span className="ls-nums w-6 shrink-0 text-xs text-[var(--ls-ink-quiet)]">{lessonIndex + 1}</span>
-                                                <Icon className={cn("h-4 w-4 shrink-0", lesson.type === "QUIZ" ? "text-[var(--ls-accent-ink)]" : "text-[var(--ls-ink-quiet)]")} aria-hidden="true" />
-                                                <span className="min-w-0 flex-1 truncate text-[var(--ls-ink)]">{lesson.title}</span>
-                                                {lesson.type === "QUIZ" ? <StatusPill tone="accent">Quiz</StatusPill> : null}
-                                                {lesson.duration ? <span className="ls-nums shrink-0 text-xs text-[var(--ls-ink-quiet)]">{formatDuration(lesson.duration)}</span> : null}
-                                                {lesson.type === "VIDEO" ? (
-                                                    <Button variant="ghost" size="sm" className="h-7 shrink-0 gap-1 px-2" onClick={() => setPreviewVideo({ lessonId: lesson.lessonId, title: lesson.title, sectionTitle: section.title })}>
-                                                        <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />Preview<span className="sr-only"> {lesson.title}</span>
-                                                    </Button>
-                                                ) : null}
-                                            </li>
-                                        );
-                                    })}
-                                    {!lessons.length ? <li className="px-5 py-3 text-sm text-[var(--ls-ink-quiet)]">No lessons in this section yet.</li> : null}
-                                </ol>
-                            </details>
-                        );
-                    })}
+                    <CurriculumTab
+                        sections={course.sections ?? []}
+                        stats={stats}
+                        onPreviewVideo={setPreviewVideo}
+                    />
                 </TabsContent>
 
                 {/* Review */}
                 <TabsContent value="review" className="mt-0">
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:items-start">
-                        <Panel className="overflow-hidden">
-                            <CardTitle title="Current status" />
-                            <div className="space-y-3 p-5 text-sm">
-                                <div className="flex items-center justify-between gap-3"><span className="text-[var(--ls-ink-quiet)]">Module</span><StatusPill tone={state.tone}>{state.label}</StatusPill></div>
-                                <div className="flex items-center justify-between gap-3"><span className="text-[var(--ls-ink-quiet)]">Review</span><span className="font-medium text-[var(--ls-ink)]">{course.reviewStatus ? course.reviewStatus.replace(/_/g, " ").toLowerCase().replace(/^\w/, (letter) => letter.toUpperCase()) : "Not submitted"}</span></div>
-                                <p className="rounded-lg bg-[var(--ls-paper-quiet)] p-3 text-xs leading-relaxed text-[var(--ls-ink-quiet)]">
-                                    {course.status === "PUBLISHED" ? "This module is live for learners. Use review actions only when an instructor resubmits changes." : "Approving publishes the module for learners straight away."}
-                                </p>
-                            </div>
-                        </Panel>
-                        <Panel className="overflow-hidden">
-                            <CardTitle title="Review decision" description="Notes stay internal unless you request changes." />
-                            <Form {...form}>
-                                <div className="space-y-4 p-5">
-                                    <div role="radiogroup" aria-label="Decision" className="grid gap-2 sm:grid-cols-3">
-                                        {[
-                                            { value: "approve" as const, label: "Approve & publish", icon: CheckCircle2, tone: "text-[var(--ls-ok)]" },
-                                            { value: "changes" as const, label: "Request changes", icon: AlertCircle, tone: "text-[var(--ls-warn)]" },
-                                            { value: "reject" as const, label: "Reject", icon: XCircle, tone: "text-[var(--ls-risk)]" },
-                                        ].map((option) => (
-                                            <button key={option.value} type="button" role="radio" aria-checked={reviewAction === option.value} onClick={() => setReviewAction(option.value)} className={cn("flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors", reviewAction === option.value ? "border-[var(--ls-accent)] bg-[var(--ls-accent-tint)] font-medium text-[var(--ls-ink)]" : "border-[var(--ls-divider)] text-[var(--ls-ink-quiet)] hover:bg-[var(--ls-paper-quiet)]")}>
-                                                <option.icon className={cn("h-4 w-4 shrink-0", option.tone)} aria-hidden="true" />{option.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                    {reviewAction === "reject" ? (
-                                        <FormField control={form.control} name="rejectionReason" render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Rejection reason</FormLabel>
-                                                <FormControl><Textarea {...field} rows={4} placeholder="Why is this module rejected?" /></FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )} />
-                                    ) : (
-                                        <FormField control={form.control} name="reviewNotes" render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>{reviewAction === "changes" ? "What needs to change" : "Notes (internal, optional)"}</FormLabel>
-                                                <FormControl><Textarea {...field} rows={4} placeholder={reviewAction === "changes" ? "Explain what the instructor should fix…" : "Optional notes…"} /></FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )} />
-                                    )}
-                                    <div className="flex justify-end">
-                                        {reviewAction === "approve" ? (
-                                            <Button onClick={form.handleSubmit(handleApprove)} disabled={approveMutation.isPending}>{approveMutation.isPending ? "Approving…" : "Approve & publish"}</Button>
-                                        ) : reviewAction === "changes" ? (
-                                            <Button variant="secondary" onClick={form.handleSubmit(handleRequestChanges)} disabled={requestChangesMutation.isPending}>{requestChangesMutation.isPending ? "Sending…" : "Request changes"}</Button>
-                                        ) : (
-                                            <Button variant="destructive" onClick={form.handleSubmit(handleReject)} disabled={rejectMutation.isPending}>{rejectMutation.isPending ? "Rejecting…" : "Reject module"}</Button>
-                                        )}
-                                    </div>
-                                </div>
-                            </Form>
-                        </Panel>
-                    </div>
+                    <ReviewPanel
+                        state={state}
+                        courseStatus={course.status}
+                        reviewStatus={course.reviewStatus}
+                        form={form}
+                        reviewAction={reviewAction}
+                        setReviewAction={setReviewAction}
+                        handleApprove={handleApprove}
+                        handleRequestChanges={handleRequestChanges}
+                        handleReject={handleReject}
+                        approveMutation={approveMutation}
+                        requestChangesMutation={requestChangesMutation}
+                        rejectMutation={rejectMutation}
+                    />
                 </TabsContent>
             </Tabs>
 

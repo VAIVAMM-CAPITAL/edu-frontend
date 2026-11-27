@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronUp, Crown, Maximize2, Minus, Sparkles, Ticket, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -74,6 +74,7 @@ type Stage = "hidden" | "open" | "toRight" | "docked" | "leaving";
 export function PlanSuggestionPopup() {
     const pathname = usePathname() ?? "";
     const router = useRouter();
+    const comparisonHeadingId = useId();
     // Adverts are for users only: never for admins. Elite members get no suggestion from the API.
     const isAdmin = useAuthStore((state) => state.user?.role === "PLATFORM_ADMIN");
     const signedIn = useAuthStore((state) => !!state.user);
@@ -171,10 +172,13 @@ export function PlanSuggestionPopup() {
                 if (!value && stage === "open") dockIn(AFTER_HOVER_MS);
             }}
         >
-            <DialogContent className="max-h-[calc(100dvh-2rem)] w-[min(72rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-3xl p-6 sm:p-10" data-testid="plan-offer-dialog">
+            {/* The dialog is named by the comparison's visible heading, so sighted and
+                screen-reader users get the same title; the sr-only title keeps
+                Radix's required DialogTitle in place. */}
+            <DialogContent aria-labelledby={comparisonHeadingId} className="max-h-[calc(100dvh-2rem)] w-[min(72rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-3xl p-6 sm:p-10" data-testid="plan-offer-dialog">
                 <DialogTitle className="sr-only">Compare membership plans</DialogTitle>
                 <DialogDescription className="sr-only">Choose a plan and compare what each one includes.</DialogDescription>
-                <PlanOfferComparison plans={allPlans} selectedPlanId={chosen} onSelect={setChosen} onClaim={goTo} />
+                <PlanOfferComparison plans={allPlans} selectedPlanId={chosen} onSelect={setChosen} onClaim={goTo} headingId={comparisonHeadingId} />
             </DialogContent>
         </Dialog>
     );

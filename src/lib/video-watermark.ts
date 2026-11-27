@@ -1,5 +1,6 @@
 /** Best-effort browser deterrent. A viewer who controls JavaScript can bypass it. */
-export interface WatermarkIdentity { id: string; email?: string }
+/** Only the public account ID is drawn; the email is deliberately never rendered (PII in screenshots). */
+export interface WatermarkIdentity { id: string }
 /** Scroll a complete identity block; restart inside the bounds rather than leaving the frame. */
 export function watermarkScrollPlacement(width: number, height: number, blockWidth: number, blockHeight: number, elapsedMs: number) {
     const scale = Math.min(1, width * .6 / Math.max(blockWidth, 1), height * .5 / Math.max(blockHeight, 1));
@@ -93,7 +94,7 @@ export function attachVideoWatermark(wrapper: HTMLElement, options: {
         } else ctx.clearRect(0, 0, width, height);
         const fontSize = Math.min(15, Math.max(10, width / 50));
         ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
-        const lines = [`PHANTOM KING · ${options.identity.id}`, ...(options.identity.email ? [options.identity.email] : []), new Date().toISOString().replace("T", " ").replace(/\.\d{3}Z$/, " UTC")];
+        const lines = [`PHANTOM KING · ${options.identity.id}`, new Date().toISOString().replace("T", " ").replace(/\.\d{3}Z$/, " UTC")];
         const blockWidth = Math.max(...lines.map(line => ctx.measureText(line).width)) + 18;
         const blockHeight = lines.length * fontSize * 1.45 + 14;
         const placement = watermarkScrollPlacement(width, height, blockWidth, blockHeight, performance.now() - motionOrigin);

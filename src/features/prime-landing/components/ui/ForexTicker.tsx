@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 
@@ -17,42 +17,31 @@ const SYMBOLS = [
   { proName: "OANDA:XAGUSD", title: "XAG/USD" },
 ];
 
-const WIDGET_SRC = "https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js";
+/**
+ * TradingView's own widget document. Its loader script only builds this URL and
+ * an iframe, so we render the iframe directly: no third-party JavaScript runs in
+ * our origin (no access to our DOM, storage or session), and the frame is
+ * sandboxed to what the widget needs. The settings travel in the hash, as the
+ * loader does it; `locale` is a query parameter.
+ */
+export const TICKER_WIDGET_ORIGIN = "https://www.tradingview-widget.com";
+
+export function tickerWidgetSrc(colorTheme: "light" | "dark"): string {
+  const settings = { symbols: SYMBOLS, showSymbolLogo: false, isTransparent: true, displayMode: "compact", colorTheme };
+  return `${TICKER_WIDGET_ORIGIN}/embed-widget/ticker-tape/?locale=en#${encodeURIComponent(JSON.stringify(settings))}`;
+}
 
 /**
  * Live forex strip under the site header: major currency pairs and gold,
  * streamed by TradingView's ticker widget and matched to the light/dark theme.
  */
 export function ForexTicker({ className }: { className?: string }) {
-  const hostRef = useRef<HTMLDivElement>(null);
   const { resolvedTheme } = useTheme();
+  // The theme is only known after hydration; render the frame then, so server
+  // and client markup match and the widget never loads twice.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-
-  useEffect(() => {
-    const host = hostRef.current;
-    if (!mounted || !host) return;
-    host.innerHTML = "";
-    const widget = document.createElement("div");
-    widget.className = "tradingview-widget-container__widget";
-    host.appendChild(widget);
-    const script = document.createElement("script");
-    script.src = WIDGET_SRC;
-    script.async = true;
-    script.type = "text/javascript";
-    script.textContent = JSON.stringify({
-      symbols: SYMBOLS,
-      showSymbolLogo: false,
-      isTransparent: true,
-      displayMode: "compact",
-      colorTheme: resolvedTheme === "dark" ? "dark" : "light",
-      locale: "en",
-    });
-    host.appendChild(script);
-    return () => {
-      host.innerHTML = "";
-    };
-  }, [mounted, resolvedTheme]);
+  const colorTheme = resolvedTheme === "dark" ? "dark" : "light";
 
   return (
     <section
@@ -68,10 +57,21 @@ export function ForexTicker({ className }: { className?: string }) {
         <span>Forex live</span>
       </div>
       <div className="min-w-0 flex-1 overflow-hidden" data-testid="forex-ticker-track">
-        {/* TradingView writes width:100% onto its container. Keep the inverse
-            scale on our own wrapper so that write cannot shorten the strip. */}
+        {/* The widget is drawn at 76% so the compact tape fits the 52px strip. */}
         <div className="h-[68px] w-[131.579%] origin-top-left scale-[0.76]">
-          <div ref={hostRef} className="tradingview-widget-container h-full w-full" />
+          {mounted && (
+            <iframe
+              key={colorTheme}
+              src={tickerWidgetSrc(colorTheme)}
+              title="Live forex prices from TradingView"
+              className="block h-full w-full border-0"
+              loading="lazy"
+              referrerPolicy="strict-origin-when-cross-origin"
+              // allow-same-origin applies to TradingView's own origin (it needs
+              // its storage and socket); the frame stays cross-origin to us.
+              sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+            />
+          )}
         </div>
       </div>
     </section>

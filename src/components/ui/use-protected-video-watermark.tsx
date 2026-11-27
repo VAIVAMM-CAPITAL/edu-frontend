@@ -16,14 +16,14 @@ export function useProtectedVideoWatermark({ wrapperRef, enabled, sourceKey, pau
     const controller = useRef<WatermarkController | null>(null);
     const callbacks = useRef({ pause, resume });
     callbacks.current = { pause, resume };
+    // Public ID only: the email is never drawn, so screenshots don't expose it.
     const id = user?.publicId || user?.id || "Protected session";
-    const email = user?.email;
     useLayoutEffect(() => {
         const wrapper = wrapperRef.current;
         setBlocked(false);
         if (!enabled || !wrapper) return;
         const guard = attachVideoWatermark(wrapper, {
-            identity: { id, email },
+            identity: { id },
             pause: () => callbacks.current.pause(),
             onBlocked: () => setBlocked(true),
         });
@@ -37,7 +37,7 @@ export function useProtectedVideoWatermark({ wrapperRef, enabled, sourceKey, pau
             controller.current = null;
         };
     // wrapperRef is a stable ref object from the caller; it is listed because it is a parameter (lint rule), not to re-run.
-    }, [wrapperRef, enabled, sourceKey, id, email]);
+    }, [wrapperRef, enabled, sourceKey, id]);
     return {
         blocked,
         canPlay: () => !enabled || controller.current?.canPlay() === true,

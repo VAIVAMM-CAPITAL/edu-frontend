@@ -11,7 +11,7 @@ const reviewSchema = z.object({
     reviewNotes: z.string().optional(),
     rejectionReason: z.string().min(1, "Rejection reason is required").optional(),
 });
-type ReviewFormData = z.infer<typeof reviewSchema>;
+export type ReviewFormData = z.infer<typeof reviewSchema>;
 
 /** Review form, mutations and outcomes share one lifecycle, separate from the page layout. */
 export function useModuleReview(courseId?: string) {

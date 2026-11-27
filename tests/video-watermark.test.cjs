@@ -67,7 +67,8 @@ test('identity scrolls without video playback events and the live UTC clock rema
     const h = harness();
     assert.equal(h.blocked(), 0);
     assert.equal(h.canvas().style.getPropertyValue('pointer-events'), 'none');
-    assert.ok(h.texts.includes('learner@example.test'));
+    // Even if a caller passes an email, only the public ID is drawn.
+    assert.ok(!h.texts.some(text => text.includes('learner@example.test')));
     assert.ok(h.texts.some(text => text.includes('PHNTM-TEST')));
     const timestamp = h.texts.at(-1), position = h.positions.at(-1).x;
     // No media play/timeupdate event: scrolling must continue over a paused video.

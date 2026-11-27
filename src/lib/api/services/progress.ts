@@ -56,7 +56,6 @@ export interface LessonProgress {
 export interface UpdateProgressDto {
     lessonId?: string;
     completed?: boolean;
-    progress?: number;
     timeSpent?: number;
     lastPosition?: number;
 }
