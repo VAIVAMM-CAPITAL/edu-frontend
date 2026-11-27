@@ -39,7 +39,7 @@ export default function ForgotPasswordPage() {
             </div>
             <CardTitle className="text-2xl font-bold">Check your email</CardTitle>
             <CardDescription>
-              If an account exists for this address, a password reset link will be sent. The link is valid for 5 minutes.
+              If an account exists for this address, a password reset link will be sent. The link is valid for 15 minutes.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

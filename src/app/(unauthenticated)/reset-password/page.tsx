@@ -43,7 +43,7 @@ function InvalidLink() {
         </div>
         <CardTitle className="text-2xl font-bold">Link expired</CardTitle>
         <CardDescription>
-          This password reset link is invalid, has expired, or was already used. Request a new one; it works for 5 minutes.
+          This password reset link is invalid, has expired, or was already used. Request a new one; it works for 15 minutes.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -71,7 +71,7 @@ function ResetPasswordForm() {
         defaultValues: { newPassword: "", confirmPassword: "" },
     });
     // Counted from when the server answered, using the seconds it reported: a wrong
-    // device clock cannot stretch or shorten the 5 minutes.
+    // device clock cannot stretch or shorten the 15 minutes.
     const deadline = link.data?.valid && link.data.secondsRemaining !== undefined ? link.dataUpdatedAt + link.data.secondsRemaining * 1000 : null;
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {

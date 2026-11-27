@@ -29,6 +29,7 @@ const roleBasedRoutes: Record<string, string[]> = {
         "/learner/invoices",
         "/learner/plan-payment",
         "/learner/course",
+        "/learner/categories",
         "/learner/checkout",
         "/learner/cart",
         "/learner/payment/success",
@@ -40,6 +41,17 @@ const roleBasedRoutes: Record<string, string[]> = {
     CONTENT_ADMIN: ["/admin/blogs", "/admin/account"],
 };
 const publicPrefixes = ["/courses", "/about", "/contact", "/news"];
+/** Pages any signed-in role may open: the public information pages and the shared learner pages. */
+const commonRoutes = [
+    ...publicPrefixes,
+    "/privacy-policy",
+    "/terms-of-service",
+    "/risk-disclosure",
+    "/unauthorized",
+    "/learner/profile",
+    "/learner/cart",
+    "/learner/courses",
+];
 function decodeJwtPayload(token: string): {
     role?: string;
 } | null {
@@ -98,6 +110,13 @@ function route(request: NextRequest): NextResponse {
     if (authRoutes.some(path => pathname === path || pathname.startsWith(path + "/"))) {
         const response = NextResponse.next();
         response.headers.set("Cache-Control", "private, no-store");
+        // Our own "session ended" redirects clear the cookies. A link from another site
+        // (Sec-Fetch-Site: cross-site) cannot sign a visitor out this way.
+        const fetchSite = request.headers.get("sec-fetch-site");
+        const sameSite = !fetchSite || fetchSite === "same-origin" || fetchSite === "same-site" || fetchSite === "none";
+        if (sameSite && ["session_revoked", "session_ended", "session_expired"].includes(request.nextUrl.searchParams.get("reason") ?? "")) {
+            for (const name of ["pk_at", "pk_rt", "pk_lock", "auth-token"]) response.cookies.set(name, "", { path: "/", maxAge: 0, httpOnly: name !== "auth-token", sameSite: "lax" });
+        }
         return response;
     }
 
@@ -127,21 +146,6 @@ function route(request: NextRequest): NextResponse {
         return NextResponse.next();
     const isPublicPrefix = publicPrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"));
     const isPublicRoute = publicRoutes.some((route) => pathname.startsWith(route));
-    const commonRoutes = [
-        "/learner/profile",
-        "/courses",
-        "/search",
-        "/categories",
-        "/learner/cart",
-        "/learner/courses",
-        "/leadership",
-        "/events",
-        "/spotlight",
-        "/about",
-        "/contact",
-        "/news",
-        "/privacy-policy",
-    ];
     if (!hasSession) {
         if (isPublicRoute || isPublicPrefix)
             return NextResponse.next();

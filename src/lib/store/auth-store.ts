@@ -55,6 +55,12 @@ export const useAuthStore = create<AuthState>()(persist((set) => ({
     clearSession: () => {
         set({ user: null });
         clearLocalState();
+        // An ended session is not a fresh sign-in: drop the flag so the next visitor's page does not act on it.
+        try {
+            sessionStorage.removeItem(JUST_SIGNED_IN_KEY);
+        } catch {
+            /* storage blocked */
+        }
     },
     logout: async () => {
         try {

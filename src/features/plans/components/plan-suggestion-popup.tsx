@@ -95,6 +95,7 @@ export function PlanSuggestionPopup() {
     const timer = useRef<number | null>(null);
     const visibleMs = Math.max(4000, slides.length * EXPANDED_SLIDE_MS + 600);
 
+    // Stable across renders (it only touches the ref), so callbacks and the unmount cleanup always clear the live timer.
     const clearTimer = useCallback(() => {
         if (timer.current !== null) window.clearTimeout(timer.current);
         timer.current = null;
@@ -130,7 +131,7 @@ export function PlanSuggestionPopup() {
         setStage("hidden");
         setExpanded(false);
         setPending(!isDismissed() && (hasFreshSignIn() || isSuggestionPage(pathname)));
-    }, [pathname]);
+    }, [pathname, clearTimer]);
 
     useEffect(() => {
         if (!pending || next === undefined || (next && plansQuery.isLoading)) return;
@@ -148,7 +149,7 @@ export function PlanSuggestionPopup() {
         return () => window.clearInterval(roll);
     }, [stage, paused, expanded, slides.length]);
 
-    useEffect(() => clearTimer, []);
+    useEffect(() => clearTimer, [clearTimer]);
 
     const goTo = (plan: Plan) => {
         const href = planPaymentHref(plan.planId, plan.offer?.couponCode);
@@ -266,7 +267,9 @@ export function PlanSuggestionPopup() {
                         </div>
                     </div>
 
-                    <div key={plan.planId} className={cn(styles.slide, "mt-3 flex gap-3.5")} aria-live={paused ? "polite" : "off"} data-testid="plan-popup-slide" data-plan={plan.planId}>
+                    {/* One short, complete announcement per slide change (only while the visitor is on the card). */}
+                    <p className="sr-only" aria-live={paused ? "polite" : "off"} aria-atomic="true">{`${plan.name}, plan ${index + 1} of ${slides.length}`}</p>
+                    <div key={plan.planId} className={cn(styles.slide, "mt-3 flex gap-3.5")} data-testid="plan-popup-slide" data-plan={plan.planId}>
                         <div className="relative flex h-[68px] w-[68px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#141412] p-2.5 ring-1 ring-[#cda851]/30">
                             <Image src="/brand/phantom-king-crown-2026.png" alt="" width={640} height={520} loading="eager" className="h-auto w-full object-contain" />
                         </div>

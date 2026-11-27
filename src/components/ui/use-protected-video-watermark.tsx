@@ -36,6 +36,7 @@ export function useProtectedVideoWatermark({ wrapperRef, enabled, sourceKey, pau
             guard.destroy();
             controller.current = null;
         };
+    // wrapperRef is a stable ref object from the caller; it is listed because it is a parameter (lint rule), not to re-run.
     }, [wrapperRef, enabled, sourceKey, id, email]);
     return {
         blocked,

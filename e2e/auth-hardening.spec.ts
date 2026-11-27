@@ -91,13 +91,13 @@ test("production-like: no reset link in the answer, so no tab and no development
     expect(context.pages()).toHaveLength(1);
 });
 
-test("the reset form counts down the link's 2 minutes by the server's clock, then says it expired", async ({ page }) => {
+test("the reset form counts down the link's 15 minutes by the server's clock, then says it expired", async ({ page }) => {
     await page.route(/\/auth\/reset-password\/check/, (route) => route.fulfill({ json: { valid: true, expiresAt: null, secondsRemaining: 3 } }));
     await page.goto("/reset-password?token=dev-token-1234567890");
     await expect(page.getByTestId("reset-link-countdown")).toContainText(/0:0[23]/);
     await expect(page.getByLabel("Confirm new password")).toBeVisible();
     await expect(page.getByText("Link expired")).toBeVisible({ timeout: 6_000 });
-    await expect(page.getByText(/works for \d+ minutes/)).toBeVisible();
+    await expect(page.getByText(/works for 15 minutes/)).toBeVisible();
 });
 
 test('both signup and a recovered login page initialize One Tap and keep the explicit Google button', async ({ context, baseURL }) => {

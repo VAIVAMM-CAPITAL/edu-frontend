@@ -1,10 +1,6 @@
 "use client";
 import { PageLoader } from "@/components/ui/page-loader";
 import { use } from "react";
-import dynamic from "next/dynamic";
-const ReactPlayer = dynamic(() => import("react-player"), {
-    ssr: false,
-}) as any;
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { canTrackCourseProgress } from "@/lib/course-progress-access";

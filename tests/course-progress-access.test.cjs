@@ -27,7 +27,7 @@ function hookHarness() {
     let error, calls = 0;
     const keys = readModule('../src/lib/query-keys.ts').queryKeys;
     const hooks = readModule('../src/lib/hooks/use-data.ts', name => {
-        if (name === '@tanstack/react-query') return { useQuery: options => options };
+        if (name === '@tanstack/react-query') return { useQuery: options => options, useQueryClient: () => ({ isMutating: () => 0 }) };
         if (name.includes('auth-store')) return { useAuthStore: selector => selector ? selector(auth) : auth };
         if (name.includes('query-keys')) return { queryKeys: keys };
         if (name.includes('api/client')) return { axiosGet: async () => { calls++; if (error) throw error; return { data: { userId: auth.user.id, progress: '25', lessonProgress: [] } }; } };
@@ -72,7 +72,7 @@ test('cached playback cannot be reused until current lesson access is revalidate
     let options;
     let state = { data: { signedUrl: 'test-playback-url' }, isFetching: true, isError: false, isLoading: false, refetch() {} };
     const { useLessonPlaybackUrl } = readModule('../src/features/lessons/hooks/use-lesson-playback.ts', name => {
-        if (name === '@tanstack/react-query') return { useQuery: value => { options = value; return state; } };
+        if (name === '@tanstack/react-query') return { useQuery: value => { options = value; return state; }, useQueryClient: () => ({ isMutating: () => 0 }) };
         if (name.includes('auth-store')) return { useAuthStore: () => ({ user: learner }) };
         if (name.includes('api/client')) return { apiClient: {} };
         return {};

@@ -11,7 +11,7 @@ test('contact countries cover all system markets and normalise to international 
 test('signup retains billing country independently, normalises email/address, and preserves password rules', () => {
     const result = signupSchema.parse(valid);
     assert.equal(result.email, 'qa@example.com'); assert.equal(result.address, valid.address.trim()); assert.equal(result.country, 'GB'); assert.equal(result.phoneCountry, 'IN');
-    for (const password of ['short', 'alllowercase1!', 'ALLUPPERCASE1!', 'NoDigitsHere!', 'NoSpecial123', 'StrongPass1!\n', 'Strong Pass1!', 'aA1!' + 'x'.repeat(125)]) assert.equal(signupSchema.safeParse({ ...valid, password }).success, false);
+    for (const password of ['short', 'alllowercase1!', 'ALLUPPERCASE1!', 'NoDigitsHere!', 'NoSpecial123', 'StrongPass1!\n', 'Strong Pass1!', 'aA1!' + 'x'.repeat(125), 'Strong-Pass1!', 'StrongPass1! ', 'StrongPass1!#']) assert.equal(signupSchema.safeParse({ ...valid, password }).success, false);
 });
 test('signup rejects missing or invalid fields before submission', () => {
     for (const invalid of [{ fullName: 'A' }, { email: 'bad-email' }, { phoneNumber: '' }, { address: '' }, { address: 'x'.repeat(301) }, { country: 'XX' }]) assert.equal(signupSchema.safeParse({ ...valid, ...invalid }).success, false);
@@ -30,4 +30,9 @@ test('Indian signup requires one of all 36 canonical states and UTs; foreign sig
     if (fs.existsSync(backendPath)) {
         assert.equal(fs.readFileSync(backendPath, 'utf8'), fs.readFileSync(path.join(__dirname, '../src/lib/indian-states.ts'), 'utf8'));
     }
+});
+
+test('names in any language are accepted; digits and symbols are not', () => {
+    for (const fullName of ['José Álvarez', 'Zoë O\'Brien', 'Anne-Marie Dubois', 'Saanvi Rao', 'Müller Jr.']) assert.equal(signupSchema.safeParse({ ...valid, fullName }).success, true, fullName);
+    for (const fullName of ['R2 D2', 'Ann <b>', '-Ann Lee']) assert.equal(signupSchema.safeParse({ ...valid, fullName }).success, false, fullName);
 });

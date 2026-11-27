@@ -2,6 +2,8 @@ export interface ApiError {
     message?: string;
     error?: string;
     statusCode?: number;
+    /** Machine-readable reason some endpoints add, e.g. EMAIL_NOT_VERIFIED. */
+    code?: string;
 }
 export interface PaginationParams {
     page?: number;

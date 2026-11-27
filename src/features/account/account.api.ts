@@ -12,12 +12,8 @@ export interface AccountSession {
     current: boolean;
 }
 
-/** Readable message from a NestJS error response (string or validation list). */
-export function apiErrorMessage(error: unknown, fallback: string): string {
-    const message = (error as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message;
-    if (Array.isArray(message)) return message[0] ?? fallback;
-    return message || fallback;
-}
+/** Readable message from an API error (shared helper; kept here for existing imports). */
+export { apiErrorMessage } from "@/lib/api/error-message";
 
 /** The signed-in user's own account. Every call is authorized by the session cookie. */
 export const accountApi = {

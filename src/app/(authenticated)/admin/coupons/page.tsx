@@ -27,6 +27,7 @@ import { useCoupons, useDeleteCoupon, useStopAdvertisingCoupon, useToggleCouponS
 import { AdvertiseCouponDialog } from "@/features/coupons/components/advertise-coupon-dialog";
 import { GenerateCouponsDialog } from "@/features/coupons/components/generate-coupons-dialog";
 import { CouponFormDialog } from "@/features/coupons/components/coupon-form-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "sonner";
 import type { Coupon } from "@/features/coupons/types";
 import { useAdminPlans } from "@/features/plans/plans.api";
@@ -108,11 +109,8 @@ export default function AdminCouponsPage() {
         setEditingCoupon(null);
         setFormOpen(true);
     };
-    const handleDelete = (coupon: Coupon) => {
-        if (confirm(`Delete coupon "${coupon.couponCode}"? This action cannot be undone.`)) {
-            deleteCoupon.mutate(coupon.couponId);
-        }
-    };
+    const [deleting, setDeleting] = useState<Coupon | null>(null);
+    const handleDelete = (coupon: Coupon) => setDeleting(coupon);
 
     const copyCode = async (code: string) => {
         try { await navigator.clipboard.writeText(code); toast.success("Coupon code copied"); }
@@ -360,6 +358,15 @@ export default function AdminCouponsPage() {
 
             <GenerateCouponsDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerated={() => { setPage(1); setSearch(""); setStatusFilter("inactive"); }} />
             <CouponFormDialog open={formOpen} onOpenChange={setFormOpen} coupon={editingCoupon} />
+            <ConfirmDialog
+                open={deleting !== null}
+                onOpenChange={(open) => { if (!open) setDeleting(null); }}
+                title="Delete coupon?"
+                description={deleting ? `Delete coupon "${deleting.couponCode}"? This action cannot be undone.` : ""}
+                confirmText="Delete coupon"
+                variant="destructive"
+                onConfirm={() => { if (deleting) deleteCoupon.mutate(deleting.couponId); }}
+            />
             <AdvertiseCouponDialog coupon={advertising} open={!!advertising} onOpenChange={(open) => { if (!open) setAdvertising(null); }} />
         </LearningSurface>
     );

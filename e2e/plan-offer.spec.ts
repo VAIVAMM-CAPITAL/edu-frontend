@@ -379,3 +379,4 @@ for (const market of [
         await expect(prices).toContainText(market.currency === 'INR' ? '₹18,000' : market.currency === 'GBP' ? '£18,000' : market.currency === 'USD' ? '$18,000' : market.currency === 'AED' ? 'AED' : market.currency === 'SGD' ? 'SGD' : 'MYR');
     });
 }
+

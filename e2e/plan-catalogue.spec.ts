@@ -57,7 +57,7 @@ for (const signedIn of [false, true]) {
             await page.setViewportSize({ width: 390, height: 844 });
             await expect(browser.getByRole('combobox', { name: 'Filter by plan' })).toBeVisible();
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-            await page.screenshot({ path: '/tmp/phantom-plan-catalogue-mobile.png' });
+            await page.screenshot({ path: test.info().outputPath('phantom-plan-catalogue-mobile.png') });
         }
     });
 }

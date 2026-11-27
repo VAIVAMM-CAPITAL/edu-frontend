@@ -34,7 +34,7 @@ test("coupons that ran out of uses or passed their end date read as Expired, and
     await expect(row("USEDUP25")).toContainText("All uses taken");
     await expect(row("ENDED25")).toContainText("Expired");
     await expect(row("ENDED25")).toContainText("End date passed");
-    await page.screenshot({ path: "/tmp/phantom-admin-coupons.png", fullPage: true });
+    await page.screenshot({ path: test.info().outputPath("phantom-admin-coupons.png"), fullPage: true });
 
     // The used-up coupon cannot be advertised.
     await row("USEDUP25").getByRole("button", { name: /Actions for USEDUP25/ }).click();

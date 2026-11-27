@@ -63,6 +63,9 @@ test('five steps advance and go back without navigation, then completion cleans 
     const h = tourHarness(); h.render(); let tree = h.tick();
     assert.equal(tree.props.open, true);
     assert.equal(h.document.body.dataset.learnerTour, 'open');
+    // The spotlight follows the page while the tour is open (resize and scroll).
+    assert.equal(h.events.has('resize'), true);
+    assert.equal(h.events.has('scroll'), true);
     for (const title of ['Choose a module', 'Review, then pay', 'Start in My learning', 'Your account and invoices']) {
         find(tree, node => node.type === 'Button' && /^Next/.test(text(node))).props.onClick();
         tree = h.render(); assert.match(text(tree), new RegExp(title));

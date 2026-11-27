@@ -33,6 +33,7 @@ import { useCreateBulkPayment } from "@/features/payments/hooks/use-payments";
 import { couponsApi } from "@/features/coupons/api";
 import type { BulkCouponValidationResult } from "@/features/coupons/types";
 import { cn } from "@/lib/utils";
+import { errorMessage } from "@/lib/api/error-message";
 
 export default function CartPage() {
     const router = useRouter();
@@ -58,11 +59,14 @@ export default function CartPage() {
     const cartItems = cartData || [];
     // Only modules on sale in the buyer's country can be paid for.
     const availableItems = cartItems.filter((item) => item.purchasable !== false && item.price !== null);
-    const subtotalMinor = availableItems.reduce((acc, item) => acc + Math.round(Number(item.price || 0) * 100), 0);
-    const subtotal = subtotalMinor / 100;
+    // Money is added up in whole cents so the shown total matches what the server charges.
+    const cents = (amount: string | number | null | undefined) => Math.round(Number(amount || 0) * 100);
+    const subtotalCents = availableItems.reduce((acc, item) => acc + cents(item.price), 0);
+    const subtotal = subtotalCents / 100;
     const currency = cartItems[0]?.currency ?? "USD";
     const totalDiscount = couponApplied ? bulkDiscountAmount : 0;
-    const total = Math.max(0, subtotalMinor - Math.round(totalDiscount * 100)) / 100;
+    // Same floor as the server: a coupon never brings an order below 0.01.
+    const total = Math.max(subtotalCents - cents(totalDiscount), 1) / 100;
 
     const cartRevision = JSON.stringify(cartItems.map(item => [item.cartItemId, item.price, item.currency, item.purchasable]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
     const couponRequestLock = useRef(false);
@@ -408,10 +412,10 @@ export default function CartPage() {
                                                     });
                                                     toast.success(res.message);
                                                     setCouponInput("");
-                                                } catch (e: any) {
-                                                    toast.error(
-                                                        e?.response?.data?.message || (e?.code === "ECONNABORTED" || e?.code === "ERR_NETWORK" ? "Coupon verification is unavailable. Please try again." : e?.message) || "Could not check this coupon. Please try again.",
-                                                    );
+                                                } catch (e: unknown) {
+                                                    const code = (e as { code?: string } | null)?.code;
+                                                    const offline = code === "ECONNABORTED" || code === "ERR_NETWORK";
+                                                    toast.error(offline ? "Coupon verification is unavailable. Please try again." : errorMessage(e, "Could not check this coupon. Please try again."));
                                                 }
                                             }}
                                         >

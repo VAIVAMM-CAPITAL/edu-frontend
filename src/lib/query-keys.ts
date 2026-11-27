@@ -106,6 +106,7 @@ export const queryKeys = {
     lessons: {
         all: () => ["lessons"] as const,
         detail: (id?: string) => [...queryKeys.lessons.all(), "getById", id] as const,
+        quizAttempts: (lessonId?: string) => [...queryKeys.lessons.all(), "quizAttempts", lessonId] as const,
     },
     sections: {
         all: () => ["sections"] as const,

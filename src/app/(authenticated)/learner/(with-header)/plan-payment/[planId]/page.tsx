@@ -69,14 +69,18 @@ export default function PlanPaymentPage({ params }: { params: Promise<{ planId: 
     }, [coupon, auto, code, removeCoupon]);
 
     // Re-check with the server at the exact moment the applied coupon ends.
+    // Counted from when the server answered, using the seconds it reported, so a
+    // device clock that is off cannot delay the re-check (falls back to endsAt).
     const refetchQuote = quote.refetch;
+    const quotedAt = quote.dataUpdatedAt;
     useEffect(() => {
         if (!applied?.endsAt) return;
-        const wait = applied.endsInSeconds !== undefined ? applied.endsInSeconds * 1000 : new Date(applied.endsAt).getTime() - Date.now();
+        const endsAt = applied.endsInSeconds !== undefined ? quotedAt + applied.endsInSeconds * 1000 : new Date(applied.endsAt).getTime();
+        const wait = endsAt - Date.now();
         if (!(wait < 24 * 60 * 60 * 1000)) return;
         const timer = window.setTimeout(() => void refetchQuote(), Math.max(0, wait) + 500);
         return () => window.clearTimeout(timer);
-    }, [applied?.endsAt, applied?.endsInSeconds, quote.dataUpdatedAt, refetchQuote]);
+    }, [applied?.endsAt, applied?.endsInSeconds, quotedAt, refetchQuote]);
 
     const apply = (event: React.FormEvent) => {
         event.preventDefault();

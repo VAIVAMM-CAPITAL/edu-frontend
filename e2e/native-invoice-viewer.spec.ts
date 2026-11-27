@@ -44,7 +44,7 @@ for (const width of [1440, 1024, 390]) {
         expect(pdfRequests).toBe(1);
         await page.getByRole("button", { name: "Print", exact: true }).click();
         await expect.poll(() => page.evaluate(() => (window as unknown as { invoicePrintCount: number }).invoicePrintCount)).toBe(1);
-        await page.screenshot({ path: `/tmp/phantom-native-invoice-${width}.png` });
+        await page.screenshot({ path: test.info().outputPath(`phantom-native-invoice-${width}.png`) });
         await page.emulateMedia({ media: "print" });
         await expect(page.locator("[data-invoice-print-root]")).toBeVisible();
         await expect(page.getByRole("toolbar", { name: "Invoice actions" })).toBeHidden();

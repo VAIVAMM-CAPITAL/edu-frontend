@@ -26,7 +26,7 @@ test('signup requires an emailed OTP, preserves its proof, and sends it with the
     await expect(page.getByText('Email verified. Continue to create your account.')).toBeVisible();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(page.getByLabel('Password', { exact: true })).toBeFocused();
-    await page.getByLabel('Password', { exact: true }).fill('Correct-Pass1!');
+    await page.getByLabel('Password', { exact: true }).fill('CorrectPass1!');
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(page.getByLabel('Phone Number', { exact: true })).toBeFocused();
     await page.getByLabel('Phone Number', { exact: true }).fill('2025550123');

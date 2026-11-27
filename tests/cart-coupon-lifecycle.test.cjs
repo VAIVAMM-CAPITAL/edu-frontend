@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
+function loadErrorMessage() { const exports = {}; vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '../src/lib/api/error-message.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports }); return exports; }
 
 function harness(count = 2) {
     const slots = [], effects = [], requests = [], messages = [];
@@ -34,6 +35,7 @@ function harness(count = 2) {
             if (name.includes('coupons/hooks')) return { useValidateCoupon: mutation, useValidateBulkCoupon: mutation };
             if (name.includes('use-debounce')) return { useDebounce: value => value };
             if (name === '@/lib/gst') return { isGstMarket: () => false };
+            if (name === '@/lib/api/error-message') return loadErrorMessage();
             if (name.includes('lib/market')) return { formatMoney: value => String(value) };
             if (name.includes('lib/utils')) return { cn: (...values) => values.filter(Boolean).join(' ') };
             return new Proxy({}, { get: (_, key) => key === '__esModule' ? true : String(key) });

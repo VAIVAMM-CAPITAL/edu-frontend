@@ -122,3 +122,23 @@ test("the mobile menu keeps keyboard focus inside and returns it on close", asyn
     await expect(drawer).toHaveCount(0);
     await expect(opener).toBeFocused();
 });
+
+test("an unverified email at sign-in offers a new verification link", async ({ page }) => {
+    await api(page, { signedIn: () => false });
+    const resent: string[] = [];
+    await page.route(/\/api\/auth\/login$/, (route) => route.fulfill({ status: 403, json: { statusCode: 403, code: "EMAIL_NOT_VERIFIED", message: "Please verify your email address first. We can send you a new link." } }));
+    await page.route(/\/api\/auth\/resend-verification$/, (route) => {
+        resent.push(route.request().postDataJSON().email);
+        return route.fulfill({ json: { message: "If this account still needs verifying, a new link has been sent." } });
+    });
+    await page.goto("/login");
+    await page.getByLabel("Email").fill("Learner@Example.com");
+    await page.getByRole("textbox", { name: "Password" }).fill("StrongPass1!");
+    await page.getByRole("button", { name: "Sign In" }).click();
+    const notice = page.getByTestId("email-not-verified");
+    await expect(notice).toContainText("learner@example.com");
+    await notice.getByRole("button", { name: "Resend verification email" }).click();
+    await expect(page.getByText("a new link has been sent")).toBeVisible();
+    expect(resent).toEqual(["learner@example.com"]);
+    await expect(page).toHaveURL(/\/login$/);
+});

@@ -138,7 +138,9 @@ export function InfoTooltip({ content, action, children, autoOpenInView = false,
                     sideOffset={10}
                     collisionPadding={{ top: HEADER_SPACE, right: 16, bottom: 16, left: 16 }}
                     hideWhenDetached
-                    role="dialog" aria-label={label}
+                    // Text only: a tooltip. With an action inside it is a small dialog, so assistive tech can reach the link or button.
+                    role={action ? "dialog" : "tooltip"}
+                    aria-label={action ? label : undefined}
                     onOpenAutoFocus={(event) => event.preventDefault()}
                     onCloseAutoFocus={(event) => event.preventDefault()}
                     {...hover}

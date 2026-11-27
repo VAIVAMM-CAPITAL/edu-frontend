@@ -1,5 +1,8 @@
 "use client";
-import { useMemo, useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { PageLoader } from "@/components/ui/page-loader";
+import { getDashboardRoute } from "@/features/auth/hooks/use-auth";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import {
   LayoutDashboard,
@@ -15,7 +18,6 @@ import {
   UserCog,
   Crown,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/store/auth-store";
 
 const fullAdminItems = [
@@ -44,15 +46,20 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const user = useAuthStore((s) => s.user);
+  const pathname = usePathname() ?? "";
   const router = useRouter();
-  const allowed = user?.role === "PLATFORM_ADMIN" || user?.role === "CONTENT_ADMIN";
-  useEffect(() => { if (user && !allowed) router.replace("/learner/dashboard"); }, [user, allowed, router]);
   const sidebarItems = useMemo(() => {
     if (user?.role === "CONTENT_ADMIN") return contentAdminItems;
     return fullAdminItems;
   }, [user?.role]);
+  // The router already keeps other roles out; this also covers a visit made with only
+  // a refresh cookie. The server authorizes every admin call regardless.
+  const allowed = !user || user.role === "PLATFORM_ADMIN" || (user.role === "CONTENT_ADMIN" && contentAdminItems.some((item) => pathname === item.href || pathname.startsWith(item.href + "/")));
+  useEffect(() => {
+    if (user && !allowed) router.replace(getDashboardRoute(user.role));
+  }, [user, allowed, router]);
+  if (!allowed) return <PageLoader variant="screen" label="Opening your dashboard" />;
 
-  if (!allowed) return null;
   return (
     <DashboardLayout showSidebar sidebarItems={sidebarItems} showNavbar={false}>
       {children}
