@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -18,37 +18,62 @@ export interface MobileNavItem {
  * logo), opening a menu that slides in from the left. Hidden from `md` up,
  * where the header shows its links inline.
  */
-export function MobileNavDrawer({ items, title, footer }: { items: MobileNavItem[]; title: ReactNode; footer?: ReactNode }) {
+/** Tailwind needs the class names written out in full. */
+const HIDE_FROM = { md: "md:hidden", lg: "lg:hidden" } as const;
+
+/** `hideFrom`: the width from which the header shows its own links instead of this drawer. */
+export function MobileNavDrawer({ items, title, footer, hideFrom = "md" }: { items: MobileNavItem[]; title: ReactNode; footer?: ReactNode; hideFrom?: keyof typeof HIDE_FROM }) {
+    const hidden = HIDE_FROM[hideFrom];
     const [open, setOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
     const pathname = usePathname();
+    const drawerRef = useRef<HTMLElement>(null);
+    const openerRef = useRef<HTMLButtonElement>(null);
     useEffect(() => setMounted(true), []);
 
     // Close after navigating.
     useEffect(() => setOpen(false), [pathname]);
 
+    // A modal menu: focus moves in, Tab and Shift+Tab stay inside, Escape closes,
+    // and focus returns to the menu button afterwards.
     useEffect(() => {
         if (!open) return;
-        const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
+        const opener = openerRef.current;
+        const focusable = () => Array.from(drawerRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? []);
+        const focusFirst = window.requestAnimationFrame(() => focusable()[0]?.focus());
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === "Escape") { setOpen(false); return; }
+            if (event.key !== "Tab") return;
+            const items = focusable();
+            if (!items.length) { event.preventDefault(); return; }
+            const first = items[0];
+            const last = items[items.length - 1];
+            const active = document.activeElement as HTMLElement | null;
+            const inside = !!active && !!drawerRef.current?.contains(active);
+            if (event.shiftKey && (active === first || !inside)) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && (active === last || !inside)) { event.preventDefault(); first.focus(); }
+        };
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = "hidden";
         window.addEventListener("keydown", onKey);
         return () => {
+            window.cancelAnimationFrame(focusFirst);
             document.body.style.overflow = previousOverflow;
             window.removeEventListener("keydown", onKey);
+            opener?.focus();
         };
     }, [open]);
 
     return (<>
-      <button type="button" onClick={() => setOpen(true)} className="md:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/60 text-foreground transition-colors hover:bg-muted/60" aria-label="Open menu" aria-expanded={open} aria-controls="mobile-nav-drawer">
+      <button ref={openerRef} type="button" onClick={() => setOpen(true)} className={`${hidden} inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border/60 text-foreground transition-colors hover:bg-muted/60`} aria-label="Open menu" aria-expanded={open} aria-controls="mobile-nav-drawer">
         <Menu className="h-5 w-5"/>
       </button>
 
       {/* Portalled: headers use backdrop-filter, which would trap a fixed drawer inside them. */}
       {mounted && createPortal(<AnimatePresence>
         {open && (<>
-            <motion.div key="backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm md:hidden" onClick={() => setOpen(false)} aria-hidden="true"/>
-            <motion.aside key="drawer" id="mobile-nav-drawer" role="dialog" aria-modal="true" aria-label="Menu" initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ duration: 0.28, ease: "easeOut" }} className="fixed inset-y-0 left-0 z-[70] flex w-[min(20rem,85vw)] flex-col border-r border-border bg-background shadow-2xl md:hidden">
+            <motion.div key="backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className={`fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm ${hidden}`} onClick={() => setOpen(false)} aria-hidden="true"/>
+            <motion.aside ref={drawerRef} key="drawer" id="mobile-nav-drawer" role="dialog" aria-modal="true" aria-label="Menu" initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ duration: 0.28, ease: "easeOut" }} className={`fixed inset-y-0 left-0 z-[70] flex w-[min(20rem,85vw)] flex-col border-r border-border bg-background shadow-2xl ${hidden}`}>
               <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-4">
                 <div className="min-w-0 font-bold tracking-tight">{title}</div>
                 <button type="button" onClick={() => setOpen(false)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted/60" aria-label="Close menu">

@@ -31,8 +31,8 @@ export function useCreateCoupon() {
             queryClient.invalidateQueries({ queryKey: ['plans'] });
             toast.success('Coupon created successfully');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to create coupon');
+        onError: (error: unknown) => {
+            toast.error((error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to create coupon');
         },
     });
 }
@@ -49,8 +49,8 @@ export function useUpdateCoupon() {
             queryClient.setQueryData(couponKeys.detail(data.couponId), data);
             toast.success('Coupon updated successfully');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to update coupon');
+        onError: (error: unknown) => {
+            toast.error((error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update coupon');
         },
     });
 }
@@ -66,8 +66,8 @@ export function useToggleCouponStatus() {
             queryClient.invalidateQueries({ queryKey: ['plans'] });
             toast.success(activate && !result.isActive ? 'Coupon scheduled for its start date' : `Coupon ${activate ? 'activated' : 'deactivated'}`);
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to update coupon status');
+        onError: (error: unknown) => {
+            toast.error((error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update coupon status');
         },
     });
 }
@@ -83,8 +83,8 @@ export function useAdvertiseCoupon() {
             const until = result.advertisedUntil ? new Date(result.advertisedUntil).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
             toast.success(result.endsEarly ? `Advertised until ${until}, when the coupon ends` : `Advertised until ${until}`);
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Could not advertise this coupon');
+        onError: (error: unknown) => {
+            toast.error((error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Could not advertise this coupon');
         },
     });
 }
@@ -101,8 +101,8 @@ export function useStopAdvertisingCoupon() {
             queryClient.invalidateQueries({ queryKey: ['courses'] });
             toast.success('Removed from the website');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Could not stop advertising this coupon');
+        onError: (error: unknown) => {
+            toast.error((error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Could not stop advertising this coupon');
         },
     });
 }
@@ -115,8 +115,8 @@ export function useDeleteCoupon() {
             queryClient.invalidateQueries({ queryKey: ['plans'] });
             toast.success('Coupon deleted');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to delete coupon');
+        onError: (error: unknown) => {
+            toast.error((error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to delete coupon');
         },
     });
 }

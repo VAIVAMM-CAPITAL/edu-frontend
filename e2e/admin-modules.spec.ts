@@ -54,7 +54,7 @@ test("admin module list: stats, filters and a compact table", async ({ context, 
     const table = page.getByTestId("modules-table");
     await expect(table).toContainText("Introduction to Forex");
     await expect(table.getByRole("link", { name: /Manage/ }).first()).toBeVisible();
-    await page.waitForTimeout(1200);
+    await page.evaluate(() => document.fonts.ready);
     await checkLayout(page);
     // Every row's Manage button is fully inside the table card.
     const card = (await page.getByTestId("modules-table").locator("xpath=ancestor::div[contains(@class,'rounded-xl')][1]").boundingBox())!;
@@ -66,11 +66,11 @@ test("admin module list: stats, filters and a compact table", async ({ context, 
     if (SHOTS) {
         await page.getByRole("tab", { name: "Catalogue" }).click();
         await page.evaluate(() => document.documentElement.classList.add("dark"));
-        await page.waitForTimeout(400);
+        await page.evaluate(() => document.fonts.ready);
         await page.screenshot({ path: `${SHOTS}/list-dark.png` });
         await page.setViewportSize({ width: 390, height: 844 });
         await page.evaluate(() => document.documentElement.classList.remove("dark"));
-        await page.waitForTimeout(400);
+        await page.evaluate(() => document.fonts.ready);
         await checkLayout(page);
         await page.screenshot({ path: `${SHOTS}/list-mobile.png`, fullPage: true });
     }
@@ -85,13 +85,13 @@ test("admin module page: header and tabs, each reachable by link", async ({ cont
     const id = library.data.find((module: { title: string }) => module.title === "Introduction to Forex")?.courseId ?? library.data[0].courseId;
     await page.goto(`/admin/courses/${id}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Introduction to Forex|.+/);
-    await page.waitForTimeout(1000);
+    await page.evaluate(() => document.fonts.ready);
     await checkLayout(page);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/detail-overview.png`, fullPage: true });
     for (const tab of ["Pricing", "Learner page", "Curriculum", "Review"]) {
         await page.getByRole("tab", { name: tab }).click();
         await expect(page).toHaveURL(new RegExp(`tab=${tab.toLowerCase().replace(" ", "-")}`));
-        await page.waitForTimeout(600);
+        await page.evaluate(() => document.fonts.ready);
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/detail-${tab.toLowerCase().replace(" ", "-")}.png`, fullPage: true });
     }
     // Opening a tab by link lands on it.
@@ -100,7 +100,7 @@ test("admin module page: header and tabs, each reachable by link", async ({ cont
     if (SHOTS) {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto(`/admin/courses/${id}`);
-        await page.waitForTimeout(1000);
+        await page.evaluate(() => document.fonts.ready);
         await checkLayout(page);
         await page.screenshot({ path: `${SHOTS}/detail-mobile.png`, fullPage: true });
     }

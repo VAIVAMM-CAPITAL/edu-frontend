@@ -1,0 +1,1045 @@
+[
+  {
+    "id": "frontend-001",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe0 High (8)",
+    "finding": "[Razorpay checkout timeout derived from client `Date.now()` \u2014 clock drift breaks the security window](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895362) (`src/features/payments/continue-to-payment.ts:92`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Razorpay uses payWithinSeconds supplied by the backend, with bounded fallback for legacy responses."
+    ],
+    "sourcePaths": [
+      "src/features/payments/continue-to-payment.ts"
+    ]
+  },
+  {
+    "id": "frontend-002",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe0 High (8)",
+    "finding": "[Checkout lock not reset if `continueToPayment` returns 'redirected' but browser navigation is blocked](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895370) (`src/app/(authenticated)/learner/(with-header)/cart/page.tsx:211`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Redirect watchdog releases checkout state when navigation does not happen."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/learner/(with-header)/cart/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-003",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe0 High (8)",
+    "finding": "[Stale `searchParams` closure in URL-sync effect causes query param loss](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895836) (`src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx:73`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-004",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe0 High (8)",
+    "finding": "[Certificate cache invalidated on every page load, not only on lesson completion](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895852) (`src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx:207`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-005",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe0 High (8)",
+    "finding": "[Modal drawer does not trap focus \u2014 keyboard users can tab into hidden background](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895862) (`src/components/layout/mobile-nav-drawer.tsx`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance."
+    ],
+    "sourcePaths": [
+      "src/components/layout/mobile-nav-drawer.tsx"
+    ]
+  },
+  {
+    "id": "frontend-006",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe0 High (8)",
+    "finding": "[`EnhancedVideoPlayer` (HLS) has no `onPause` callback \u2014 progress lost on pause-then-close](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895866) (`src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx:505`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-007",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe0 High (8)",
+    "finding": "[Premature signed-out detection clears session cookie before server confirms \u2014 false logout on slow network](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4708458628) (`src/components/auth/account-country-gate.tsx:33`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance."
+    ],
+    "sourcePaths": [
+      "src/components/auth/account-country-gate.tsx"
+    ]
+  },
+  {
+    "id": "frontend-008",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe0 High (8)",
+    "finding": "**Missing `selectedLesson` dep in watchId sync effect (stale closure + linter error)** (`src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx:66`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-009",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[Client-side cart total uses float subtraction and a 0.01 floor \u2014 displayed payment amount can be wrong](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895393) (`src/app/(authenticated)/learner/(with-header)/cart/page.tsx:62`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Cart sums integer minor units and permits a genuine zero total instead of forcing 0.01."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/learner/(with-header)/cart/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-010",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[Coupon delete uses `window.confirm()` \u2014 inaccessible and suppressible](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895402) (`src/app/(authenticated)/admin/coupons/page.tsx:71`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/admin/coupons/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-011",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[Six `waitForTimeout` calls in admin-modules spec make the suite flaky on slow CI](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895418) (`e2e/admin-modules.spec.ts:57`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Removed fixed admin-module sleeps in favour of rendered assertions/font readiness."
+    ],
+    "sourcePaths": [
+      "e2e/admin-modules.spec.ts"
+    ]
+  },
+  {
+    "id": "frontend-012",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[Three `waitForTimeout(800)` calls in plan-offer spec 'to let the entrance animation finish'](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895430) (`e2e/plan-offer.spec.ts:154`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Entrance-animation sleeps replaced with opacity assertions; screenshot paths use Playwright outputPath."
+    ],
+    "sourcePaths": [
+      "e2e/plan-offer.spec.ts"
+    ]
+  },
+  {
+    "id": "frontend-013",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[All six coupon mutation `onError` callbacks typed as `error: any` \u2014 erases TypeScript error safety](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895444) (`src/features/coupons/hooks/index.ts:34`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Coupon mutation errors use unknown with explicit response narrowing."
+    ],
+    "sourcePaths": [
+      "src/features/coupons/hooks/index.ts"
+    ]
+  },
+  {
+    "id": "frontend-014",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[`dock` useCallback has empty `` deps but calls unstable `clearTimer` \u2014 stale closure on re-render](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895455) (`src/features/plans/components/plan-suggestion-popup.tsx:101`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "clearTimer is stable and dock declares its dependency."
+    ],
+    "sourcePaths": [
+      "src/features/plans/components/plan-suggestion-popup.tsx"
+    ]
+  },
+  {
+    "id": "frontend-015",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[`useEffect(() => clearTimer, )` registers an unstable function as the cleanup \u2014 wrong on subsequent renders](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895461) (`src/features/plans/components/plan-suggestion-popup.tsx:148`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Cleanup references stable clearTimer."
+    ],
+    "sourcePaths": [
+      "src/features/plans/components/plan-suggestion-popup.tsx"
+    ]
+  },
+  {
+    "id": "frontend-016",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[`getItemTitle` and `getItemThumbnail` accept `item: any` \u2014 loses type safety on cart items](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895470) (`src/app/(authenticated)/learner/(with-header)/cart/page.tsx:115`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Cart helpers accept CartItem, and use the actual typed thumbnail shape."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/learner/(with-header)/cart/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-017",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[`error: any` cast in bulk checkout error handler hides type information](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895482) (`src/app/(authenticated)/learner/(with-header)/cart/page.tsx:216`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Checkout catch uses unknown and the shared API error helper."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/learner/(with-header)/cart/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-018",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[Blob URL revocation timer not cleared on component unmount \u2014 30-second Blob leak](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895488) (`src/features/payments/components/invoice-pdf-viewer.tsx:72`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Download blob URLs/timers are tracked and revoked on unmount."
+    ],
+    "sourcePaths": [
+      "src/features/payments/components/invoice-pdf-viewer.tsx"
+    ]
+  },
+  {
+    "id": "frontend-019",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[Plan prices parsed with `Number()` \u2014 floating-point input sent to backend without rounding](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895496) (`src/app/(authenticated)/admin/plans/page.tsx:44`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Admin prices reject non-decimal, non-positive and greater-than-two-decimal inputs rather than silently rounding a different price."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/admin/plans/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-020",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[useEffect references `hasServerError`/`clearServerError` without declaring them in deps](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895602) (`src/app/(unauthenticated)/reset-password/page.tsx:88`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Effect declares all dependencies and compares prior inputs so a newly returned error is retained until an edit."
+    ],
+    "sourcePaths": [
+      "src/app/(unauthenticated)/reset-password/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-021",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[Unthrottled refresh on every visibilitychange \u2013 excess server load on rapid tab switching](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895610) (`src/components/auth/session-keep-alive.tsx:50`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Focus/visibility events are coalesced without dropping the required server validation; idle expiry is checked immediately."
+    ],
+    "sourcePaths": [
+      "src/components/auth/session-keep-alive.tsx"
+    ]
+  },
+  {
+    "id": "frontend-022",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[Duplicate `/auth/me` call on every page load (SessionKeepAlive + AccountCountryGate both fire it)](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895617) (`src/components/auth/session-keep-alive.tsx:30`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "AccountCountryGate consumes the verified shared security snapshot rather than issuing a duplicate me query."
+    ],
+    "sourcePaths": [
+      "src/components/auth/session-keep-alive.tsx"
+    ]
+  },
+  {
+    "id": "frontend-023",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[`NO_REFRESH` exclusion uses `String.includes` \u2013 could skip refresh for unintended endpoints](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895625) (`src/lib/api/client.ts:75`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Auth-control matching parses pathname and matches exact endpoints or intentional slash prefixes."
+    ],
+    "sourcePaths": [
+      "src/lib/api/client.ts"
+    ]
+  },
+  {
+    "id": "frontend-024",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[`clearSession` does not clear `sessionStorage` \u2013 stale `pk-just-signed-in` flag survives session expiry](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895640) (`src/lib/store/auth-store.ts:52`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Clearing local auth removes sign-in and plan-advert sessionStorage state."
+    ],
+    "sourcePaths": [
+      "src/lib/store/auth-store.ts"
+    ]
+  },
+  {
+    "id": "frontend-025",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[Redirect from `/learner/checkout` to `/learner/cart` drops the query string](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895648) (`src/proxy.ts:121`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Checkout redirect clones the current URL and changes only its pathname, retaining the coupon/query."
+    ],
+    "sourcePaths": [
+      "src/proxy.ts"
+    ]
+  },
+  {
+    "id": "frontend-026",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[Password regex missing end anchor \u2013 character-set restriction only applies to the first character](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895658) (`src/features/auth/signup-fields.ts:28`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Shared whole-password validation now uses an absolute end check."
+    ],
+    "sourcePaths": [
+      "src/features/auth/signup-fields.ts"
+    ]
+  },
+  {
+    "id": "frontend-027",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[GoogleSignInButton does not validate its `redirect` prop \u2013 defense-in-depth gap](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895666) (`src/components/auth/google-sign-in-button.tsx:30`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Google redirect is sanitized using safeReturnPath."
+    ],
+    "sourcePaths": [
+      "src/components/auth/google-sign-in-button.tsx"
+    ]
+  },
+  {
+    "id": "frontend-028",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[`refetchOnWindowFocus: true` on `useCourseProgress` can overwrite optimistic setQueryData](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895872) (`src/lib/hooks/use-data.ts:66`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance."
+    ],
+    "sourcePaths": [
+      "src/lib/hooks/use-data.ts"
+    ]
+  },
+  {
+    "id": "frontend-029",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[User email rendered in every video frame \u2014 PII captured in screenshots](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895883) (`src/lib/video-watermark.ts:96`)",
+    "status": "RETAINED_WITH_REASON",
+    "evidence": [
+      "Visible identity watermark with email was explicitly requested by the product owner; it remains a deterrent, not DRM."
+    ],
+    "sourcePaths": [
+      "src/lib/video-watermark.ts"
+    ]
+  },
+  {
+    "id": "frontend-030",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[`role=\"tooltip\"` on interactive Popover content \u2014 AT users cannot reach the action](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895891) (`src/components/ui/info-tooltip.tsx:143`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Interactive popover content uses a labelled dialog role."
+    ],
+    "sourcePaths": [
+      "src/components/ui/info-tooltip.tsx"
+    ]
+  },
+  {
+    "id": "frontend-031",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[Quiz attempts query uses bare string key instead of `queryKeys.*` namespace](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895900) (`src/features/courses/components/quiz-player.tsx:47`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Quiz attempts use the shared queryKeys namespace."
+    ],
+    "sourcePaths": [
+      "src/features/courses/components/quiz-player.tsx"
+    ]
+  },
+  {
+    "id": "frontend-032",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[`useLayoutEffect` dep array includes stable `wrapperRef` object \u2014 misleading and masks real deps](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895907) (`src/components/ui/use-protected-video-watermark.tsx:41`)",
+    "status": "RETAINED_WITH_REASON",
+    "evidence": [
+      "Including a ref object dependency is safe and supports a replacement ref; it does not itself cause reruns on .current changes."
+    ],
+    "sourcePaths": [
+      "src/components/ui/use-protected-video-watermark.tsx"
+    ]
+  },
+  {
+    "id": "frontend-033",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[Three competing auto-select effects can race to set `selectedLesson` on first load](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895913) (`src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx:101`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-034",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[Third-party TradingView script injected at runtime \u2014 supply-chain risk](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895925) (`src/features/prime-landing/components/ui/ForexTicker.tsx:46`)",
+    "status": "RETAINED_WITH_REASON",
+    "evidence": [
+      "TradingView integration/attribution was explicitly retained. It remains a third-party dependency; replacing the provider is outside this fix."
+    ],
+    "sourcePaths": [
+      "src/features/prime-landing/components/ui/ForexTicker.tsx"
+    ]
+  },
+  {
+    "id": "frontend-035",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[`staleTime: 0` + `refetchOnMount: \"always\"` causes duplicate signed-URL fetch in React Strict Mode and after hot-reload](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895934) (`src/features/lessons/hooks/use-lesson-playback.ts`)",
+    "status": "RETAINED_WITH_REASON",
+    "evidence": [
+      "Fresh per-mount authorization is intentional. A regression test using the actual TanStack QueryClient confirms concurrent requests with the same key deduplicate to one call, while later checks revalidate. Background refresh retains the player."
+    ],
+    "sourcePaths": [
+      "src/features/lessons/hooks/use-lesson-playback.ts"
+    ]
+  },
+  {
+    "id": "frontend-036",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "[Test reads `../../backend` path \u2014 ENOENT outside monorepo checkout](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4708458654) (`tests/signup-fields.test.cjs:26`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance."
+    ],
+    "sourcePaths": [
+      "tests/signup-fields.test.cjs"
+    ]
+  },
+  {
+    "id": "frontend-037",
+    "repo": "frontend",
+    "severity": "\ud83d\udfe1 Medium (29)",
+    "finding": "**JWT decoded without signature verification in proxy (routing only)** (`src/proxy.ts:65`)",
+    "status": "RETAINED_WITH_REASON",
+    "evidence": [
+      "Proxy JWT decoding is routing only. AccountCountryGate waits for backend-verified identity before sensitive children mount; backend verifies JWT/session and roles."
+    ],
+    "sourcePaths": [
+      "src/proxy.ts"
+    ]
+  },
+  {
+    "id": "frontend-038",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Admin layout has no role-based redirect \u2014 non-admins see full admin UI](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895353) (`src/app/(authenticated)/admin/layout.tsx:42`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Admin layout checks allowed admin roles and redirects other accounts before rendering children."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/admin/layout.tsx"
+    ]
+  },
+  {
+    "id": "frontend-039",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Unmemoised `window.setTimeout` inside `close()` callback cannot be cleared on unmount](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895385) (`src/features/coupons/components/coupon-celebration.tsx:51`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Celebration close timer is tracked, replaced safely, and cleared on unmount."
+    ],
+    "sourcePaths": [
+      "src/features/coupons/components/coupon-celebration.tsx"
+    ]
+  },
+  {
+    "id": "frontend-040",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[`offerEndsLabel` renders offer end dates in `en-GB` locale regardless of user locale](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895502) (`src/features/plans/components/plan-offer-comparison.tsx:24`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Offer dates use the browser locale rather than fixed en-GB."
+    ],
+    "sourcePaths": [
+      "src/features/plans/components/plan-offer-comparison.tsx"
+    ]
+  },
+  {
+    "id": "frontend-041",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[`timeZone` state initialized empty then set via effect \u2014 hydration mismatch on SSR](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895507) (`src/app/(authenticated)/admin/coupons/page.tsx:42`)",
+    "status": "RETAINED_WITH_REASON",
+    "evidence": [
+      "Empty timezone is identical on SSR and first client render, then filled in an effect; this pattern does not create a hydration mismatch."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/admin/coupons/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-042",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Carousel slide uses `aria-live` on the content div but the whole card auto-scrolls \u2014 screen readers announce partial content](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895514) (`src/features/plans/components/plan-suggestion-popup.tsx:251`)",
+    "status": "RETAINED_WITH_REASON",
+    "evidence": [
+      "Auto-rotating content uses aria-live=off, switching to polite only when paused."
+    ],
+    "sourcePaths": [
+      "src/features/plans/components/plan-suggestion-popup.tsx"
+    ]
+  },
+  {
+    "id": "frontend-043",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Auto-apply coupon effect does not re-attempt after `autoApplied.current` is reset on network error](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895522) (`src/app/(authenticated)/learner/(with-header)/cart/page.tsx:98`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Failed automatic coupon checks retry twice with backoff, then expose manual Apply; timers are cleaned up."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/learner/(with-header)/cart/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-044",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Invoice item key uses array index \u2014 reorders silently with unstable keys](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895535) (`src/features/payments/components/invoice-document.tsx:60`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Invoice lines now have stable opaque hashed line IDs; legacy invoices derive stable line IDs from their payment rows. UI uses lineId, with immutable-document fallback only for older API responses."
+    ],
+    "sourcePaths": [
+      "src/features/payments/components/invoice-document.tsx"
+    ]
+  },
+  {
+    "id": "frontend-045",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Admin course detail page is 424 lines with 5 mutation handlers and local state mixed inline \u2014 extraction needed](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895541) (`src/app/(authenticated)/admin/courses/[courseId]/page.tsx`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Review schema/form state, three mutation handlers and their outcomes were extracted into use-module-review.ts. Admin module browser tests cover tabs and navigation after extraction."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/admin/courses/[courseId]/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-046",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[`usePlans` polls every 15 s \u2014 aggressive on pages that already poll `usePlanQuote` or `usePlanSuggestion`](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895547) (`src/features/plans/plans.api.ts:155`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance."
+    ],
+    "sourcePaths": [
+      "src/features/plans/plans.api.ts"
+    ]
+  },
+  {
+    "id": "frontend-047",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Plan header buttons use `aria-pressed` for a column-selector that behaves as a radio group](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895551) (`src/features/plans/components/plan-offer-comparison.tsx:79`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Comparison header selection uses native radio inputs with checked state; the static comparison renders text. Choice-form tests explicitly scope their separate radio group."
+    ],
+    "sourcePaths": [
+      "src/features/plans/components/plan-offer-comparison.tsx"
+    ]
+  },
+  {
+    "id": "frontend-048",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Coupon deadline countdown timer uses client `Date.now()` \u2014 skewed client clock delays expiry detection](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895573) (`src/app/(authenticated)/learner/(with-header)/plan-payment/[planId]/page.tsx:75`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Plan quote supplies server-relative endsInSeconds and the client schedules its recheck using that duration."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/learner/(with-header)/plan-payment/[planId]/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-049",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[`verifyEmail` mutation object in `useEffect` deps \u2013 fragile guard pattern](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895677) (`src/app/(unauthenticated)/verify-email/page.tsx:23`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Verification effect depends on stable mutate and tracks the attempted token, not the whole mutation object."
+    ],
+    "sourcePaths": [
+      "src/app/(unauthenticated)/verify-email/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-050",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Module-level `apiBaseUrl()` call snapshots URL at import time \u2013 unreliable in SSR context](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895684) (`src/features/analytics/api/analytics.api.ts:4`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Analytics evaluates apiBaseUrl per request."
+    ],
+    "sourcePaths": [
+      "src/features/analytics/api/analytics.api.ts"
+    ]
+  },
+  {
+    "id": "frontend-051",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Query key contains `user?.id` which is `undefined` before hydration \u2013 causes a stale cache entry](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895691) (`src/components/auth/account-country-gate.tsx:24`)",
+    "status": "RETAINED_WITH_REASON",
+    "evidence": [
+      "The former account-profile query is gone; the country gate does not fetch/cache an undefined-user query."
+    ],
+    "sourcePaths": [
+      "src/components/auth/account-country-gate.tsx"
+    ]
+  },
+  {
+    "id": "frontend-052",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[`refreshSession` uses module-level mutable state \u2013 not safe across concurrent server-side evaluations](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895713) (`src/lib/api/client.ts:50`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "refreshSession returns without touching browser singleton state on the server."
+    ],
+    "sourcePaths": [
+      "src/lib/api/client.ts"
+    ]
+  },
+  {
+    "id": "frontend-053",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[`apiErrorMessage` returns raw NestJS validation messages \u2013 may expose internal field names](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895725) (`src/features/account/account.api.ts:14`)",
+    "status": "RETAINED_WITH_REASON",
+    "evidence": [
+      "Validation messages describe submitted fields; these are intentional user-facing validation responses, not server stacks/secrets."
+    ],
+    "sourcePaths": [
+      "src/features/account/account.api.ts"
+    ]
+  },
+  {
+    "id": "frontend-054",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[`?email=` query param rendered verbatim (content spoofing, not XSS)](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895743) (`src/app/(unauthenticated)/verify-email-pending/page.tsx:12`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "The pending-verification page no longer renders an untrusted query-string email."
+    ],
+    "sourcePaths": [
+      "src/app/(unauthenticated)/verify-email-pending/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-055",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[`AccountSession.ipAddress` rendered in UI \u2013 potential PII exposure](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895758) (`src/features/account/account.api.ts:8`)",
+    "status": "RETAINED_WITH_REASON",
+    "evidence": [
+      "Session metadata is shown only to its authenticated account owner for device security, as requested; no other user session data is exposed."
+    ],
+    "sourcePaths": [
+      "src/features/account/account.api.ts"
+    ]
+  },
+  {
+    "id": "frontend-056",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[`commonRoutes` list in proxy is inconsistent with `roleBasedRoutes` \u2013 accessible routes may be blocked](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895771) (`src/proxy.ts:131`)",
+    "status": "RETAINED_WITH_REASON",
+    "evidence": [
+      "Common routes intentionally include shared public/learner navigation. They are not an API authorization boundary; the server verifies access."
+    ],
+    "sourcePaths": [
+      "src/proxy.ts"
+    ]
+  },
+  {
+    "id": "frontend-057",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[`useLogin` reads `window.location.search` synchronously in `onSuccess` \u2013 uses stale URL if navigation has already started](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895777) (`src/features/auth/hooks/use-auth.ts:29`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Login captures the safe return path onMutate and consumes that context after success."
+    ],
+    "sourcePaths": [
+      "src/features/auth/hooks/use-auth.ts"
+    ]
+  },
+  {
+    "id": "frontend-058",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Dead `react-player` dynamic import (unused code + `as any`)](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895847) (`src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx:5`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-059",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Dead code `void setIsVideoLoading` \u2014 unused state setter left after removing fetch effect](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895944) (`src/components/ui/hero-banner.tsx:44`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Removed the unused video-loading setter from the hero."
+    ],
+    "sourcePaths": [
+      "src/components/ui/hero-banner.tsx"
+    ]
+  },
+  {
+    "id": "frontend-060",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Magic constant `MODULE_UNLOCK_SCORE = 85` duplicated client-side](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895948) (`src/features/courses/components/quiz-player.tsx:13`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Final-quiz message uses the backend-returned passingPercentage instead of a duplicated 85 constant."
+    ],
+    "sourcePaths": [
+      "src/features/courses/components/quiz-player.tsx"
+    ]
+  },
+  {
+    "id": "frontend-061",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Spotlight `measure` reads `window.innerWidth` without respecting safe areas](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895962) (`src/features/onboarding/learner-tour.tsx:51`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Spotlight bounds use visualViewport and safe-area inset values, and clamp the right edge."
+    ],
+    "sourcePaths": [
+      "src/features/onboarding/learner-tour.tsx"
+    ]
+  },
+  {
+    "id": "frontend-062",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[`QuizReadyBar` root div uses `role=\"status\"` \u2014 wrong role for a persistent action bar](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895968) (`src/features/courses/components/quiz-ready.tsx:55`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Persistent quiz actions use a labelled region instead of status."
+    ],
+    "sourcePaths": [
+      "src/features/courses/components/quiz-ready.tsx"
+    ]
+  },
+  {
+    "id": "frontend-063",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[`onViewportEnter` fires `setChapter` without `prefers-reduced-motion` guard for Framer Motion scroll](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895980) (`src/features/prime-landing/components/chapters/Chapter1Gate.tsx:35`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Viewport chapter activation respects reduced motion."
+    ],
+    "sourcePaths": [
+      "src/features/prime-landing/components/chapters/Chapter1Gate.tsx"
+    ]
+  },
+  {
+    "id": "frontend-064",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[BunnyEmbedPlayer container `tabIndex={0}` has no visible focus indicator](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895987) (`src/components/ui/bunny-embed-player.tsx:140`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Focusable Bunny wrapper has a visible keyboard-focus outline."
+    ],
+    "sourcePaths": [
+      "src/components/ui/bunny-embed-player.tsx"
+    ]
+  },
+  {
+    "id": "frontend-065",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Safari native-HLS path leaks `loadedmetadata`/`error` listeners \u2014 no cleanup returned](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4708458645) (`src/components/ui/enhanced-video-player.tsx:252`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Native HLS loadedmetadata/error handlers are named and removed during cleanup."
+    ],
+    "sourcePaths": [
+      "src/components/ui/enhanced-video-player.tsx"
+    ]
+  },
+  {
+    "id": "frontend-066",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[`window.open` missing `noreferrer` alongside `noopener`](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4708458665) (`src/app/(unauthenticated)/forgot-password/page.tsx:35`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance."
+    ],
+    "sourcePaths": [
+      "src/app/(unauthenticated)/forgot-password/page.tsx"
+    ]
+  },
+  {
+    "id": "frontend-067",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Any link with ?reason=session_ended logs the visitor out (logout CSRF)](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4708458682) (`src/proxy.ts:101`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Public GET query parameters no longer clear authentication cookies."
+    ],
+    "sourcePaths": [
+      "src/proxy.ts"
+    ]
+  },
+  {
+    "id": "frontend-068",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "**Empty `catch {}` after `mutateAsync` silently swallows unexpected errors** (`src/features/coupons/components/coupon-form-dialog.tsx:122`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Handled mutation failure explicitly preserves the editor; mutation hook displays the error once."
+    ],
+    "sourcePaths": [
+      "src/features/coupons/components/coupon-form-dialog.tsx"
+    ]
+  },
+  {
+    "id": "frontend-069",
+    "repo": "frontend",
+    "severity": "\ud83d\udd35 Low (32)",
+    "finding": "[Remove phantom-learning-guide files (owner comment)](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690634165) (`docs/phantom-learning-guide.md`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance."
+    ],
+    "sourcePaths": [
+      "docs/phantom-learning-guide.md"
+    ]
+  },
+  {
+    "id": "frontend-070",
+    "repo": "frontend",
+    "severity": "\u26aa Nit (11)",
+    "finding": "[`paymentItemLabel` duplicates label logic already in `src/app/(authenticated)/admin/payments/page.tsx`](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895579) (`src/features/plans/plans.api.ts`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Admin and learner payment naming use paymentItemLabel."
+    ],
+    "sourcePaths": [
+      "src/app/(authenticated)/admin/payments/page.tsx",
+      "src/features/plans/plans.api.ts"
+    ]
+  },
+  {
+    "id": "frontend-071",
+    "repo": "frontend",
+    "severity": "\u26aa Nit (11)",
+    "finding": "[Dialog `DialogTitle` and `DialogDescription` are both `sr-only` \u2014 hidden-title pattern breaks dialog semantics](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895581) (`src/features/plans/components/plan-suggestion-popup.tsx:171`)",
+    "status": "RETAINED_WITH_REASON",
+    "evidence": [
+      "sr-only DialogTitle/Description remain in the accessibility tree and are a valid accessible-dialog pattern."
+    ],
+    "sourcePaths": [
+      "src/features/plans/components/plan-suggestion-popup.tsx"
+    ]
+  },
+  {
+    "id": "frontend-072",
+    "repo": "frontend",
+    "severity": "\u26aa Nit (11)",
+    "finding": "[Screenshot saved to hardcoded `/tmp/` path \u2013 will fail on Windows CI](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895786) (`e2e/progressive-signup.spec.ts:89`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Progressive signup screenshots use test.info().outputPath."
+    ],
+    "sourcePaths": [
+      "e2e/progressive-signup.spec.ts"
+    ]
+  },
+  {
+    "id": "frontend-073",
+    "repo": "frontend",
+    "severity": "\u26aa Nit (11)",
+    "finding": "[Magic number `10 * 60 * 1000` for refresh interval not tied to token lifetime constant](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895793) (`src/components/auth/session-keep-alive.tsx:9`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Old ten-minute refresh interval is gone; playback heartbeat is 60 seconds and idle policy is five minutes."
+    ],
+    "sourcePaths": [
+      "src/components/auth/session-keep-alive.tsx"
+    ]
+  },
+  {
+    "id": "frontend-074",
+    "repo": "frontend",
+    "severity": "\u26aa Nit (11)",
+    "finding": "[Full-name regex rejects Unicode names \u2013 international learners cannot sign up](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895802) (`src/features/auth/signup-fields.ts:24`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Signup full-name validation supports Unicode letters/marks."
+    ],
+    "sourcePaths": [
+      "src/features/auth/signup-fields.ts"
+    ]
+  },
+  {
+    "id": "frontend-075",
+    "repo": "frontend",
+    "severity": "\u26aa Nit (11)",
+    "finding": "[Password validation rules duplicated between `signup-fields.ts` and `password-rules.ts`](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895814) (`src/features/account/password-rules.ts`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Signup imports shared password validation."
+    ],
+    "sourcePaths": [
+      "signup-fields.ts",
+      "password-rules.ts",
+      "src/features/account/password-rules.ts"
+    ]
+  },
+  {
+    "id": "frontend-076",
+    "repo": "frontend",
+    "severity": "\u26aa Nit (11)",
+    "finding": "[`script.innerHTML` used instead of `script.textContent` for TradingView config](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895993) (`src/features/prime-landing/components/ui/ForexTicker.tsx:50`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "TradingView JSON configuration uses textContent."
+    ],
+    "sourcePaths": [
+      "src/features/prime-landing/components/ui/ForexTicker.tsx"
+    ]
+  },
+  {
+    "id": "frontend-077",
+    "repo": "frontend",
+    "severity": "\u26aa Nit (11)",
+    "finding": "[Tour test harness does not exercise the `scroll` listener cleanup path](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690895996) (`tests/learner-tour.test.cjs`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Tour cleanup test asserts scroll-listener removal."
+    ],
+    "sourcePaths": [
+      "tests/learner-tour.test.cjs"
+    ]
+  },
+  {
+    "id": "frontend-078",
+    "repo": "frontend",
+    "severity": "\u26aa Nit (11)",
+    "finding": "[`attemptsQuery` stale time uses TanStack default (0) \u2014 fetched on every mount](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4690896004) (`src/features/courses/components/quiz-player.tsx:47`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "Quiz attempts staleTime is explicitly 30 seconds."
+    ],
+    "sourcePaths": [
+      "src/features/courses/components/quiz-player.tsx"
+    ]
+  },
+  {
+    "id": "frontend-079",
+    "repo": "frontend",
+    "severity": "\u26aa Nit (11)",
+    "finding": "[One Tap script injected via DOM append (breaks nonce-based CSP)](https://github.com/VAIVAMM-CAPITAL/edu-frontend/pull/25#discussion_r4708458637) (`src/components/auth/google-one-tap.tsx`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "One Tap script inherits the document script nonce when supplied."
+    ],
+    "sourcePaths": [
+      "src/components/auth/google-one-tap.tsx"
+    ]
+  },
+  {
+    "id": "frontend-080",
+    "repo": "frontend",
+    "severity": "\u26aa Nit (11)",
+    "finding": "**`dangerouslySetInnerHTML` for JSON-LD uses `JSON.stringify` on server-constructed objects \u2013 low risk but worth noting** (`src/app/layout.tsx:120`)",
+    "status": "SOURCE_ADDRESSED",
+    "evidence": [
+      "JSON-LD serialization escapes less-than characters before inline insertion."
+    ],
+    "sourcePaths": [
+      "src/app/layout.tsx"
+    ]
+  }
+]

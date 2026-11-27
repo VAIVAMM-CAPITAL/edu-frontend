@@ -5,10 +5,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Laptop, Lock, LogOut, RefreshCw, Smartphone } from "lucide-react";
+import { Laptop, Lock, LogOut, RefreshCw, Smartphone, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FormField } from "@/components/ui/form-field";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -19,6 +20,7 @@ import { newPasswordSchema } from "@/features/account/password-rules";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { INDIAN_STATES, isIndianState } from "@/lib/indian-states";
 import { MARKETS } from "@/lib/market";
+import { NOTIFICATION_SOUND_EVENT, notificationSoundsEnabled, playUnlockSound, setNotificationSoundsEnabled } from "@/lib/notification-sound";
 
 const NAME = /^[\p{L}][\p{L}\p{M} .'-]*$/u;
 const profileSchema = z.object({
@@ -83,6 +85,7 @@ export function AccountSettings() {
         </Panel>) : (<div className="space-y-8">
           <ProfileSection account={account.data}/>
           <PasswordSection/>
+          {account.data.role === "LEARNER" && <NotificationSoundSection/>}
           <SessionsSection/>
         </div>)}
     </LearningSurface>);
@@ -144,6 +147,32 @@ function ProfileSection({ account }: { account: NonNullable<Awaited<ReturnType<t
             {isDirty && !save.isPending && (<Button type="button" variant="ghost" onClick={() => form.reset()}>Cancel</Button>)}
           </div>
         </form>
+      </Panel>
+    </section>);
+}
+
+/** Turns the "next video unlocked" sound on or off for this browser, with a preview. */
+function NotificationSoundSection() {
+    const [enabled, setEnabled] = useState(true);
+    useEffect(() => {
+        const sync = () => setEnabled(notificationSoundsEnabled());
+        sync();
+        window.addEventListener(NOTIFICATION_SOUND_EVENT, sync);
+        return () => window.removeEventListener(NOTIFICATION_SOUND_EVENT, sync);
+    }, []);
+    return (<section aria-labelledby="sounds-heading" className="space-y-3">
+      <SectionHeading id="sounds-heading" title="Notification sounds" description="A short marimba sound plays when your next video, quiz or module unlocks."/>
+      <Panel className="flex flex-wrap items-center justify-between gap-4 p-5">
+        <div className="flex items-center gap-3">
+          <Switch id="unlock-sound" checked={enabled} onCheckedChange={(on) => { setNotificationSoundsEnabled(on); setEnabled(on); if (on) playUnlockSound({ force: true }); }} aria-describedby="unlock-sound-help"/>
+          <div>
+            <Label htmlFor="unlock-sound" className="cursor-pointer">Play a sound when something unlocks</Label>
+            <p id="unlock-sound-help" className="text-xs text-[var(--ls-ink-quiet)]">Saved on this device. {enabled ? "On" : "Off"}.</p>
+          </div>
+        </div>
+        <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => playUnlockSound({ force: true })}>
+          <Volume2 className="h-4 w-4" aria-hidden="true"/>Preview sound
+        </Button>
       </Panel>
     </section>);
 }

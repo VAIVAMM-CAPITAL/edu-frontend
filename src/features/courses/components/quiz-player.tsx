@@ -10,7 +10,6 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { ModuleCompletePanel } from "./quiz-ready";
 
-const MODULE_UNLOCK_SCORE = 85;
 
 interface QuizPlayerProps {
     lessonId: string;
@@ -44,8 +43,9 @@ export function QuizPlayer({ lessonId, courseId, questions, onComplete, passingP
     const [answers, setAnswers] = useState<Record<string, number>>({});
     const [result, setResult] = useState<QuizAttemptResult | null>(null);
     const attemptsQuery = useQuery({
-        queryKey: ["quiz-attempts", lessonId],
+        queryKey: queryKeys.quizAttempts.list(lessonId),
         queryFn: () => lessonsApi.getQuizAttempts(lessonId),
+        staleTime: 30_000,
         enabled: !!lessonId,
     });
     const summary = attemptsQuery.data;
@@ -54,7 +54,7 @@ export function QuizPlayer({ lessonId, courseId, questions, onComplete, passingP
         onSuccess: (attempt) => {
             setResult(attempt);
             setIndex(0);
-            queryClient.invalidateQueries({ queryKey: ["quiz-attempts", lessonId] });
+            queryClient.invalidateQueries({ queryKey: queryKeys.quizAttempts.list(lessonId) });
             queryClient.invalidateQueries({ queryKey: queryKeys.progress.all() });
             queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.all() });
             queryClient.invalidateQueries({ queryKey: certificateKeys.all });
@@ -125,7 +125,7 @@ export function QuizPlayer({ lessonId, courseId, questions, onComplete, passingP
 
       {submitted && (<p className={cn("rounded-lg px-3 py-2 text-xs", result.passed ? "bg-[var(--ls-ok-tint,#e7f4ec)] text-[var(--ls-ok,#16794a)]" : "bg-red-500/10 text-red-700 dark:text-red-300")}>
           {result.passed ? "Passed." : `Not passed: you need ${passMark}%.`}
-          {isFinal && (result.moduleUnlocked ? ` Your next module “${result.moduleUnlocked.title}” is now open.` : result.score < MODULE_UNLOCK_SCORE ? ` Score ${MODULE_UNLOCK_SCORE}% or more to open your next module.` : "")}
+          {isFinal && (result.moduleUnlocked ? ` Your next module “${result.moduleUnlocked.title}” is now open.` : result.score < result.passingPercentage ? ` Score ${result.passingPercentage}% or more to open your next module.` : "")}
           {" "}Use the arrows or numbers to review each answer.
         </p>)}
 

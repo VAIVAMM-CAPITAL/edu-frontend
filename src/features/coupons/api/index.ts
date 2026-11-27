@@ -1,6 +1,9 @@
 import type { GenerateCouponsDto } from "../types";
 import { apiClient } from '@/lib/api/client';
 import type { Coupon, CouponsResponse, CreateCouponDto, UpdateCouponDto, CouponFilters, CouponValidationResult, BulkCouponValidationResult, } from '../types';
+/** Which coupon holds a plan's offer; `onShow` is false once that offer has ended, is used up or is off. */
+export interface CouponPlanLink { planId: string; couponId: string; couponCode: string; audiences: string[]; markets: string[] | null; advertisedUntil: string | null; onShow: boolean }
+
 export const couponsApi = {
     generate: async (dto: GenerateCouponsDto) => (await apiClient.post<{ generated: number; reused: boolean }>("/admin/coupons/generate", dto)).data,
     getAll: async (filters?: CouponFilters): Promise<CouponsResponse> => {
@@ -52,8 +55,8 @@ export const couponsApi = {
     },
     /** Show on the website for `days` days; with plans, the coupon is for those plans' checkout. */
     /** Coupon advertising links for each plan. */
-    planLinks: async (): Promise<Array<{ planId: string; couponId: string; couponCode: string }>> => {
-        const { data } = await apiClient.get<Array<{ planId: string; couponId: string; couponCode: string }>>('/admin/coupons/plan-links');
+    planLinks: async (): Promise<CouponPlanLink[]> => {
+        const { data } = await apiClient.get<CouponPlanLink[]>('/admin/coupons/plan-links');
         return data;
     },
     advertise: async (couponId: string, input: { days: number; planIds: string[] }): Promise<Coupon & { endsEarly?: boolean }> => {

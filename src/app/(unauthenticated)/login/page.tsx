@@ -16,7 +16,6 @@ import { Suspense, useEffect } from "react";
 import { toast } from "sonner";
 import { GoogleSignInButton, googleSignInError } from "@/components/auth/google-sign-in-button";
 import { GoogleOneTap } from "@/components/auth/google-one-tap";
-import { apiClient } from "@/lib/api/client";
 import { SignedInGate } from "@/components/auth/signed-in-gate";
 
 const loginSchema = z.object({
@@ -67,6 +66,7 @@ function LoginPageInner() {
         </header>
 
         <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4 sm:space-y-5" aria-label="Login form">
+            {!!login.error && <p role="alert" className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">{login.error instanceof Error ? login.error.message : "Unable to sign in. Please try again."}</p>}
           <div className="space-y-1.5 sm:space-y-2">
             <Label htmlFor="email" className="text-foreground font-medium text-sm">
               Email Address

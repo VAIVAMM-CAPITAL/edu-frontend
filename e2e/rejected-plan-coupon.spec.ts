@@ -99,3 +99,33 @@ test('a manually rejected code can be replaced with a valid coupon', async ({ co
     await page.getByTestId('plan-pay').click();
     await expect.poll(() => body).toMatchObject({ couponCode: 'GOOD12' });
 });
+
+test('plan checkout distinguishes owned submodules and opens the gateway for only the balance', async ({ context, page, baseURL }) => {
+    await signIn(context, baseURL!);
+    await page.route('**/api/**', route => {
+        const url = new URL(route.request().url());
+        if (url.pathname.endsWith('/quote')) {
+            const data = quote(null, false, '', 500) as Record<string, unknown>;
+            data.currentPlan = null;
+            data.creditedPurchases = [{ paymentId: 'earlier-section', kind: 'SECTION', title: 'Forex — Foundations', amount: '500.00' }];
+            data.submodules = [
+                { sectionId: 'owned', courseId: 'forex', moduleTitle: 'Forex', title: 'Foundations', videoCount: 5, alreadyOwned: true },
+                { sectionId: 'new', courseId: 'forex', moduleTitle: 'Forex', title: 'Advanced', videoCount: 7, alreadyOwned: false },
+            ];
+            (data.plan as Record<string, unknown>).modules = [{ courseId: 'forex', title: 'Forex', videoCount: 12, alreadyOwnedVideos: 5 }];
+            return route.fulfill({ json: data });
+        }
+        if (url.pathname.startsWith('/api/payments/plans/')) return route.fulfill({ json: order(9950000) });
+        if (url.pathname.endsWith('/auth/me') || url.pathname.endsWith('/auth/refresh')) return route.fulfill({ json: learner });
+        if (url.pathname === '/api/plans/suggestion') return route.fulfill({ json: { suggestion: null } });
+        return route.fulfill({ json: [] });
+    });
+    await page.goto('/learner/plan-payment/plan-elite-circle');
+    await expect(page.getByTestId('credited-purchases')).toContainText('Forex — Foundations');
+    await expect(page.getByTestId('plan-amount-due')).toHaveText('₹99,500.00');
+    await expect(page.getByTestId('plan-existing-access')).toContainText('Already owned');
+    await expect(page.getByTestId('plan-existing-access')).toContainText('New access');
+    await expect(page.getByText('5 already owned · 7 new')).toBeVisible();
+    await page.getByTestId('plan-pay').click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __opened: number[] }).__opened)).toEqual([9950000]);
+});

@@ -1,8 +1,10 @@
 "use client";
+import type { CartItem } from "@/lib/api/services/cart";
+import { apiErrorMessage } from "@/features/account/account.api";
 import { GST_INCLUSIVE_NOTE, isGstMarket } from "@/lib/gst";
 import { CouponApplied } from "@/features/coupons/components/coupon-applied";
 import { formatMoney } from "@/lib/market";
-import { continueToPayment } from "@/features/payments/continue-to-payment";
+import { continueToPayment, whenRedirectStalls } from "@/features/payments/continue-to-payment";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -56,10 +58,11 @@ export default function CartPage() {
     const cartItems = cartData || [];
     // Only modules on sale in the buyer's country can be paid for.
     const availableItems = cartItems.filter((item) => item.purchasable !== false && item.price !== null);
-    const subtotal = availableItems.reduce((acc, item) => acc + Number(item.price || 0), 0);
+    const subtotalMinor = availableItems.reduce((acc, item) => acc + Math.round(Number(item.price || 0) * 100), 0);
+    const subtotal = subtotalMinor / 100;
     const currency = cartItems[0]?.currency ?? "USD";
     const totalDiscount = couponApplied ? bulkDiscountAmount : 0;
-    const total = Math.max(subtotal - totalDiscount, 0.01);
+    const total = Math.max(0, subtotalMinor - Math.round(totalDiscount * 100)) / 100;
 
     const cartRevision = JSON.stringify(cartItems.map(item => [item.cartItemId, item.price, item.currency, item.purchasable]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
     const couponRequestLock = useRef(false);
@@ -94,12 +97,16 @@ export default function CartPage() {
     const searchParams = useSearchParams();
     const carriedCoupon = searchParams.get("coupon")?.trim().toUpperCase() || null;
     const autoApplied = useRef(false);
+    const [autoRetry, setAutoRetry] = useState(0);
     useEffect(() => {
         if (!carriedCoupon || autoApplied.current || !cartItems.length || couponApplied || couponRequestLock.current) return;
         autoApplied.current = true;
+        let cancelled = false;
+        let retryTimer: number | undefined;
         void (async () => {
             try {
                 const res = await validateCouponOnce(() => couponsApi.validateBulk({ couponCode: carriedCoupon, cartItemIds: cartItems.map((c) => c.cartItemId) }));
+                if (cancelled) return;
                 if (!res.valid) { toast.message(`Offer ${carriedCoupon} could not be applied: ${res.message}`); return; }
                 setCouponApplied(res.couponCode);
                 setCouponEndsAt(res.endsAt ?? null);
@@ -107,22 +114,26 @@ export default function CartPage() {
                 setBulkCouponMeta({ discountType: res.discountType, discountValue: res.discountValue, appliedCount: res.appliedCount, totalItems: res.totalItems });
                 toast.success(`Offer ${res.couponCode} applied automatically`);
             } catch {
+                if (cancelled) return;
                 autoApplied.current = false;
+                if (autoRetry < 2) retryTimer = window.setTimeout(() => setAutoRetry(attempt => attempt + 1), 1000 * (autoRetry + 1));
+                else { setCouponInput(carriedCoupon); toast.message("The offer could not be checked. Use Apply to try again."); }
             }
         })();
-    }, [carriedCoupon, cartRevision, couponApplied]);
+        return () => { cancelled = true; if (retryTimer) window.clearTimeout(retryTimer); };
+    }, [carriedCoupon, cartRevision, couponApplied, autoRetry]);
 
-    const getItemTitle = (item: any) => {
+    const getItemTitle = (item: CartItem) => {
         if (item.itemType === "COURSE") {
             return item.course?.title || "Module";
         }
         return item.section?.title || item.course?.title || "Submodule";
     };
-    const getItemThumbnail = (item: any) => {
+    const getItemThumbnail = (item: CartItem) => {
         if (item.itemType === "COURSE") {
             return item.course?.thumbnail;
         }
-        return item.section?.course?.thumbnail || item.course?.thumbnail;
+        return item.thumbnail || item.course?.thumbnail;
     };
 
     const handleRemove = async (itemId: string) => {
@@ -212,9 +223,16 @@ export default function CartPage() {
                 toast.info("Payment cancelled. You have not been charged.");
                 setIsBulkCheckingOut(false);
                 checkoutLock.current = false;
+            } else {
+                // Normally the page unloads now. If the browser blocked it, free the pay button again.
+                whenRedirectStalls(() => {
+                    toast.error("The payment page did not open. Please try again.");
+                    setIsBulkCheckingOut(false);
+                    checkoutLock.current = false;
+                });
             }
-        } catch (error: any) {
-            const message: string = error.response?.data?.message || error.message || "Failed to initiate checkout";
+        } catch (error: unknown) {
+            const message = apiErrorMessage(error, "Failed to initiate checkout");
             toast.error(message);
             // The server refused the coupon (it ended a moment ago): take it off the order.
             if (couponApplied && /coupon/i.test(message)) {

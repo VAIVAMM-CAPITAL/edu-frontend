@@ -66,7 +66,7 @@ export function PageLoader({ label = "Loading", variant = "page", size, hints = 
                 {resolvedSize !== "sm" && (
                     <span className={styles.crown}>
                         {/* eslint-disable-next-line @next/next/no-img-element -- decorative, must not wait on the image optimiser */}
-                        <img src="/brand/phantom-king-crown-loader.png" alt="" decoding="async" />
+                        <img src="/brand/phantom-king-crown-loader-2026.png" alt="" decoding="async" />
                     </span>
                 )}
             </span>

@@ -59,9 +59,13 @@
   animation: slideIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* The active plan's timer bar fills over the 3 seconds it is shown. */
+/* Match the expanded card's three-second carousel interval. */
 .progress {
   animation: progress 3000ms linear both;
+}
+
+.pillDetails {
+  animation: slideIn 160ms ease-out both;
 }
 
 .paused .progress {
@@ -157,7 +161,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card, .toRight, .leaving, .tab, .slide { animation-duration: 1ms; }
+  .card, .toRight, .leaving, .tab, .slide, .pillDetails { animation-duration: 1ms; }
   .progress { animation: none; transform: scaleX(1); }
   .cta, .cta svg, .cta::after { transition: none; }
 }

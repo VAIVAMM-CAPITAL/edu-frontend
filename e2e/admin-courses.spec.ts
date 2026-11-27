@@ -69,6 +69,14 @@ test.describe("admin modules list", () => {
         await expect.poll(() => api.requests.some((r) => r.startsWith("/courses?") && r.includes("status=DRAFT"))).toBe(true);
     });
 
+    test("archived placeholders are not offered as a filter", async ({ page }) => {
+        await mockAdmin(page);
+        await page.goto(URL);
+        const filters = page.getByRole("group", { name: "Filter by status" });
+        await expect(filters.getByRole("button", { name: "Draft" })).toBeVisible();
+        await expect(filters.getByRole("button", { name: "Archived" })).toHaveCount(0);
+    });
+
     test("stacks each module at 320px with its actions reachable and no sideways scroll", async ({ page }) => {
         await mockAdmin(page);
         await page.setViewportSize({ width: 320, height: 720 });

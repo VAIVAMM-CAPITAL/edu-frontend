@@ -38,6 +38,8 @@ function loadGoogleScript(): Promise<void> {
     scriptLoading ??= new Promise<void>((resolve, reject) => {
         const script = document.createElement("script");
         script.src = SCRIPT_SRC;
+        const nonce = document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce;
+        if (nonce) script.nonce = nonce;
         script.async = true;
         script.defer = true;
         script.onload = () => resolve();

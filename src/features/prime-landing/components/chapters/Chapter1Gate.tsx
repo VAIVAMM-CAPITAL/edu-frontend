@@ -32,7 +32,7 @@ export function Chapter1Gate() {
       className={styles.hero}
       style={{ backgroundColor: "var(--surface-ink)" }}
       aria-labelledby="hero-heading"
-      onViewportEnter={() => setChapter("gate")}
+      onViewportEnter={() => { if (!reduceMotion) setChapter("gate"); }}
     >
       <div className="pointer-events-none absolute inset-0 opacity-25" aria-hidden="true">
         <MarketArchitecture />

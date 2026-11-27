@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "test:all": "pnpm typecheck && pnpm lint && pnpm test:e2e",
-    "test:duration": "node --test tests/duration.test.cjs"
+    "test:duration": "node --test tests/duration.test.cjs",
+    "dev:local": "NEXT_PUBLIC_API_URL=http://127.0.0.1:4000 next dev --port 3210"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.3.4",

@@ -55,7 +55,7 @@ export function PublicCourseDetail({ courseId }: { courseId: string }) {
           </aside>
         </div>
       )}
-      {course && !isLoading && !isError && <nav aria-label="Module purchase and access" className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-[var(--fog)] bg-[var(--paper-card)] px-4 pt-3 shadow-[0_-8px_24px_-20px_#17130e55] lg:hidden" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
+      {course && !isLoading && !isError && <nav aria-label="Module purchase and access" data-bottom-dock="" className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-[var(--fog)] bg-[var(--paper-card)] px-4 pt-3 shadow-[0_-8px_24px_-20px_#17130e55] lg:hidden" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
         <div className="min-w-0"><p className="mb-1 truncate text-xs font-medium">{course.title}</p>{<CoursePrice course={course} priceClassName="text-sm text-[var(--text-primary)]" className="text-[10px] text-[var(--text-secondary)]" />}</div>
         <div className="max-w-[60%]"><ModulePurchaseActions course={course} compact /></div>
       </nav>}

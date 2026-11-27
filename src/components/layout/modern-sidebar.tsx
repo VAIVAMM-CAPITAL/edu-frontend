@@ -1,10 +1,11 @@
 "use client";
+import { BrandLogo, BrandMark } from "@/components/brand/brand-logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { ReactNode, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, Menu, X, GraduationCap, LogOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, Menu, X, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/theme-toggle";
 import { useSidebar } from "@/components/ui/sidebar-provider";
@@ -45,15 +46,12 @@ export function ModernSidebar({ items, className, belowNavbar = true }: ModernSi
         <div className="flex items-center justify-center h-10">
           <AnimatePresence mode="wait">
             {collapsed ? (<motion.div key="collapsed-logo" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}>
-                <Link href="/" className="flex items-center justify-center">
-                  <GraduationCap className="h-8 w-8 text-primary"/>
+                <Link href="/" className="flex items-center justify-center" aria-label="Phantom King home">
+                  <BrandMark className="h-8"/>
                 </Link>
               </motion.div>) : (<motion.div key="expanded-logo" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} className="flex items-center gap-2">
-                <Link href="/" className="flex items-center gap-2">
-                  <GraduationCap className="h-6 w-6 text-primary"/>
-                  <span className="text-lg font-bold tracking-tight text-foreground">
-                    PHANTOM <span className="text-primary-gold">KING</span>
-                  </span>
+                <Link href="/" className="flex items-center text-foreground" aria-label="Phantom King home">
+                  <BrandLogo size="sm"/>
                 </Link>
               </motion.div>)}
           </AnimatePresence>
@@ -125,11 +123,8 @@ export function ModernSidebar({ items, className, belowNavbar = true }: ModernSi
               <div className="flex flex-col h-full">
                 <div className="p-4 sm:p-6 border-b border-border bg-gradient-to-r from-primary/5 to-primary/10">
                   <div className="flex items-center justify-between mb-4">
-                    <Link href="/" className="flex items-center gap-2" onClick={() => setMobileOpen(false)}>
-                      <GraduationCap className="h-7 w-7 sm:h-8 sm:w-8 text-primary"/>
-                      <span className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
-                        PHANTOM <span className="text-primary-gold">KING</span>
-                      </span>
+                    <Link href="/" className="flex items-center text-foreground" aria-label="Phantom King home" onClick={() => setMobileOpen(false)}>
+                      <BrandLogo size="sm"/>
                     </Link>
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setMobileOpen(false)}>
                       <X className="h-5 w-5"/>

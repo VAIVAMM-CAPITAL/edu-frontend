@@ -1,7 +1,7 @@
 import { apiBaseUrl } from '@/lib/api/base-url';
 import { EnrollmentStats, RevenueStats, CoursePerformance, PlatformStats } from '../types';
 import { parseJsonResponse, parseErrorResponse, type ApiError } from '@/lib/types/api';
-const API_URL = apiBaseUrl();
+
 // Session cookies are HTTP-only and sent automatically to same-origin /api.
 const getAuthHeaders = () => ({
     'Content-Type': 'application/json',
@@ -16,7 +16,7 @@ export const analyticsApi = {
             params.append('startDate', filters.startDate);
         if (filters?.endDate)
             params.append('endDate', filters.endDate);
-        const response = await fetch(`${API_URL}/analytics/enrollments?${params.toString()}`, {
+        const response = await fetch(`${apiBaseUrl()}/analytics/enrollments?${params.toString()}`, {
             method: 'GET',
             headers: getAuthHeaders(),
             credentials: 'include',
@@ -36,7 +36,7 @@ export const analyticsApi = {
             params.append('startDate', filters.startDate);
         if (filters?.endDate)
             params.append('endDate', filters.endDate);
-        const response = await fetch(`${API_URL}/analytics/revenue?${params.toString()}`, {
+        const response = await fetch(`${apiBaseUrl()}/analytics/revenue?${params.toString()}`, {
             method: 'GET',
             headers: getAuthHeaders(),
             credentials: 'include',
@@ -48,7 +48,7 @@ export const analyticsApi = {
         return parseJsonResponse<RevenueStats>(response);
     },
     async getCoursePerformance(courseId: string): Promise<CoursePerformance> {
-        const response = await fetch(`${API_URL}/analytics/courses/${courseId}`, {
+        const response = await fetch(`${apiBaseUrl()}/analytics/courses/${courseId}`, {
             method: 'GET',
             headers: getAuthHeaders(),
             credentials: 'include',
@@ -60,7 +60,7 @@ export const analyticsApi = {
         return parseJsonResponse<CoursePerformance>(response);
     },
     async getPlatformStats(): Promise<PlatformStats> {
-        const response = await fetch(`${API_URL}/analytics/platform`, {
+        const response = await fetch(`${apiBaseUrl()}/analytics/platform`, {
             method: 'GET',
             headers: getAuthHeaders(),
             credentials: 'include',

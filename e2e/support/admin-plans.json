@@ -1,0 +1,543 @@
+{
+ "modules": [
+  {
+   "courseId": "fdeb4d61-fad4-4b3c-a098-c75fd9537878",
+   "title": "Basic Risk Management",
+   "status": "PUBLISHED"
+  },
+  {
+   "courseId": "bfc80d75-67e6-451d-b03b-77ba44d41f41",
+   "title": "Introduction to Forex",
+   "status": "PUBLISHED"
+  },
+  {
+   "courseId": "468253fc-58b7-4a41-be19-6820976663d3",
+   "title": "Liquidity Concepts",
+   "status": "PUBLISHED"
+  },
+  {
+   "courseId": "5cab3344-e797-46c6-aa39-a8860a1e98be",
+   "title": "Order Blocks and Gold Today",
+   "status": "PUBLISHED"
+  },
+  {
+   "courseId": "be91ab23-f6da-4d9a-ba11-5aa96f82725f",
+   "title": "Psychology and Risk Deep Dive",
+   "status": "PUBLISHED"
+  },
+  {
+   "courseId": "cb97bd4c-bad3-4419-9cc7-9a42fe74657c",
+   "title": "Support & Resistance + Market Structure",
+   "status": "PUBLISHED"
+  }
+ ],
+ "sections": [
+  {
+   "sectionId": "cfb8106f-db4a-4b64-8344-7e478dc6f975",
+   "courseId": "be91ab23-f6da-4d9a-ba11-5aa96f82725f",
+   "courseTitle": "Psychology and Risk Deep Dive",
+   "title": "The Trader's Mindset",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "d9111bf4-ac74-424a-b27a-6eff060da6cd",
+   "courseId": "be91ab23-f6da-4d9a-ba11-5aa96f82725f",
+   "courseTitle": "Psychology and Risk Deep Dive",
+   "title": "The 4 Trading Demons",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "ca27b5c9-fe7a-40c0-88f2-61b25a9b933b",
+   "courseId": "be91ab23-f6da-4d9a-ba11-5aa96f82725f",
+   "courseTitle": "Psychology and Risk Deep Dive",
+   "title": "Building Discipline Systems",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "5543a171-f7d9-4574-865e-0f483cc34a74",
+   "courseId": "be91ab23-f6da-4d9a-ba11-5aa96f82725f",
+   "courseTitle": "Psychology and Risk Deep Dive",
+   "title": "Handling Losing and Winning Streaks",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "2f891a24-fe08-4668-a0c9-a74e74826a62",
+   "courseId": "be91ab23-f6da-4d9a-ba11-5aa96f82725f",
+   "courseTitle": "Psychology and Risk Deep Dive",
+   "title": "Advanced Risk Frameworks",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "c0aeb45b-a5a8-456e-a729-8c46b51676fa",
+   "courseId": "5cab3344-e797-46c6-aa39-a8860a1e98be",
+   "courseTitle": "Order Blocks and Gold Today",
+   "title": "Introduction to Order Blocks",
+   "videoCount": 4
+  },
+  {
+   "sectionId": "94ec3bc5-cd43-4b89-b920-dd1693986de1",
+   "courseId": "5cab3344-e797-46c6-aa39-a8860a1e98be",
+   "courseTitle": "Order Blocks and Gold Today",
+   "title": "Identifying Quality Order Blocks",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "9bd9992f-f108-4951-80bf-fa29a341a204",
+   "courseId": "5cab3344-e797-46c6-aa39-a8860a1e98be",
+   "courseTitle": "Order Blocks and Gold Today",
+   "title": "Gold Fundamentals",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "0a861020-fb60-45fb-9e94-7dd071f6f05c",
+   "courseId": "5cab3344-e797-46c6-aa39-a8860a1e98be",
+   "courseTitle": "Order Blocks and Gold Today",
+   "title": "OB Strategy Applied to Gold",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "07da6536-2b55-44c1-a4fb-1bb95baa8826",
+   "courseId": "5cab3344-e797-46c6-aa39-a8860a1e98be",
+   "courseTitle": "Order Blocks and Gold Today",
+   "title": "Live Application and Pro Tips",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "a22c487b-8d81-4d04-aa3d-0372b093f754",
+   "courseId": "468253fc-58b7-4a41-be19-6820976663d3",
+   "courseTitle": "Liquidity Concepts",
+   "title": "What Is Liquidity",
+   "videoCount": 4
+  },
+  {
+   "sectionId": "8211ab81-4103-42a0-ae76-fef8410cc0f0",
+   "courseId": "468253fc-58b7-4a41-be19-6820976663d3",
+   "courseTitle": "Liquidity Concepts",
+   "title": "Liquidity Pools",
+   "videoCount": 4
+  },
+  {
+   "sectionId": "3675890d-ca0c-496f-8903-b3014eef614b",
+   "courseId": "468253fc-58b7-4a41-be19-6820976663d3",
+   "courseTitle": "Liquidity Concepts",
+   "title": "Stop Hunts in Real Time",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "0c2870da-fb67-4974-93a2-d3659f11ec12",
+   "courseId": "468253fc-58b7-4a41-be19-6820976663d3",
+   "courseTitle": "Liquidity Concepts",
+   "title": "Liquidity Sweep Patterns",
+   "videoCount": 4
+  },
+  {
+   "sectionId": "a88b8fee-1ad4-4251-8a51-c03f73fa2d5b",
+   "courseId": "468253fc-58b7-4a41-be19-6820976663d3",
+   "courseTitle": "Liquidity Concepts",
+   "title": "Trading WITH Liquidity",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "3ff13a87-2fa9-4d88-a238-83ab14b2b78b",
+   "courseId": "fdeb4d61-fad4-4b3c-a098-c75fd9537878",
+   "courseTitle": "Basic Risk Management",
+   "title": "Why Risk Management Matters",
+   "videoCount": 4
+  },
+  {
+   "sectionId": "bc61ce43-a5de-4038-9782-7363a8aefe84",
+   "courseId": "fdeb4d61-fad4-4b3c-a098-c75fd9537878",
+   "courseTitle": "Basic Risk Management",
+   "title": "The 1% Rule",
+   "videoCount": 4
+  },
+  {
+   "sectionId": "d7d66ecd-7805-40a4-9d34-77660ca30317",
+   "courseId": "fdeb4d61-fad4-4b3c-a098-c75fd9537878",
+   "courseTitle": "Basic Risk Management",
+   "title": "Position Sizing Formula",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "cbca33d2-9424-4ee0-9244-487a1423461d",
+   "courseId": "fdeb4d61-fad4-4b3c-a098-c75fd9537878",
+   "courseTitle": "Basic Risk Management",
+   "title": "Stop Loss & Take Profit",
+   "videoCount": 4
+  },
+  {
+   "sectionId": "214f5113-fc7e-422e-bbff-3d8e3c82f5de",
+   "courseId": "fdeb4d61-fad4-4b3c-a098-c75fd9537878",
+   "courseTitle": "Basic Risk Management",
+   "title": "Portfolio Protection",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "bf69d5ce-841a-4a5a-9ae2-b636dc551ca3",
+   "courseId": "cb97bd4c-bad3-4419-9cc7-9a42fe74657c",
+   "courseTitle": "Support & Resistance + Market Structure",
+   "title": "Market Structure Basics",
+   "videoCount": 4
+  },
+  {
+   "sectionId": "e5127453-e7d0-4911-a408-e4eab50215f5",
+   "courseId": "cb97bd4c-bad3-4419-9cc7-9a42fe74657c",
+   "courseTitle": "Support & Resistance + Market Structure",
+   "title": "Support & Resistance Fundamentals",
+   "videoCount": 4
+  },
+  {
+   "sectionId": "9918b653-8220-4bc4-9d7d-8e902a9fe73b",
+   "courseId": "cb97bd4c-bad3-4419-9cc7-9a42fe74657c",
+   "courseTitle": "Support & Resistance + Market Structure",
+   "title": "Drawing Levels Like a Pro",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "9b4ac1fd-7182-46b0-b72f-d09db57d351e",
+   "courseId": "cb97bd4c-bad3-4419-9cc7-9a42fe74657c",
+   "courseTitle": "Support & Resistance + Market Structure",
+   "title": "Trend Lines & Channels",
+   "videoCount": 4
+  },
+  {
+   "sectionId": "5a3481f5-bd8d-4d92-be1a-837df61282f1",
+   "courseId": "cb97bd4c-bad3-4419-9cc7-9a42fe74657c",
+   "courseTitle": "Support & Resistance + Market Structure",
+   "title": "Structure Trading Strategies",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "9e9dec45-45ed-4f20-8162-28fa4c7b086c",
+   "courseId": "bfc80d75-67e6-451d-b03b-77ba44d41f41",
+   "courseTitle": "Introduction to Forex",
+   "title": "Forex Foundations",
+   "videoCount": 5
+  },
+  {
+   "sectionId": "bad7c2d5-9acf-4736-bf4d-2d86972014d4",
+   "courseId": "bfc80d75-67e6-451d-b03b-77ba44d41f41",
+   "courseTitle": "Introduction to Forex",
+   "title": "Currency Pairs & Quotes",
+   "videoCount": 6
+  },
+  {
+   "sectionId": "55444808-8552-4b59-baa2-3d11b16142ba",
+   "courseId": "bfc80d75-67e6-451d-b03b-77ba44d41f41",
+   "courseTitle": "Introduction to Forex",
+   "title": "Market Mechanics",
+   "videoCount": 6
+  },
+  {
+   "sectionId": "eb85a5e6-8fd0-45a6-9992-da5e3053e837",
+   "courseId": "bfc80d75-67e6-451d-b03b-77ba44d41f41",
+   "courseTitle": "Introduction to Forex",
+   "title": "Brokers & Account Setup",
+   "videoCount": 5
+  }
+ ],
+ "data": [
+  {
+   "planId": "plan-phantom-trader",
+   "slug": "phantom-trader",
+   "name": "Phantom Trader",
+   "tier": 1,
+   "tagline": "Build your trading fundamentals from zero.",
+   "features": [
+    "Forex Basics & Currency Pairs",
+    "MT5 & cTrader Setup",
+    "TradingView Setup",
+    "Technical Analysis Basics",
+    "Support & Resistance, Market Structure",
+    "Basic Risk Management",
+    "Telegram Community Access"
+   ],
+   "includesAllModules": false,
+   "isActive": true,
+   "createdAt": "2026-11-19T09:30:00.000Z",
+   "updatedAt": "2026-11-24T06:36:56.000Z",
+   "members": 2,
+   "memberList": [
+    {
+     "userId": "member-1-0",
+     "planId": "plan-phantom-trader",
+     "since": "2026-11-23T11:34:03.000Z",
+     "paymentId": "a0e88175-ffac-40f4-940e-8fccc4448b2a",
+     "publicId": "PHNTM-100",
+     "email": "aarav@example.test",
+     "firstName": "Aarav",
+     "lastName": "Sharma",
+     "amount": "15000.00",
+     "currency": "INR",
+     "upgradedFromPlanName": null,
+     "upgradeCredit": "0.00"
+    }
+   ],
+   "prices": [
+    {
+     "market": "US",
+     "currency": "USD",
+     "amount": null,
+     "compareAtAmount": null
+    },
+    {
+     "market": "UK",
+     "currency": "GBP",
+     "amount": null,
+     "compareAtAmount": null
+    },
+    {
+     "market": "AE",
+     "currency": "AED",
+     "amount": null,
+     "compareAtAmount": null
+    },
+    {
+     "market": "IN",
+     "currency": "INR",
+     "amount": "20000.00",
+     "compareAtAmount": null
+    },
+    {
+     "market": "SG",
+     "currency": "SGD",
+     "amount": null,
+     "compareAtAmount": null
+    },
+    {
+     "market": "MY",
+     "currency": "MYR",
+     "amount": null,
+     "compareAtAmount": null
+    }
+   ],
+   "courseIds": [
+    "bfc80d75-67e6-451d-b03b-77ba44d41f41"
+   ],
+   "sectionIds": [
+    "cbca33d2-9424-4ee0-9244-487a1423461d",
+    "d7d66ecd-7805-40a4-9d34-77660ca30317",
+    "bc61ce43-a5de-4038-9782-7363a8aefe84",
+    "3ff13a87-2fa9-4d88-a238-83ab14b2b78b",
+    "eb85a5e6-8fd0-45a6-9992-da5e3053e837",
+    "55444808-8552-4b59-baa2-3d11b16142ba",
+    "9e9dec45-45ed-4f20-8162-28fa4c7b086c",
+    "bad7c2d5-9acf-4736-bf4d-2d86972014d4",
+    "e5127453-e7d0-4911-a408-e4eab50215f5",
+    "bf69d5ce-841a-4a5a-9ae2-b636dc551ca3",
+    "cfb8106f-db4a-4b64-8344-7e478dc6f975"
+   ],
+   "videoCount": 52
+  },
+  {
+   "planId": "plan-kings-circle",
+   "slug": "kings-circle",
+   "name": "King's Circle",
+   "tier": 2,
+   "tagline": "Everything in Phantom Trader, plus advanced concepts & lifetime access.",
+   "features": [
+    "Complete Forex + Crypto Training",
+    "Smart Money & Liquidity Concepts",
+    "Order Blocks & Gold Trading",
+    "Psychology + Risk Deep Dive",
+    "Recorded Video Library",
+    "Lifetime Access to Recordings",
+    "Live Market Sessions",
+    "Strategy Discussions & Free Telegram Community Access"
+   ],
+   "includesAllModules": false,
+   "isActive": true,
+   "createdAt": "2026-11-19T09:30:00.000Z",
+   "updatedAt": "2026-11-24T06:36:58.000Z",
+   "members": 1,
+   "memberList": [],
+   "prices": [
+    {
+     "market": "US",
+     "currency": "USD",
+     "amount": null,
+     "compareAtAmount": null
+    },
+    {
+     "market": "UK",
+     "currency": "GBP",
+     "amount": null,
+     "compareAtAmount": null
+    },
+    {
+     "market": "AE",
+     "currency": "AED",
+     "amount": null,
+     "compareAtAmount": null
+    },
+    {
+     "market": "IN",
+     "currency": "INR",
+     "amount": "50000.00",
+     "compareAtAmount": null
+    },
+    {
+     "market": "SG",
+     "currency": "SGD",
+     "amount": null,
+     "compareAtAmount": null
+    },
+    {
+     "market": "MY",
+     "currency": "MYR",
+     "amount": null,
+     "compareAtAmount": null
+    }
+   ],
+   "courseIds": [
+    "fdeb4d61-fad4-4b3c-a098-c75fd9537878",
+    "cb97bd4c-bad3-4419-9cc7-9a42fe74657c",
+    "bfc80d75-67e6-451d-b03b-77ba44d41f41"
+   ],
+   "sectionIds": [
+    "214f5113-fc7e-422e-bbff-3d8e3c82f5de",
+    "cbca33d2-9424-4ee0-9244-487a1423461d",
+    "d7d66ecd-7805-40a4-9d34-77660ca30317",
+    "bc61ce43-a5de-4038-9782-7363a8aefe84",
+    "3ff13a87-2fa9-4d88-a238-83ab14b2b78b",
+    "eb85a5e6-8fd0-45a6-9992-da5e3053e837",
+    "55444808-8552-4b59-baa2-3d11b16142ba",
+    "9e9dec45-45ed-4f20-8162-28fa4c7b086c",
+    "bad7c2d5-9acf-4736-bf4d-2d86972014d4",
+    "3675890d-ca0c-496f-8903-b3014eef614b",
+    "8211ab81-4103-42a0-ae76-fef8410cc0f0",
+    "a22c487b-8d81-4d04-aa3d-0372b093f754",
+    "9bd9992f-f108-4951-80bf-fa29a341a204",
+    "94ec3bc5-cd43-4b89-b920-dd1693986de1",
+    "c0aeb45b-a5a8-456e-a729-8c46b51676fa",
+    "ca27b5c9-fe7a-40c0-88f2-61b25a9b933b",
+    "d9111bf4-ac74-424a-b27a-6eff060da6cd",
+    "cfb8106f-db4a-4b64-8344-7e478dc6f975",
+    "5a3481f5-bd8d-4d92-be1a-837df61282f1",
+    "9b4ac1fd-7182-46b0-b72f-d09db57d351e",
+    "9918b653-8220-4bc4-9d7d-8e902a9fe73b",
+    "e5127453-e7d0-4911-a408-e4eab50215f5",
+    "bf69d5ce-841a-4a5a-9ae2-b636dc551ca3"
+   ],
+   "videoCount": 108
+  },
+  {
+   "planId": "plan-elite-circle",
+   "slug": "elite-circle",
+   "name": "Elite Circle",
+   "tier": 3,
+   "tagline": "Personal mentorship, one-to-one calls, and office visits.",
+   "features": [
+    "Everything in King's Circle",
+    "Every module on the platform",
+    "Personal Mentorship & 1-to-1 Calls",
+    "Daily Communication & Private Meetings",
+    "Office Visits & Live Trading Guidance",
+    "Personalised Road Map",
+    "Portfolio Discussion & Priority Support",
+    "Psychology Coaching",
+    "Business & Trading Mindset Guidance",
+    "VIP Telegram Community Access"
+   ],
+   "includesAllModules": true,
+   "isActive": true,
+   "createdAt": "2026-11-19T09:30:00.000Z",
+   "updatedAt": "2026-11-24T04:43:39.000Z",
+   "members": 1,
+   "memberList": [
+    {
+     "userId": "member-3-0",
+     "planId": "plan-elite-circle",
+     "since": "2026-11-23T03:29:36.000Z",
+     "paymentId": "44c1f671-654a-4649-9c4e-185fc5b03c57",
+     "publicId": "PHNTM-100",
+     "email": "aarav@example.test",
+     "firstName": "Aarav",
+     "lastName": "Sharma",
+     "amount": "50000.00",
+     "currency": "INR",
+     "upgradedFromPlanName": "King's Circle",
+     "upgradeCredit": "50000.00"
+    }
+   ],
+   "prices": [
+    {
+     "market": "US",
+     "currency": "USD",
+     "amount": null,
+     "compareAtAmount": null
+    },
+    {
+     "market": "UK",
+     "currency": "GBP",
+     "amount": null,
+     "compareAtAmount": null
+    },
+    {
+     "market": "AE",
+     "currency": "AED",
+     "amount": null,
+     "compareAtAmount": null
+    },
+    {
+     "market": "IN",
+     "currency": "INR",
+     "amount": "100000.00",
+     "compareAtAmount": null
+    },
+    {
+     "market": "SG",
+     "currency": "SGD",
+     "amount": null,
+     "compareAtAmount": null
+    },
+    {
+     "market": "MY",
+     "currency": "MYR",
+     "amount": null,
+     "compareAtAmount": null
+    }
+   ],
+   "courseIds": [
+    "be91ab23-f6da-4d9a-ba11-5aa96f82725f",
+    "5cab3344-e797-46c6-aa39-a8860a1e98be",
+    "468253fc-58b7-4a41-be19-6820976663d3",
+    "fdeb4d61-fad4-4b3c-a098-c75fd9537878",
+    "cb97bd4c-bad3-4419-9cc7-9a42fe74657c",
+    "bfc80d75-67e6-451d-b03b-77ba44d41f41"
+   ],
+   "sectionIds": [
+    "cfb8106f-db4a-4b64-8344-7e478dc6f975",
+    "d9111bf4-ac74-424a-b27a-6eff060da6cd",
+    "ca27b5c9-fe7a-40c0-88f2-61b25a9b933b",
+    "5543a171-f7d9-4574-865e-0f483cc34a74",
+    "2f891a24-fe08-4668-a0c9-a74e74826a62",
+    "c0aeb45b-a5a8-456e-a729-8c46b51676fa",
+    "94ec3bc5-cd43-4b89-b920-dd1693986de1",
+    "9bd9992f-f108-4951-80bf-fa29a341a204",
+    "0a861020-fb60-45fb-9e94-7dd071f6f05c",
+    "07da6536-2b55-44c1-a4fb-1bb95baa8826",
+    "a22c487b-8d81-4d04-aa3d-0372b093f754",
+    "8211ab81-4103-42a0-ae76-fef8410cc0f0",
+    "3675890d-ca0c-496f-8903-b3014eef614b",
+    "0c2870da-fb67-4974-93a2-d3659f11ec12",
+    "a88b8fee-1ad4-4251-8a51-c03f73fa2d5b",
+    "3ff13a87-2fa9-4d88-a238-83ab14b2b78b",
+    "bc61ce43-a5de-4038-9782-7363a8aefe84",
+    "d7d66ecd-7805-40a4-9d34-77660ca30317",
+    "cbca33d2-9424-4ee0-9244-487a1423461d",
+    "214f5113-fc7e-422e-bbff-3d8e3c82f5de",
+    "bf69d5ce-841a-4a5a-9ae2-b636dc551ca3",
+    "e5127453-e7d0-4911-a408-e4eab50215f5",
+    "9918b653-8220-4bc4-9d7d-8e902a9fe73b",
+    "9b4ac1fd-7182-46b0-b72f-d09db57d351e",
+    "5a3481f5-bd8d-4d92-be1a-837df61282f1",
+    "9e9dec45-45ed-4f20-8162-28fa4c7b086c",
+    "bad7c2d5-9acf-4736-bf4d-2d86972014d4",
+    "55444808-8552-4b59-baa2-3d11b16142ba",
+    "eb85a5e6-8fd0-45a6-9992-da5e3053e837"
+   ],
+   "videoCount": 137
+  }
+ ]
+}

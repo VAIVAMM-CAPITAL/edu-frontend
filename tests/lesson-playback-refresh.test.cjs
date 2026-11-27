@@ -77,3 +77,20 @@ test('the Bunny embed URL stays pinned for the lesson; another lesson gets its o
     assert.equal(pinned('lesson-2', null), null);
     assert.equal(pinned('lesson-2', refreshed), refreshed);
 });
+
+test('TanStack deduplicates concurrent signed-URL checks even with staleTime zero', async () => {
+    const { QueryClient } = require('@tanstack/react-query');
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    let checks = 0;
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    const options = { queryKey: ['lesson-playback', 'same-lesson', 'same-user', 'LEARNER'], staleTime: 0, queryFn: async () => { checks++; await pending; return video('fresh'); } };
+    const requests = [client.fetchQuery(options), client.fetchQuery(options), client.fetchQuery(options)];
+    assert.equal(checks, 1);
+    release();
+    await Promise.all(requests);
+    // A later explicit mount revalidates authorization intentionally.
+    await client.fetchQuery(options);
+    assert.equal(checks, 2);
+    client.clear();
+});

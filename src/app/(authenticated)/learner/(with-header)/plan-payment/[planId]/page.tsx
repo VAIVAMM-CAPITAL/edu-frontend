@@ -72,11 +72,11 @@ export default function PlanPaymentPage({ params }: { params: Promise<{ planId: 
     const refetchQuote = quote.refetch;
     useEffect(() => {
         if (!applied?.endsAt) return;
-        const wait = new Date(applied.endsAt).getTime() - Date.now();
+        const wait = applied.endsInSeconds !== undefined ? applied.endsInSeconds * 1000 : new Date(applied.endsAt).getTime() - Date.now();
         if (!(wait < 24 * 60 * 60 * 1000)) return;
         const timer = window.setTimeout(() => void refetchQuote(), Math.max(0, wait) + 500);
         return () => window.clearTimeout(timer);
-    }, [applied?.endsAt, refetchQuote]);
+    }, [applied?.endsAt, applied?.endsInSeconds, quote.dataUpdatedAt, refetchQuote]);
 
     const apply = (event: React.FormEvent) => {
         event.preventDefault();
@@ -162,7 +162,12 @@ export default function PlanPaymentPage({ params }: { params: Promise<{ planId: 
                         <dl className="mt-3 space-y-2 text-sm">
                             <div className="flex justify-between gap-3"><dt className="text-[var(--ls-ink-quiet)]">{plan.name} plan</dt><dd className="ls-nums font-medium text-[var(--ls-ink)]">{formatMoney(data.price, currency)}</dd></div>
                             {credit > 0 ? (
-                                <div className="flex justify-between gap-3"><dt className="text-[var(--ls-ink-quiet)]">Credit for your {data.currentPlan?.name ?? "earlier"} payments</dt><dd className="ls-nums font-medium text-[var(--ls-ok)]">−{formatMoney(data.upgradeCredit, currency)}</dd></div>
+                                <div className="flex justify-between gap-3"><dt className="text-[var(--ls-ink-quiet)]">Already paid · credit</dt><dd className="ls-nums font-medium text-[var(--ls-ok)]">−{formatMoney(data.upgradeCredit, currency)}</dd></div>
+                            ) : null}
+                            {credit > 0 && data.creditedPurchases?.length ? (
+                                <div className="space-y-1 border-t border-[var(--ls-divider)] pt-2" data-testid="credited-purchases">
+                                    {data.creditedPurchases.map(item => <div key={item.paymentId} className="flex justify-between gap-3 text-xs"><dt className="text-[var(--ls-ink-quiet)]">{item.title}</dt><dd className="ls-nums shrink-0 text-[var(--ls-ok)]">−{formatMoney(item.amount, currency)}</dd></div>)}
+                                </div>
                             ) : null}
                             {applied ? (
                                 <div className="flex justify-between gap-3"><dt className="text-[var(--ls-ink-quiet)]">Coupon {applied.couponCode}{applied.discountType === "PERCENTAGE" ? ` (${Number(applied.discountValue)}%)` : ""}</dt><dd className="ls-nums font-medium text-[var(--ls-ok)]">−{formatMoney(applied.discountAmount, currency)}</dd></div>
@@ -235,14 +240,19 @@ export default function PlanPaymentPage({ params }: { params: Promise<{ planId: 
                     </Panel>
                     <Panel className="p-5 sm:p-6">
                         <h2 className="text-base font-semibold text-[var(--ls-ink)]">Modules in this plan</h2>
+                        <p className="mt-2 text-sm text-[var(--ls-ink-quiet)]">Your existing access stays unlocked. Eligible earlier payments are deducted in the payment summary.</p>
                         <ul className="mt-3 divide-y divide-[var(--ls-divider)]">
                             {plan.modules.map((module) => (
                                 <li key={module.courseId} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                                     <span className="text-[var(--ls-ink)]">{module.title}</span>
-                                    <span className="ls-nums shrink-0 text-xs text-[var(--ls-ink-quiet)]">{planModuleVideos(module)}</span>
+                                    <span className="ls-nums shrink-0 text-right text-xs text-[var(--ls-ink-quiet)]">{planModuleVideos(module)}{module.alreadyOwnedVideos ? <><br /><span className="text-[var(--ls-ok)]">{module.alreadyOwnedVideos} already owned · {Math.max(0, module.videoCount - module.alreadyOwnedVideos)} new</span></> : null}</span>
                                 </li>
                             ))}
                         </ul>
+                        {data.submodules?.some(section => section.alreadyOwned) ? <div className="mt-4 border-t border-[var(--ls-divider)] pt-3" data-testid="plan-existing-access">
+                            <h3 className="text-sm font-semibold">Submodules in this plan</h3>
+                            <ul className="mt-2 space-y-2">{data.submodules.map(section => <li key={section.sectionId} className="flex items-start justify-between gap-3 text-xs"><span>{section.moduleTitle} · {section.title}<span className="block text-[var(--ls-ink-quiet)]">{section.videoCount} videos</span></span><span className={section.alreadyOwned ? "shrink-0 text-[var(--ls-ok)]" : "shrink-0 text-[var(--ls-ink-quiet)]"}>{section.alreadyOwned ? "Already owned" : "New access"}</span></li>)}</ul>
+                        </div> : null}
                         {plan.includesAllModules ? <p className="mt-3 text-xs text-[var(--ls-ink-quiet)]">Modules added later join this plan automatically.</p> : null}
                     </Panel>
                 </div>

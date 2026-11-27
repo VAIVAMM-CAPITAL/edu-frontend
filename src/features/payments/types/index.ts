@@ -1,4 +1,4 @@
-export type PaymentGateway = 'RAZORPAY' | 'STRIPE' | 'STRIPE_US' | 'STRIPE_UAE' | 'PAYGLOCAL';
+export type PaymentGateway = 'RAZORPAY' | 'STRIPE' | 'STRIPE_US' | 'STRIPE_UAE';
 export interface CreatePaymentDto {
     /** Ignored by the API: the gateway follows the buyer's country. */
     gateway?: PaymentGateway;
@@ -31,8 +31,8 @@ export interface RazorpayOrder {
 }
 export interface PaymentResponse {
     completed?: boolean;
-    /** STRIPE and PAYGLOCAL: redirect to checkoutUrl. RAZORPAY: open Razorpay Checkout with `razorpay`. CREDIT: paid in full by upgrade credit. */
-    gateway: 'STRIPE' | 'RAZORPAY' | 'CREDIT' | 'PAYGLOCAL';
+    /** STRIPE: redirect to checkoutUrl. RAZORPAY: open Razorpay Checkout with `razorpay`. */
+    gateway: 'STRIPE' | 'RAZORPAY' | 'CREDIT';
     paymentId: string;
     paymentIds?: string[];
     checkoutUrl?: string | null;
@@ -43,6 +43,8 @@ export interface PaymentResponse {
     amount?: string;
     /** Pay before this time: 5 minutes from the start, or sooner when the coupon on it ends. */
     payBy?: string;
+    /** Seconds left to pay by the server's clock; preferred over payBy (the device clock can be wrong). */
+    payWithinSeconds?: number;
 }
 export interface VerifyPaymentDto {
     paymentId?: string;

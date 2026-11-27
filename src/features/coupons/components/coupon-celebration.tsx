@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import confetti from "canvas-confetti";
 import { Check } from "lucide-react";
@@ -46,9 +46,11 @@ export function CouponCelebration({ code, discountType, discountValue, savings, 
     const [open, setOpen] = useState(false);
     const [leaving, setLeaving] = useState(false);
 
+    const closeTimer = useRef<number | null>(null);
     const close = useCallback(() => {
         setLeaving(true);
-        window.setTimeout(() => setOpen(false), 260);
+        if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+        closeTimer.current = window.setTimeout(() => setOpen(false), 260);
     }, []);
 
     useEffect(() => {
@@ -59,6 +61,7 @@ export function CouponCelebration({ code, discountType, discountValue, savings, 
         const timer = window.setTimeout(close, SHOW_MS);
         return () => {
             window.clearTimeout(timer);
+            if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
             stop?.();
         };
     }, [code, savings, currency, close]);

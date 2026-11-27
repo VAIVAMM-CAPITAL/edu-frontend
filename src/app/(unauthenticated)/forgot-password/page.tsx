@@ -28,15 +28,8 @@ export default function ForgotPasswordPage() {
             toast.error(errorMessage);
         }
     }, [forgotPassword.isError, forgotPassword.error]);
-    const onSubmit = (data: ForgotPasswordFormData) => {
-        forgotPassword.mutate(data, {
-            onSuccess: (result) => {
-                // Development only: no email is delivered yet, so open the reset form in a new tab.
-                if (result.devResetUrl) window.open(result.devResetUrl, "_blank", "noopener");
-            },
-        });
-    };
-    const devResetUrl = forgotPassword.data?.devResetUrl;
+    const onSubmit = (data: ForgotPasswordFormData) => { forgotPassword.mutate(data); };
+
     if (isSubmitSuccessful && forgotPassword.isSuccess) {
         return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-md">
@@ -46,20 +39,14 @@ export default function ForgotPasswordPage() {
             </div>
             <CardTitle className="text-2xl font-bold">Check your email</CardTitle>
             <CardDescription>
-              We've sent a password reset link to your email address.
+              If an account exists for this address, a password reset link will be sent. The link is valid for 5 minutes.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="text-center text-sm text-muted-foreground">
               <p>Didn't receive the email? Check your spam folder or try again.</p>
             </div>
-            {devResetUrl ? (<div className="rounded-md border border-dashed border-amber-500/60 bg-amber-500/10 p-3 text-sm" data-testid="dev-reset-link">
-                <p className="font-medium text-foreground">Development mode: emails are not sent yet.</p>
-                <p className="mt-1 text-muted-foreground">The reset form opened in a new tab. If your browser blocked it:</p>
-                <a href={devResetUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
-                  Open the reset form <ExternalLink className="h-3.5 w-3.5" aria-hidden="true"/>
-                </a>
-              </div>) : null}
+
             <Link href="/login">
               <Button variant="outline" className="w-full">
                 Back to Login

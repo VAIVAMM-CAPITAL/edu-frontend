@@ -68,22 +68,14 @@ test("One Tap stays away when Google sign-in is not configured", async ({ page }
     expect(await page.evaluate(() => "__oneTap" in window)).toBe(false);
 });
 
-test("development: Forgot password opens the reset form in a new tab, with a fallback link", async ({ page, context, baseURL }) => {
-    const link = `${baseURL}/reset-password?token=dev-token-1234567890`;
-    await api(page, (path) => {
-        if (path === "/auth/forgot-password") return ({ json: { message: "If an account exists with this email, a password reset link has been sent.", devResetUrl: link } });
-        return null;
-    });
-    await context.route(/\/auth\/reset-password\/check/, (route) => route.fulfill({ json: { valid: true } }));
+test("development: reset links are email-only even if an older API returns a browser link", async ({ page, context }) => {
+    await api(page, path => path === "/auth/forgot-password" ? { json: { message: "Check your email", devResetUrl: "http://localhost:3210/reset-password?token=legacy-should-not-be-visible" } } : null);
     await page.goto("/forgot-password");
     await page.getByLabel("Email").fill("learner@example.com");
-    const opened = context.waitForEvent("page");
     await page.getByRole("button", { name: "Send Reset Link" }).click();
-    const tab = await opened;
-    await tab.waitForLoadState();
-    expect(tab.url()).toBe(link);
-    await expect(tab.getByLabel(/confirm/i)).toBeVisible();
-    await expect(page.getByTestId("dev-reset-link").getByRole("link", { name: /Open the reset form/ })).toHaveAttribute("href", link);
+    await expect(page.getByText("Check your email", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("dev-reset-link")).toHaveCount(0);
+    expect(context.pages()).toHaveLength(1);
 });
 
 test("production-like: no reset link in the answer, so no tab and no development note", async ({ page, context }) => {
@@ -105,7 +97,7 @@ test("the reset form counts down the link's 2 minutes by the server's clock, the
     await expect(page.getByTestId("reset-link-countdown")).toContainText(/0:0[23]/);
     await expect(page.getByLabel("Confirm new password")).toBeVisible();
     await expect(page.getByText("Link expired")).toBeVisible({ timeout: 6_000 });
-    await expect(page.getByText(/works for 2 minutes/)).toBeVisible();
+    await expect(page.getByText(/works for \d+ minutes/)).toBeVisible();
 });
 
 test('both signup and a recovered login page initialize One Tap and keep the explicit Google button', async ({ context, baseURL }) => {

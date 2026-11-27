@@ -3,8 +3,15 @@
 import { Check, Minus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { formatMoney } from "@/lib/market";
+import { formatMoney, MARKETS } from "@/lib/market";
 import type { CouponOffer, Plan } from "@/features/plans/plans.api";
+import { planCommunityBenefit } from "../plan-community";
+
+/** Flags belong to comparison prices only, using the price's billing currency. */
+function PriceFlag({ currency }: { currency: string }) {
+    const market = MARKETS.find(market => market.currency === currency);
+    return market ? <span role="img" aria-label={market.name} title={market.name} className="shrink-0 font-normal" data-testid="comparison-price-flag">{market.flag}</span> : null;
+}
 
 /** "₹20,000" for whole amounts, two decimals otherwise. */
 export function planMoney(amount: string | number | null | undefined, currency: string) {
@@ -50,6 +57,8 @@ function benefitRows(plans: Plan[]): Row[] {
         { label: "Video lessons", values: plans.map((plan) => plan.videoCount) },
         ...modules.map((module, index) => ({ label: module.title, group: index === 0 ? "Modules" : undefined, values: plans.map((plan) => has(plan, module.courseId)) })),
         { label: "Modules added in future", hint: "New modules join your plan at no extra cost", values: plans.map((plan) => plan.includesAllModules) },
+        { label: "Telegram Community Access", values: plans.map(plan => planCommunityBenefit(plan.features, plan.tier) !== null) },
+        { label: "VIP Telegram Community Access", values: plans.map(plan => planCommunityBenefit(plan.features, plan.tier) === "VIP Telegram Community Access") },
         { label: "Plan completion certificate", values: plans.map(() => true) },
         { label: "Lifetime access · one-time payment", values: plans.map(() => true) },
     ];
@@ -76,10 +85,11 @@ export function PlanBenefitsTable({ plans, selectedPlanId, onSelect, className }
                             const active = plan.planId === selectedPlanId;
                             return (
                                 <th key={plan.planId} scope="col" className={cn("w-[18%] px-2 py-3 text-center align-bottom", active && "rounded-t-xl border-x-2 border-t-2 border-[#cda851] bg-[#cda851]/10")}>
-                                    <button type="button" disabled={!onSelect} onClick={() => onSelect?.(plan.planId)} className={cn("w-full font-semibold", active ? "text-[#a8862f]" : "text-foreground", onSelect && "hover:underline")} aria-pressed={onSelect ? active : undefined}>
+                                    {onSelect ? <label className={cn("block w-full cursor-pointer font-semibold hover:underline", active ? "text-[#a8862f]" : "text-foreground")}>
+                                        <input type="radio" name="comparison-membership-plan" value={plan.planId} checked={active} onChange={() => onSelect(plan.planId)} className="mr-1 accent-[#a8862f]" />
                                         {plan.name}
-                                    </button>
-                                    <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{price(plan)}</span>
+                                    </label> : <span className="block w-full font-semibold">{plan.name}</span>}
+                                    <span className="mt-0.5 flex items-center justify-center gap-1.5 text-xs font-normal text-muted-foreground">{plan.purchasable && plan.price ? <PriceFlag currency={plan.currency} /> : null}{price(plan)}</span>
                                 </th>
                             );
                         })}
@@ -180,9 +190,9 @@ export function PlanOfferComparison({
                                 >
                                     <input type="radio" name="plan-choice" value={plan.planId} checked={active} disabled={!available} onChange={() => onSelect(plan.planId)} className="mt-1 h-4 w-4 accent-[#a8862f]" />
                                     <span className="min-w-0 flex-1">
-                                        <span className="flex items-center justify-between gap-2">
+                                        <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                                             <span className="font-semibold text-foreground">{plan.name}</span>
-                                            {isOffer ? <span className="rounded-full bg-[#b42318] px-2 py-0.5 text-[11px] font-semibold text-white">{offerShortLabel(planOffer!)}</span> : null}
+                                            {isOffer ? <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[#b42318] px-2 py-0.5 text-[11px] font-semibold leading-4 text-white" data-testid="plan-choice-discount">{offerShortLabel(planOffer!)}</span> : null}
                                         </span>
                                         <span className="mt-0.5 block text-xs text-muted-foreground">
                                             {plan.owned ? "Your current plan" : !plan.canBuy ? "Included in your plan" : !plan.purchasable ? "Not on sale in your country yet" : plan.includesAllModules ? "Every module, now and in future" : `${plan.modules.length} module${plan.modules.length === 1 ? "" : "s"} · ${plan.videoCount} videos`}
@@ -191,14 +201,15 @@ export function PlanOfferComparison({
                                     </span>
                                     <span className="shrink-0 text-right text-sm font-semibold text-foreground">
                                         {available ? (
-                                            isOffer ? (
-                                                <>
-                                                    {planMoney(planOffer!.finalAmount, planOffer!.currency)}
-                                                    <span className="block text-xs font-normal text-muted-foreground line-through">{planMoney(plan.amountDue ?? plan.price, plan.currency)}</span>
-                                                </>
-                                            ) : (
-                                                planMoney(plan.amountDue ?? plan.price, plan.currency)
-                                            )
+                                            <span className="inline-flex items-start gap-1.5">
+                                                <PriceFlag currency={plan.currency} />
+                                                <span>
+                                                    {isOffer ? <>
+                                                        {planMoney(planOffer!.finalAmount, planOffer!.currency)}
+                                                        <span className="block text-xs font-normal text-muted-foreground line-through">{planMoney(plan.amountDue ?? plan.price, plan.currency)}</span>
+                                                    </> : planMoney(plan.amountDue ?? plan.price, plan.currency)}
+                                                </span>
+                                            </span>
                                         ) : null}
                                     </span>
                                 </label>

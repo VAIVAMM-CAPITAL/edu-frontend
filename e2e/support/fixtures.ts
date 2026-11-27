@@ -451,9 +451,13 @@ export const ADMIN_COUPONS = [
         validTill: "2099-01-01T00:00:00.000Z",
         usageCount: 42,
         usageLimit: 500,
+        usageLimitPerUser: 1,
         isActive: true,
-        isScheduled: true, // switched on by the admin (as the API reports it)
-        categories: [{ categoryId: "cat-1", name: "Data & Analytics" }],
+        isScheduled: true,
+        // Coupons apply to plans only: the plans this one works for.
+        targetPlans: [{ planId: "plan-kc", name: "King's Circle" }],
+        plans: [],
+        categories: [],
         courses: [],
     },
     {
@@ -466,7 +470,11 @@ export const ADMIN_COUPONS = [
         validTill: "2025-06-01T00:00:00.000Z",
         usageCount: 310,
         usageLimit: null,
+        usageLimitPerUser: 1,
         isActive: true,
+        isScheduled: true,
+        targetPlans: [],
+        plans: [],
         categories: [],
         courses: [],
     },

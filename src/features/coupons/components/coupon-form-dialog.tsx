@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { useCreateCoupon, useUpdateCoupon } from "../hooks";
 import type { Coupon, DiscountType } from "../types";
 import { CouponPlanPicker } from "./coupon-plan-picker";
+import { MARKETS } from "@/lib/market";
 const couponFormSchema = z.object({
     couponCode: z
         .string()
@@ -30,6 +31,8 @@ const couponFormSchema = z.object({
     usageLimitPerUser: z.coerce.number().min(1).default(1),
     audiences: z.array(z.enum(["PUBLIC", "INTERNAL"])).min(1, "Choose at least one audience"),
     planIds: z.array(z.string()).min(1, "Choose at least one plan"),
+    /** Empty = every country. */
+    markets: z.array(z.string()).default([]),
     isActive: z.boolean().default(false),
 });
 type CouponFormValues = z.infer<typeof couponFormSchema>;
@@ -56,6 +59,7 @@ export function CouponFormDialog({ open, onOpenChange, coupon, }: CouponFormDial
             usageLimitPerUser: 1,
             audiences: ["PUBLIC", "INTERNAL"],
             planIds: [],
+            markets: [],
             isActive: false,
         },
     });
@@ -77,6 +81,7 @@ export function CouponFormDialog({ open, onOpenChange, coupon, }: CouponFormDial
                 usageLimitPerUser: coupon.usageLimitPerUser,
                 audiences: coupon.audiences ?? ["PUBLIC", "INTERNAL"],
                 planIds: (coupon.targetPlans ?? []).map((plan) => plan.planId),
+                markets: coupon.markets ?? [],
                 isActive: coupon.isScheduled ?? coupon.isActive,
             });
         }
@@ -93,6 +98,7 @@ export function CouponFormDialog({ open, onOpenChange, coupon, }: CouponFormDial
                 usageLimitPerUser: 1,
                 audiences: ["PUBLIC", "INTERNAL"],
                 planIds: [],
+                markets: [],
                 isActive: false,
             });
         }
@@ -104,6 +110,7 @@ export function CouponFormDialog({ open, onOpenChange, coupon, }: CouponFormDial
             maxDiscountAmount: values.maxDiscountAmount || undefined,
             minPurchaseAmount: values.minPurchaseAmount || undefined,
             usageLimit: values.usageLimit || undefined,
+            markets: values.markets.length ? values.markets : null,
             validFrom: new Date(values.validFrom).toISOString(),
             validTill: new Date(values.validTill).toISOString(),
         };
@@ -120,6 +127,9 @@ export function CouponFormDialog({ open, onOpenChange, coupon, }: CouponFormDial
             onOpenChange(false);
         }
         catch {
+            // The mutation hook displays the API failure; keep the editor open
+            // with all input intact so the administrator can correct or retry it.
+            return;
         }
     };
     const isPending = createCoupon.isPending || updateCoupon.isPending;
@@ -235,11 +245,28 @@ export function CouponFormDialog({ open, onOpenChange, coupon, }: CouponFormDial
                   {!field.value.length ? <p role="alert" className="text-sm font-medium text-destructive">Choose at least one audience</p> : <FormMessage />}
                 </FormItem>)}/>
 
+            <FormField control={form.control} name="markets" render={({ field }) => (<FormItem>
+                  <FormLabel>Which countries can use it?</FormLabel>
+                  <div role="group" aria-label="Coupon countries" className="flex flex-wrap gap-2" data-testid="coupon-countries">
+                    <Button type="button" variant={!field.value.length ? "default" : "outline"} aria-pressed={!field.value.length} onClick={() => field.onChange([])}>All countries</Button>
+                    {MARKETS.map((market) => {
+                        const on = field.value.includes(market.code);
+                        return (<Button key={market.code} type="button" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => field.onChange(on ? field.value.filter((code) => code !== market.code) : [...field.value, market.code])}>
+                          <span aria-hidden="true" className="mr-1.5">{market.flag}</span>{market.name}
+                        </Button>);
+                    })}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {field.value.length ? `Only buyers in ${MARKETS.filter((market) => field.value.includes(market.code)).map((market) => market.name).join(", ")} see and can use it.` : "Buyers in every country see and can use it."}
+                  </p>
+                  <FormMessage />
+                </FormItem>)}/>
+
             <FormField control={form.control} name="planIds" render={({ field }) => (<FormItem>
-                  <FormLabel>Plans</FormLabel>
+                  <FormLabel>Which plans is it for?</FormLabel>
                   <CouponPlanPicker value={field.value ?? []} onChange={field.onChange}/>
                   <p className="text-xs text-muted-foreground">
-                    Coupons work for membership plans only, never for single modules or submodules.
+                    Choose one plan or several. When you advertise the coupon, it shows in the plan pop-up and is applied automatically on every plan chosen here. Coupons are for membership plans only.
                   </p>
                   <FormMessage />
                 </FormItem>)}/>

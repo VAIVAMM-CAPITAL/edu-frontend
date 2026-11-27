@@ -1,4 +1,6 @@
 "use client";
+import { SignupEmailVerification } from "@/features/auth/components/signup-email-verification";
+import { apiClient } from "@/lib/api/client";
 import { INDIAN_STATES } from "@/lib/indian-states";
 import { MARKETS, readMarketCookie } from "@/lib/market";
 import { safeReturnPath, rememberAuthReturn, authReturnHref } from "@/lib/auth-return";
@@ -41,12 +43,17 @@ function SignupPageInner() {
     const { user } = useAuthStore();
     const registerUser = useRegister(redirectTarget);
     const [step, setStep] = useState(0);
+    const [otpRequired, setOtpRequired] = useState<boolean | null>(null);
+    const [verification, setVerification] = useState<{ email: string; proof: string } | null>(null);
+    useEffect(() => { void apiClient.get('/auth/providers').then(({ data }) => setOtpRequired(!!data.signupOtpRequired)).catch(() => setOtpRequired(null)); }, []);
     const [direction, setDirection] = useState(1);
     const [dialOpen, setDialOpen] = useState(false);
     const advancing = useRef(false);
     const reduceMotion = useReducedMotion();
     const form = useForm<SignupFormData>({ resolver: zodResolver(signupSchema), shouldUnregister: false, mode: 'onTouched', defaultValues: { fullName: '', email: '', password: '', phoneCountry: 'US', phoneNumber: '', country: '', state: '', address: '' } });
     const { register, handleSubmit, trigger, setFocus, setValue, watch, formState: { errors } } = form;
+    const email = watch('email').toLowerCase().trim();
+    const emailVerified = verification?.email === email;
     const billingCountry = watch('country');
     useEffect(() => { if (billingCountry !== 'IN') setValue('state', ''); }, [billingCountry, setValue]);
     const password = watch('password');
@@ -60,6 +67,7 @@ function SignupPageInner() {
     useEffect(() => { const market = MARKETS.find(item => item.code === readMarketCookie()); if (market) setValue('phoneCountry', market.country); }, [setValue]);
     const advance = async () => {
         if (advancing.current || registerUser.isPending || step === STEPS.length - 1) return;
+        if (step === 1 && (otpRequired === null || (otpRequired && !emailVerified))) return;
         advancing.current = true;
         if (await trigger(STEPS[step].fields, { shouldFocus: true })) { setDirection(1); setStep(current => current + 1); }
         else advancing.current = false;
@@ -68,10 +76,11 @@ function SignupPageInner() {
     const handleFormSubmit = async (data: SignupFormData) => {
         const [firstName, ...rest] = data.fullName.trim().split(/\s+/);
         try {
-            const result = await registerUser.mutateAsync({ country: data.country, ...(data.country === 'IN' ? { state: data.state } : {}), email: data.email, password: data.password, firstName, ...(rest.length ? { lastName: rest.join(' ') } : {}), phone: contactPhone(data.phoneCountry, data.phoneNumber)!, address: data.address });
+            const result = await registerUser.mutateAsync({ country: data.country, ...(data.country === 'IN' ? { state: data.state } : {}), email: data.email, ...(otpRequired && emailVerified ? { verificationProof: verification!.proof } : {}), password: data.password, firstName, ...(rest.length ? { lastName: rest.join(' ') } : {}), phone: contactPhone(data.phoneCountry, data.phoneNumber)!, address: data.address });
             toast.success(result.verificationRequired === false ? 'Account created. Sign in to start learning.' : 'Account created! Please check your email to verify your account.');
         } catch (error) {
-            const message = error instanceof Error ? error.message : 'Registration failed. Please try again.';
+            const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message || (error instanceof Error ? error.message : 'Registration failed. Please try again.');
+            if (/verification|verify.*email/i.test(message)) setVerification(null);
             if (/email/i.test(message)) { form.setError('email', { message }); setDirection(-1); setStep(1); }
             toast.error(message);
         }
@@ -95,7 +104,7 @@ function SignupPageInner() {
                             if (target && !event.currentTarget.contains(target) && !target.closest('[data-signup-back], [data-dial-picker]') && !dialOpen && step < 4) void advance();
                         }} className="min-h-[236px] space-y-3" data-testid="signup-step" data-step={step + 1}>
                             {step === 0 && <><Label htmlFor="fullName">Full Name</Label><Input id="fullName" autoFocus autoComplete="name" placeholder="Your full name" className={inputClass} {...register('fullName')} disabled={registerUser.isPending} aria-invalid={!!errors.fullName} aria-describedby={errors.fullName ? 'fullName-error' : undefined} />{error('fullName')}</>}
-                            {step === 1 && <><Label htmlFor="email">Email Address</Label><Input id="email" type="email" autoComplete="email" placeholder="you@example.com" className={inputClass} {...register('email')} disabled={registerUser.isPending} aria-invalid={!!errors.email} aria-describedby={errors.email ? 'email-error' : undefined} />{error('email')}</>}
+                            {step === 1 && <><Label htmlFor="email">Email Address</Label><Input id="email" type="email" autoComplete="email" placeholder="you@example.com" className={inputClass} {...register('email')} disabled={registerUser.isPending} aria-invalid={!!errors.email} aria-describedby={errors.email ? 'email-error' : undefined} />{error('email')}{otpRequired && <SignupEmailVerification email={email} verified={emailVerified} onVerified={proof => setVerification({ email, proof })} />}</>}
                             {step === 2 && <><Label htmlFor="password">Password</Label><PasswordInput id="password" autoComplete="new-password" placeholder="Create a strong password" className={inputClass} {...register('password')} disabled={registerUser.isPending} aria-invalid={!!errors.password} aria-describedby="password-requirements" />{error('password')}<div id="password-requirements" className="grid grid-cols-2 gap-x-3 gap-y-2 pt-2" aria-label="Password requirements">{passwordRules.map(rule => <span key={rule.label} className={`flex items-center gap-1.5 text-xs ${rule.valid ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'}`}><Check className={`h-3 w-3 ${rule.valid ? 'opacity-100' : 'opacity-30'}`} aria-hidden="true" />{rule.label}</span>)}</div></>}
                             {step === 3 && <><Label htmlFor="phoneNumber">Phone Number</Label><div className="flex gap-2"><PhoneCountryPicker value={watch('phoneCountry')} onChange={country => { setValue('phoneCountry', country, { shouldValidate: true }); setFocus('phoneNumber'); }} disabled={registerUser.isPending} onOpenChange={setDialOpen} /><Input id="phoneNumber" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="Your contact number" className={`${inputClass} min-w-0 flex-1`} {...register('phoneNumber')} disabled={registerUser.isPending} aria-invalid={!!errors.phoneNumber} aria-describedby={errors.phoneNumber ? 'phoneNumber-error' : 'phone-hint'} /></div>{error('phoneNumber')}<p id="phone-hint" className="text-xs text-muted-foreground">For contact only. No SMS verification.</p></>}
                             {step === 4 && <><Label htmlFor="country">Billing Country</Label><select id="country" autoComplete="country" {...register('country')} disabled={registerUser.isPending} aria-invalid={!!errors.country} aria-describedby="country-hint" className={`${inputClass} w-full rounded-md border border-input px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}><option value="" disabled>Select your country</option>{MARKETS.map(market => <option key={market.code} value={market.country}>{market.flag} {market.name} · {market.currency}</option>)}</select>{error('country')}<p id="country-hint" className="text-xs leading-relaxed text-muted-foreground">Your billing country sets your currency and payment options and is locked after signup. Review the final price before paying.</p>{billingCountry === 'IN' && <div className="space-y-2 pt-2"><Label htmlFor="state">State / Union Territory</Label><select id="state" autoComplete="address-level1" {...register('state')} aria-required="true" aria-invalid={!!errors.state} aria-describedby={errors.state ? 'state-error' : undefined} className={`${inputClass} w-full rounded-md border border-input px-3 text-sm`}><option value="" disabled>Select your State / Union Territory</option>{INDIAN_STATES.map(state => <option key={state} value={state}>{state}</option>)}</select>{error('state')}</div>}<div className="space-y-2 pt-2"><Label htmlFor="address">Address</Label><Input id="address" autoComplete="street-address" placeholder="Street, city, state and postal code" maxLength={300} className={inputClass} {...register('address')} disabled={registerUser.isPending} aria-invalid={!!errors.address} aria-describedby={errors.address ? 'address-error' : undefined} />{error('address')}</div></>}

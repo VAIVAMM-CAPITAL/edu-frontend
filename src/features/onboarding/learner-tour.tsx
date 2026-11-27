@@ -52,7 +52,14 @@ export function LearnerTour() {
             let target = document.querySelector<HTMLElement>(`[data-tour="${current.target}"]`);
             if (!target || !target.getBoundingClientRect().width) target = document.querySelector<HTMLElement>('[data-tour="mobile-menu"]');
             const rect = target?.getBoundingClientRect();
-            setSpotlight(rect && rect.width && rect.height ? { top: Math.max(4, rect.top - 5), left: Math.max(4, rect.left - 5), width: Math.min(rect.width + 10, window.innerWidth - 8), height: rect.height + 10 } : null);
+            const view = window.visualViewport;
+            const inset = typeof getComputedStyle === "function" ? getComputedStyle(document.documentElement) : null;
+            const safeLeft = parseFloat(inset?.getPropertyValue("--tour-safe-left") || "0") || 0;
+            const safeRight = parseFloat(inset?.getPropertyValue("--tour-safe-right") || "0") || 0;
+            const leftBound = (view?.offsetLeft ?? 0) + safeLeft + 4;
+            const rightBound = (view?.offsetLeft ?? 0) + (view?.width ?? window.innerWidth) - safeRight - 4;
+            const left = rect ? Math.max(leftBound, Math.min(rect.left - 5, rightBound - 1)) : leftBound;
+            setSpotlight(rect && rect.width && rect.height ? { top: Math.max((view?.offsetTop ?? 0) + 4, rect.top - 5), left, width: Math.max(1, Math.min(rect.width + 10, rightBound - left)), height: rect.height + 10 } : null);
         };
         measure();
         window.addEventListener("resize", measure);

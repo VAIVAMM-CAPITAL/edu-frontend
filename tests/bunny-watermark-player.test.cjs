@@ -38,12 +38,12 @@ function harness(native = true) {
     } });
     const src = 'https://iframe.mediadelivery.net/embed/1/video?token=secret-test-token&expires=123&autoplay=false';
     function find(tree, predicate) { if (Array.isArray(tree)) { for (const child of tree) { const found = find(child, predicate); if (found) return found; } } else if (tree && typeof tree === 'object') { if (predicate(tree)) return tree; return find(tree.props?.children, predicate); } }
-    function render() { cursor = 0; const tree = exports.BunnyEmbedPlayer({ src, title: 'Test lesson', onTimeUpdate: (...args) => times.push(args) }); find(tree, el => el.props?.className === 'player' || el.props?.className === 'player expanded').props.ref.current = wrapper; find(tree, el => el.type === 'iframe').props.ref.current = { contentWindow: frameWindow }; effects.splice(0).forEach(fn => fn()); return tree; }
+    function render() { cursor = 0; const tree = exports.BunnyEmbedPlayer({ src, title: 'Test lesson', onTimeUpdate: (...args) => times.push(args) }); find(tree, el => el.props?.className?.split(' ').includes('player')).props.ref.current = wrapper; find(tree, el => el.type === 'iframe').props.ref.current = { contentWindow: frameWindow }; effects.splice(0).forEach(fn => fn()); return tree; }
     return { render, find, document, windowEvents, frameWindow, sent, times, wrapper, src, inlineUrl: exports.inlineBunnyEmbedUrl, setPlaybackAllowed: value => { playbackAllowed = value; }, cleanup: () => cleanups.forEach(fn => fn?.()) };
 }
 test('uses the existing logo and preserves signed credentials, PiP and inline playback', () => {
     const h = harness(), tree = h.render();
-    assert.equal(h.find(tree, el => el.type === 'Image').props.src, '/brand/phantom-king-crown.png');
+    assert.equal(h.find(tree, el => el.type === 'Image').props.src, '/brand/phantom-king-crown-2026.png');
     const iframe = h.find(tree, el => el.type === 'iframe');
     const original = new URL(h.src), branded = new URL(iframe.props.src);
     for (const [key, value] of original.searchParams) assert.equal(branded.searchParams.get(key), value);
@@ -68,7 +68,7 @@ test('mobile fallback expands the container, exits on Escape and restores page s
     const h = harness(false);
     await h.find(h.render(), el => el.type === 'button').props.onClick();
     const tree = h.render();
-    assert.ok(h.find(tree, el => el.props?.className === 'player expanded'));
+    assert.ok(h.find(tree, el => el.props?.className?.split(' ').includes('expanded')));
     assert.equal(h.document.body.style.overflow, 'hidden');
     h.windowEvents.get('keydown')({ key: 'Escape' }); h.render();
     assert.equal(h.document.body.style.overflow, 'auto');

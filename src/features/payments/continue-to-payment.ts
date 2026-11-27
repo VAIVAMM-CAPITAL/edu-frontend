@@ -41,6 +41,34 @@ function loadRazorpay(): Promise<void> {
 }
 
 /**
+ * How long Razorpay's window may stay open: the server's own count of seconds
+ * left (so a wrong device clock cannot lengthen or shorten it), minus a little
+ * slack, within 15–295 seconds. Older responses without it fall back to payBy.
+ */
+export function razorpayTimeoutSeconds(payment: Pick<PaymentResponse, "payWithinSeconds" | "payBy">): number {
+    const left = typeof payment.payWithinSeconds === "number"
+        ? payment.payWithinSeconds
+        : payment.payBy ? Math.floor((new Date(payment.payBy).getTime() - Date.now()) / 1000) : 298;
+    return Math.max(15, Math.min(295, left - 3));
+}
+
+/**
+ * After a "redirected" checkout the page normally unloads. If it is still here
+ * after `ms` (a blocked pop-up or navigation), call `onStuck` so the page can
+ * release its pay button instead of staying disabled for good.
+ */
+export function whenRedirectStalls(onStuck: () => void, ms = 10_000): () => void {
+    let left = false;
+    const onHide = () => { left = true; };
+    window.addEventListener("pagehide", onHide, { once: true });
+    const timer = window.setTimeout(() => {
+        window.removeEventListener("pagehide", onHide);
+        if (!left && document.visibilityState === "visible") onStuck();
+    }, ms);
+    return () => { window.clearTimeout(timer); window.removeEventListener("pagehide", onHide); };
+}
+
+/**
  * Sends the buyer to pay. Stripe (US, UK, UAE) redirects to Stripe Checkout;
  * Razorpay (India, Singapore, Malaysia) opens Razorpay Checkout on the page and, once paid, has
  * the server verify the signed result before the success page loads.
@@ -89,7 +117,7 @@ export async function continueToPayment(payment: PaymentResponse): Promise<"redi
             modal: { ondismiss: () => resolve("cancelled"), confirm_close: true },
             // The window closes just before the server's deadline: 5 minutes, or sooner when the
             // coupon on this payment ends, so a coupon is never paid for after it has expired.
-            timeout: payment.payBy ? Math.max(15, Math.min(295, Math.floor((new Date(payment.payBy).getTime() - Date.now()) / 1000) - 3)) : 295,
+            timeout: razorpayTimeoutSeconds(payment),
         });
         // A failed attempt keeps the window open so the buyer can retry with another method.
         checkout.on("payment.failed", () => undefined);

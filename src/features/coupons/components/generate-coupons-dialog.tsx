@@ -11,6 +11,7 @@ import { couponsApi } from "../api";
 import { couponKeys } from "../hooks";
 import { toLocalDateTime } from "../coupon-dates";
 import { CouponPlanPicker } from "./coupon-plan-picker";
+import { MARKETS } from "@/lib/market";
 
 export function GenerateCouponsDialog({ open, onOpenChange, onGenerated }: { open: boolean; onOpenChange: (open: boolean) => void; onGenerated: () => void }) {
   const client = useQueryClient();
@@ -19,6 +20,8 @@ export function GenerateCouponsDialog({ open, onOpenChange, onGenerated }: { ope
   const [discount, setDiscount] = useState("");
   const [uses, setUses] = useState(1);
   const [planIds, setPlanIds] = useState<string[]>([]);
+  /** Empty = every country. */
+  const [markets, setMarkets] = useState<string[]>([]);
   const [from, setFrom] = useState(() => toLocalDateTime(new Date()));
   const [till, setTill] = useState(() => toLocalDateTime(new Date(Date.now() + 30 * 86400000)));
   useEffect(() => { if (open) requestId.current = null; }, [open]);
@@ -27,7 +30,7 @@ export function GenerateCouponsDialog({ open, onOpenChange, onGenerated }: { ope
       if (!planIds.length) throw new Error("Choose at least one plan");
       if (new Date(till) <= new Date(from)) throw new Error("End date must be after the start date");
       requestId.current ??= crypto.randomUUID();
-      return couponsApi.generate({ quantity, discountPercent: Number(discount), usageLimit: uses, usageLimitPerUser: 1, validFrom: new Date(from).toISOString(), validTill: new Date(till).toISOString(), requestId: requestId.current, planIds });
+      return couponsApi.generate({ quantity, discountPercent: Number(discount), usageLimit: uses, usageLimitPerUser: 1, validFrom: new Date(from).toISOString(), validTill: new Date(till).toISOString(), requestId: requestId.current, planIds, markets: markets.length ? markets : null });
     },
     onSuccess: (data) => {
       client.invalidateQueries({ queryKey: couponKeys.all });
@@ -50,7 +53,17 @@ export function GenerateCouponsDialog({ open, onOpenChange, onGenerated }: { ope
         <div className="space-y-2"><Label htmlFor="coupon-from">Start date and time</Label><Input id="coupon-from" type="datetime-local" required value={from} onChange={e => setFrom(e.target.value)} disabled={generate.isPending} /></div>
         <div className="space-y-2"><Label htmlFor="coupon-till">End date and time</Label><Input id="coupon-till" type="datetime-local" required value={till} onChange={e => setTill(e.target.value)} disabled={generate.isPending} /></div>
       </div>
-      <div className="space-y-2"><Label>Plans</Label><CouponPlanPicker value={planIds} onChange={setPlanIds} disabled={generate.isPending} /><p className="text-xs text-muted-foreground">Coupons work for membership plans only.</p></div>
+      <div className="space-y-2"><Label>Plans</Label><CouponPlanPicker value={planIds} onChange={setPlanIds} disabled={generate.isPending} /><p className="text-xs text-muted-foreground">Choose one plan or several. Coupons work for membership plans only.</p></div>
+      <div className="space-y-2">
+        <Label>Countries</Label>
+        <div role="group" aria-label="Coupon countries" className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" variant={!markets.length ? "default" : "outline"} aria-pressed={!markets.length} disabled={generate.isPending} onClick={() => setMarkets([])}>All countries</Button>
+          {MARKETS.map((market) => {
+            const on = markets.includes(market.code);
+            return <Button key={market.code} type="button" size="sm" variant={on ? "default" : "outline"} aria-pressed={on} disabled={generate.isPending} onClick={() => setMarkets(on ? markets.filter((code) => code !== market.code) : [...markets, market.code])}><span aria-hidden="true" className="mr-1.5">{market.flag}</span>{market.name}</Button>;
+          })}
+        </div>
+      </div>
       <p className="text-xs text-muted-foreground">Times use your browser’s local time. Percentage discounts work across currencies. Each code can be used once per user, up to its total usage limit.</p>
       <div className="flex justify-end gap-3"><Button type="button" variant="outline" disabled={generate.isPending} onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" disabled={generate.isPending}>{generate.isPending ? "Generating…" : "Generate inactive coupons"}</Button></div>
     </form>

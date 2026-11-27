@@ -99,6 +99,10 @@ export const queryKeys = {
         list: (filters?: any) => [...queryKeys.users.all(), "getAll", filters] as const,
         detail: (id?: string) => [...queryKeys.users.all(), "getById", id] as const,
     },
+    quizAttempts: {
+        all: () => ["quiz-attempts"] as const,
+        list: (lessonId: string) => [...queryKeys.quizAttempts.all(), lessonId] as const,
+    },
     lessons: {
         all: () => ["lessons"] as const,
         detail: (id?: string) => [...queryKeys.lessons.all(), "getById", id] as const,

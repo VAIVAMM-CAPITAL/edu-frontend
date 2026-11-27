@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
-
-// Sign-in, password reset and verification pages are utility pages: keep them out of search results.
-// A page that should be found (sign up) turns indexing back on in its own layout.
+import { SITE_URL } from "@/config/site";
+const siteUrl = SITE_URL;
+const siteName = "Phantom King";
 export const metadata: Metadata = {
     robots: {
-        index: false,
-        follow: false,
+        index: true,
+        follow: true,
     },
     openGraph: {
-        siteName: "Phantom King",
+        siteName: siteName,
         locale: "en_US",
         type: "website",
     },
 };
-
 export default function UnauthenticatedLayout({ children, }: {
     children: React.ReactNode;
 }) {

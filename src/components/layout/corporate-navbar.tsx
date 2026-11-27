@@ -1,4 +1,5 @@
 "use client";
+import { BrandLogo, BrandMark } from "@/components/brand/brand-logo";
 import { useState } from "react";
 import { motion, useScroll, useMotionValueEvent } from "framer-motion";
 import Link from "next/link";
@@ -9,7 +10,7 @@ import { ModeToggle } from "@/components/theme-toggle";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { User, LogOut, Settings, LayoutDashboard, Building2, UserPlus, } from "lucide-react";
+import { User, LogOut, Settings, LayoutDashboard, UserPlus, } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 export function CorporateNavbar() {
     const router = useRouter();
@@ -53,10 +54,9 @@ export function CorporateNavbar() {
             ? "bg-background/95 backdrop-blur-md border-b border-border shadow-sm"
             : "bg-background/80 backdrop-blur-sm border-b border-border")}>
       <Link href="/corporate/dashboard" className="text-base sm:text-lg md:text-xl font-bold tracking-tight text-foreground flex items-center gap-1 sm:gap-2">
-        <Building2 className="h-4 w-4 sm:h-5 sm:w-5 text-primary"/>
+        <BrandMark className="h-6 sm:h-7" label="Phantom King"/>
         <span className="hidden sm:inline">PHANTOM KING</span>
         <span className="text-primary-gold hidden sm:inline">CORPORATE</span>
-        <span className="sm:hidden">PK</span>
       </Link>
 
       <div className="flex items-center gap-2 sm:gap-3">

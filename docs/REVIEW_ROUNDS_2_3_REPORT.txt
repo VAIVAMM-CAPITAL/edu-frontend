@@ -1,0 +1,568 @@
+PHANTOM KING — LOCAL REVIEW AUDIT
+27 November 2026 | Backend PR 32 / Frontend PR 25 | Aditya rounds 2–3
+
+136 findings inventoried: 117 source-addressed, 19 retained with documented reasons.
+These are local dispositions, NOT 136 fixes or GitHub reviewer acceptance. No review threads were closed, no PR was raised, and no changes were pushed.
+
+VERIFICATION
+- Backend: production build passed; 29 suites, 337 tests passed, no skips, on disposable loopback PostgreSQL.
+- Frontend: optimized Next.js build and TypeScript passed; 95 unit tests passed.
+- Chromium: 58 distinct focused cases passed across session gating/security, rejected coupons/balance checkout, invoice/reset UI, plan offers/country flags/Telegram gating and admin modules/coupon countries. Gateway responses in browser tests were mocked.
+- Development database: migration 0031 applied after read-only preflight; two indexes and two validated foreign keys, no orphan rows or old Prisma tables. No deletions or Neon branch creation.
+- Current local API and catalogue return HTTP 200; catalogue lists six modules. Login at http://localhost:3210/login returns HTTP 200. API restarted from the new build.
+
+LIMITATIONS / REMAINING VERIFICATION
+- Bunny playback remains unverified while the account is inactive; credentials and video originals were not changed.
+- Production now requires RATE_LIMIT_REDIS_URL. No production configuration or deployment was changed; real multi-instance Redis operation is not certified by these tests.
+- No real customer payment, email delivery or production deployment was initiated.
+- One earlier backend run produced an intermittent 401 on a progress request. Later full runs passed. Diagnostic output now includes the safe authorization error body if it recurs; six independent repeated learning-flow runs also passed (48 checks). This occurrence is not being presented as a root-caused fix.
+- Zero failing tests in the final runs is not a guarantee of zero application bugs. Retained review decisions still need reviewer acceptance before the PR status can change.
+
+MAIN CHANGES
+Session identity and cleanup; five-minute reset policy; password validation; shared production throttling; transactional coupon targets; checkout totals; coupon retry/deadline handling; invoice work outside payment grants; invoice line identity; error/log privacy; typed course maps; admin review hook; timer/listener cleanup; keyboard focus and accessible plan selection; portable tests and evidence.
+
+FINDING-BY-FINDING DISPOSITION
+
+backend-001 | 🟠 High (8) | SOURCE_ADDRESSED
+intraState GST check hardcodes 'Telangana' instead of using settings.state (`src/payment/gst.ts:121`)
+Evidence: GST classification uses the configured seller state; location-invoice tests pass.
+
+backend-002 | 🟠 High (8) | SOURCE_ADDRESSED
+9 it.skip test cases cover the core money paths this PR adds (`src/payment/payment-flow.spec.ts:232`)
+Evidence: Full disposable-PostgreSQL suite: 335 passed, 0 skipped.
+
+backend-003 | 🟠 High (8) | SOURCE_ADDRESSED
+setPlans called with this.db (not tx) in create() and update() (`src/coupons/coupons.service.ts:237`)
+Evidence: Coupon create/update pass the transaction executor to plan-target writes.
+
+backend-004 | 🟠 High (8) | SOURCE_ADDRESSED
+buildSnapshot loads all PUBLISHED courses inside the payment-granting transaction (`src/payment/payment-invoices.service.ts:48`)
+Evidence: Payment grant queues the financial snapshot with includeContent=false; catalogue enrichment runs during reads/delivery.
+
+backend-005 | 🟠 High (8) | SOURCE_ADDRESSED
+No rate limiting on auth endpoints (`src/auth/auth.controller.ts:19`) (partially fixed)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-006 | 🟠 High (8) | SOURCE_ADDRESSED
+Quiz correct answers always revealed after submission, contradicting API doc (`src/lessons/quiz.service.ts:174`) (partially fixed)
+Evidence: API documentation now explicitly matches the agreed post-submission answer-review policy.
+
+backend-007 | 🟠 High (8) | SOURCE_ADDRESSED
+In-memory throttler is per-instance; ineffective in multi-replica deployments (`src/rate-limit/rate-limit.module.ts:19`)
+Evidence: Production now requires shared RATE_LIMIT_REDIS_URL instead of silently falling back to per-instance counters; development memory fallback remains. Configuration regression tests added; real deployment Redis must still be configured.
+
+backend-008 | 🟠 High (8) | SOURCE_ADDRESSED
+Coupon reservation TTL (30 min) exceeds payment window (5 min) (`src/coupons/coupons.service.ts:1304`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-009 | 🟡 Medium (31) | SOURCE_ADDRESSED
+Missing composite index on (payments.userId, payments.status) (`src/payment/payment.service.ts:563`)
+Evidence: Additive migration 0031 installed the payments user/status index in the development database.
+
+backend-010 | 🟡 Medium (31) | SOURCE_ADDRESSED
+expireStalePayments limited to 200 payments per tick with no pagination (`src/payment/payment.service.ts:551`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-011 | 🟡 Medium (31) | SOURCE_ADDRESSED
+this.running flag prevents duplicate runs only within one process (`src/payment/payment-timeout.scheduler.ts:18`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-012 | 🟡 Medium (31) | SOURCE_ADDRESSED
+buildSnapshot issues N+1 queries inside the payment-granting transaction (`src/payment/payment-invoices.service.ts:44`)
+Evidence: Missing item titles are fetched in one batch; plan catalogue is loaded once, outside the grant transaction.
+
+backend-013 | 🟡 Medium (31) | SOURCE_ADDRESSED
+listForUser/verifyForUser unconditionally calls expireStalePayments on every request (`src/payment/payment.service.ts:908`)
+Evidence: Admin payment listing no longer runs timeout cleanup. Scheduled cleanup owns expiry work.
+
+backend-014 | 🟡 Medium (31) | SOURCE_ADDRESSED
+validateCoupon does 2 usage-count DB queries before the COUPONS_FOR_PLANS_ONLY early-exit (`src/coupons/coupons.service.ts:781`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-015 | 🟡 Medium (31) | SOURCE_ADDRESSED
+listForMarket serialises upgradeQuote calls — N+1 queries for plans (`src/plans/plans.service.ts:95`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-016 | 🟡 Medium (31) | RETAINED_WITH_REASON
+Stripe session expires_at set to 1 hour while payment window is 5 minutes (`src/payment/payment.service.ts:404`)
+Evidence: Stripe permits a minimum 30-minute hosted session. Local five-minute deadline and timeout worker enforce the shorter application window; provider window is now 30 rather than 60 minutes.
+
+backend-017 | 🟡 Medium (31) | SOURCE_ADDRESSED
+update() calls setPlans and couponPlans delete as two separate statements outside any transaction (`src/coupons/coupons.service.ts:514`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-018 | 🟡 Medium (31) | SOURCE_ADDRESSED
+Ownership checks in checkout() are outside any lock — TOCTOU race possible (`src/payment/payment.service.ts:264`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-019 | 🟡 Medium (31) | SOURCE_ADDRESSED
+Late-webhook double-pay is only logged as a warning — no structured alert emitted (`src/payment/payment.service.ts:624`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-020 | 🟡 Medium (31) | SOURCE_ADDRESSED
+createPlanCheckout uses pg_try_advisory_xact_lock (non-blocking) — silent loss under contention (`src/payment/payment.service.ts:179`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-021 | 🟡 Medium (31) | SOURCE_ADDRESSED
+deliverPending lease is 5 minutes but no timeout is set on the email send operation (`src/payment/payment-invoices.service.ts:95`)
+Evidence: Email enqueue is bounded at 20 seconds; transport requests also have timeouts. Persistent delivery state remains separate from access granting.
+
+backend-022 | 🟡 Medium (31) | SOURCE_ADDRESSED
+Email verification never enforced at login (`src/auth/auth.service.ts:50`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-023 | 🟡 Medium (31) | SOURCE_ADDRESSED
+PASSWORD_PATTERN regex missing + quantifier and end anchor (`src/auth/dto/password-rules.ts:5`)
+Evidence: Whole-string password validation includes length, all strength requirements, no whitespace and an absolute end check.
+
+backend-024 | 🟡 Medium (31) | SOURCE_ADDRESSED
+Google OAuth: no nonce parameter — ID token replay not prevented for redirect flow (`src/auth/google-oauth.service.ts:83`) (partially fixed)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-025 | 🟡 Medium (31) | SOURCE_ADDRESSED
+AccountCountryDto missing @IsString() — non-string values may bypass @IsIn validation (`src/auth/auth.controller.ts:28`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-026 | 🟡 Medium (31) | SOURCE_ADDRESSED
+@Optional() lazy instantiation for PasswordService bypasses NestJS DI (`src/auth/auth.service.ts:38`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-027 | 🟡 Medium (31) | SOURCE_ADDRESSED
+ECONNREFUSED in TRANSIENT_CODES — database-down silently swallowed (`src/main.ts:14`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-028 | 🟡 Medium (31) | SOURCE_ADDRESSED
+register(): password history write outside the INSERT transaction (`src/auth/auth.service.ts:106`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-029 | 🟡 Medium (31) | SOURCE_ADDRESSED
+WALKTHROUGH_VIDEO_GUID read from process.env directly instead of AppConfigService (`src/video/walkthrough.controller.ts:24`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-030 | 🟡 Medium (31) | SOURCE_ADDRESSED
+validateManifest hard-codes expectedCount: 41 — the whole function is non-reusable (`src/video/bunny-import-core.ts:61`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-031 | 🟡 Medium (31) | SOURCE_ADDRESSED
+bunny-import-status.ts reads .env from a bare relative path (`src/video/bunny-import-status.ts:15`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-032 | 🟡 Medium (31) | SOURCE_ADDRESSED
+lastPosition is uncapped when lessonDuration is null/0 — client can set any position (`src/progress/progress.service.ts:150`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-033 | 🟡 Medium (31) | SOURCE_ADDRESSED
+moduleLock issues O(N) serial DB round-trips — one moduleCompletion query per earlier-owned module (`src/files/course-access.service.ts:290`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-034 | 🟡 Medium (31) | RETAINED_WITH_REASON
+2-minute password-reset TTL is shorter than typical transactional email delivery (`src/auth/token.service.ts:22`)
+Evidence: Five-minute reset expiry is the explicit product requirement and is consistent across API/templates/tests.
+
+backend-035 | 🟡 Medium (31) | SOURCE_ADDRESSED
+Recipient email address logged in ZeptoMail provider — PII in logs (`src/email/providers/zeptomail-email.provider.ts:55`)
+Evidence: Provider logs contain HTTP status only, without recipients or raw response bodies.
+
+backend-036 | 🟡 Medium (31) | SOURCE_ADDRESSED
+Stripe amount_total fallback to -1 causes permanent payment failure for null-total sessions (`src/payment/payment.service.ts`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-037 | 🟡 Medium (31) | SOURCE_ADDRESSED
+auth_sessions.user_id and password_history.user_id have no FK to users (`src/database/schema.ts:175`)
+Evidence: Migration 0031 added and validated both foreign keys. Read-only preflight found zero orphan rows.
+
+backend-038 | 🟡 Medium (31) | SOURCE_ADDRESSED
+Widespread use of any types in courses service (`src/courses/courses.service.ts`)
+Evidence: Courses service no longer uses any-typed content maps or lesson callbacks.
+
+backend-039 | 🟡 Medium (31) | SOURCE_ADDRESSED
+Random crown image with RK letter not explained (`assets/brand/phantom-king-crown.png`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-040 | 🔵 Low (10) | RETAINED_WITH_REASON
+COUPONS_FOR_PLANS_ONLY is a module-level hardcoded true — environment-uncontrollable (`src/coupons/coupon-rules.ts:30`)
+Evidence: Plan-only coupons are an explicit product invariant, not a deployment flag.
+
+backend-041 | 🔵 Low (10) | SOURCE_ADDRESSED
+razorpay-tunnel.cjs spawns npx --yes tunnelmole@2.4.0 — transient dependency fetched at runtime (`scripts/razorpay-tunnel.cjs:69`)
+Evidence: Tunnelmole 2.4.0 is now a pinned development dependency; the launcher uses the installed binary, without runtime npx downloads.
+
+backend-042 | 🔵 Low (10) | SOURCE_ADDRESSED
+No maximum concurrent sessions per user (`src/auth/session.service.ts:1`)
+Evidence: Strict one-active-session rule is enforced; MAX_SESSIONS_PER_USER is 1, matching the unique active-user index.
+
+backend-043 | 🔵 Low (10) | SOURCE_ADDRESSED
+hashPassword uses inline bcrypt cost 10 bypassing PasswordService (`src/auth/auth.service.ts`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-044 | 🔵 Low (10) | SOURCE_ADDRESSED
+resetPassword pre-checks assertNotRecent outside transaction (`src/auth/auth.service.ts:236`) (partially fixed)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-045 | 🔵 Low (10) | SOURCE_ADDRESSED
+Operational run-reports committed to the repo (`BUNNY_INTEGRATION_REPORT.md:1`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-046 | 🔵 Low (10) | SOURCE_ADDRESSED
+quiz_attempts composite index omits quizVersion — every live attempt query scans all version rows (`src/database/schema.ts:455`)
+Evidence: Migration 0031 installed the user/lesson/quiz-version index in development.
+
+backend-047 | 🔵 Low (10) | RETAINED_WITH_REASON
+Missing ParseUUIDPipe on :planId route parameter (`src/certificates/certificates.controller.ts:29`)
+Evidence: Plan IDs are text identifiers such as plan-elite-circle, not UUIDs; ParseUUIDPipe would reject valid plans.
+
+backend-048 | 🔵 Low (10) | SOURCE_ADDRESSED
+Cleanup scheduler only removes PASSWORD_RESET tokens; spent EMAIL_VERIFICATION tokens pile up (`src/auth/token-cleanup.scheduler.ts:21`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-049 | 🔵 Low (10) | SOURCE_ADDRESSED
+Silent catch {} swallows errors with no logging (`src/auth/auth.service.ts`) (partially fixed)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-050 | ⚪ Nit (7) | RETAINED_WITH_REASON
+listForMarket shows raw catalogue price for the user's current plan instead of amountDue (`src/plans/plans.service.ts:126`)
+Evidence: Owned/lower plans have canBuy=false and amountDue=null. Their catalogue price remains comparison information and is not a charge.
+
+backend-051 | ⚪ Nit (7) | SOURCE_ADDRESSED
+bcrypt cost 4 in test setup undocumented (`src/auth/account-settings.http.spec.ts:115`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-052 | ⚪ Nit (7) | SOURCE_ADDRESSED
+AccountCountryDto defined inline in controller (`src/auth/auth.controller.ts:28`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-053 | ⚪ Nit (7) | RETAINED_WITH_REASON
+UpdateProgressDto retains a progress field the service explicitly ignores (`src/progress/progress.service.ts`)
+Evidence: Ignored progress input is explicitly deprecated for older-client compatibility; completion remains server-calculated.
+
+backend-054 | ⚪ Nit (7) | RETAINED_WITH_REASON
+bunny-import.ts is 753 lines; duplication between dry-run and execute paths (`src/video/bunny-import.ts:1`)
+Evidence: The importer already shares manifest validation and source mapping before the dry-run/execute branch, plus bunny-import-core helpers. Separate checkpointed execution and approval phases are retained; file length alone is not a functional defect. No Bunny upload executed.
+
+backend-055 | ⚪ Nit (7) | SOURCE_ADDRESSED
+GoogleOAuthService.fetcher is a public testing seam with no @internal JSDoc (`src/auth/google-oauth.service.ts:43`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+backend-056 | ⚪ Nit (7) | SOURCE_ADDRESSED
+listVideos paginates up to 100 pages but does not log progress (`src/video/bunny-stream.service.ts`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+frontend-001 | 🟠 High (8) | SOURCE_ADDRESSED
+Razorpay checkout timeout derived from client `Date.now()` — clock drift breaks the security window (`src/features/payments/continue-to-payment.ts:92`)
+Evidence: Razorpay uses payWithinSeconds supplied by the backend, with bounded fallback for legacy responses.
+
+frontend-002 | 🟠 High (8) | SOURCE_ADDRESSED
+Checkout lock not reset if `continueToPayment` returns 'redirected' but browser navigation is blocked (`src/app/(authenticated)/learner/(with-header)/cart/page.tsx:211`)
+Evidence: Redirect watchdog releases checkout state when navigation does not happen.
+
+frontend-003 | 🟠 High (8) | SOURCE_ADDRESSED
+Stale `searchParams` closure in URL-sync effect causes query param loss (`src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx:73`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+frontend-004 | 🟠 High (8) | SOURCE_ADDRESSED
+Certificate cache invalidated on every page load, not only on lesson completion (`src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx:207`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+frontend-005 | 🟠 High (8) | SOURCE_ADDRESSED
+Modal drawer does not trap focus — keyboard users can tab into hidden background (`src/components/layout/mobile-nav-drawer.tsx`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+frontend-006 | 🟠 High (8) | SOURCE_ADDRESSED
+`EnhancedVideoPlayer` (HLS) has no `onPause` callback — progress lost on pause-then-close (`src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx:505`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+frontend-007 | 🟠 High (8) | SOURCE_ADDRESSED
+Premature signed-out detection clears session cookie before server confirms — false logout on slow network (`src/components/auth/account-country-gate.tsx:33`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+frontend-008 | 🟠 High (8) | SOURCE_ADDRESSED
+Missing `selectedLesson` dep in watchId sync effect (stale closure + linter error) (`src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx:66`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+frontend-009 | 🟡 Medium (29) | SOURCE_ADDRESSED
+Client-side cart total uses float subtraction and a 0.01 floor — displayed payment amount can be wrong (`src/app/(authenticated)/learner/(with-header)/cart/page.tsx:62`)
+Evidence: Cart sums integer minor units and permits a genuine zero total instead of forcing 0.01.
+
+frontend-010 | 🟡 Medium (29) | SOURCE_ADDRESSED
+Coupon delete uses `window.confirm()` — inaccessible and suppressible (`src/app/(authenticated)/admin/coupons/page.tsx:71`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+frontend-011 | 🟡 Medium (29) | SOURCE_ADDRESSED
+Six `waitForTimeout` calls in admin-modules spec make the suite flaky on slow CI (`e2e/admin-modules.spec.ts:57`)
+Evidence: Removed fixed admin-module sleeps in favour of rendered assertions/font readiness.
+
+frontend-012 | 🟡 Medium (29) | SOURCE_ADDRESSED
+Three `waitForTimeout(800)` calls in plan-offer spec 'to let the entrance animation finish' (`e2e/plan-offer.spec.ts:154`)
+Evidence: Entrance-animation sleeps replaced with opacity assertions; screenshot paths use Playwright outputPath.
+
+frontend-013 | 🟡 Medium (29) | SOURCE_ADDRESSED
+All six coupon mutation `onError` callbacks typed as `error: any` — erases TypeScript error safety (`src/features/coupons/hooks/index.ts:34`)
+Evidence: Coupon mutation errors use unknown with explicit response narrowing.
+
+frontend-014 | 🟡 Medium (29) | SOURCE_ADDRESSED
+`dock` useCallback has empty `` deps but calls unstable `clearTimer` — stale closure on re-render (`src/features/plans/components/plan-suggestion-popup.tsx:101`)
+Evidence: clearTimer is stable and dock declares its dependency.
+
+frontend-015 | 🟡 Medium (29) | SOURCE_ADDRESSED
+`useEffect(() => clearTimer, )` registers an unstable function as the cleanup — wrong on subsequent renders (`src/features/plans/components/plan-suggestion-popup.tsx:148`)
+Evidence: Cleanup references stable clearTimer.
+
+frontend-016 | 🟡 Medium (29) | SOURCE_ADDRESSED
+`getItemTitle` and `getItemThumbnail` accept `item: any` — loses type safety on cart items (`src/app/(authenticated)/learner/(with-header)/cart/page.tsx:115`)
+Evidence: Cart helpers accept CartItem, and use the actual typed thumbnail shape.
+
+frontend-017 | 🟡 Medium (29) | SOURCE_ADDRESSED
+`error: any` cast in bulk checkout error handler hides type information (`src/app/(authenticated)/learner/(with-header)/cart/page.tsx:216`)
+Evidence: Checkout catch uses unknown and the shared API error helper.
+
+frontend-018 | 🟡 Medium (29) | SOURCE_ADDRESSED
+Blob URL revocation timer not cleared on component unmount — 30-second Blob leak (`src/features/payments/components/invoice-pdf-viewer.tsx:72`)
+Evidence: Download blob URLs/timers are tracked and revoked on unmount.
+
+frontend-019 | 🟡 Medium (29) | SOURCE_ADDRESSED
+Plan prices parsed with `Number()` — floating-point input sent to backend without rounding (`src/app/(authenticated)/admin/plans/page.tsx:44`)
+Evidence: Admin prices reject non-decimal, non-positive and greater-than-two-decimal inputs rather than silently rounding a different price.
+
+frontend-020 | 🟡 Medium (29) | SOURCE_ADDRESSED
+useEffect references `hasServerError`/`clearServerError` without declaring them in deps (`src/app/(unauthenticated)/reset-password/page.tsx:88`)
+Evidence: Effect declares all dependencies and compares prior inputs so a newly returned error is retained until an edit.
+
+frontend-021 | 🟡 Medium (29) | SOURCE_ADDRESSED
+Unthrottled refresh on every visibilitychange – excess server load on rapid tab switching (`src/components/auth/session-keep-alive.tsx:50`)
+Evidence: Focus/visibility events are coalesced without dropping the required server validation; idle expiry is checked immediately.
+
+frontend-022 | 🟡 Medium (29) | SOURCE_ADDRESSED
+Duplicate `/auth/me` call on every page load (SessionKeepAlive + AccountCountryGate both fire it) (`src/components/auth/session-keep-alive.tsx:30`)
+Evidence: AccountCountryGate consumes the verified shared security snapshot rather than issuing a duplicate me query.
+
+frontend-023 | 🟡 Medium (29) | SOURCE_ADDRESSED
+`NO_REFRESH` exclusion uses `String.includes` – could skip refresh for unintended endpoints (`src/lib/api/client.ts:75`)
+Evidence: Auth-control matching parses pathname and matches exact endpoints or intentional slash prefixes.
+
+frontend-024 | 🟡 Medium (29) | SOURCE_ADDRESSED
+`clearSession` does not clear `sessionStorage` – stale `pk-just-signed-in` flag survives session expiry (`src/lib/store/auth-store.ts:52`)
+Evidence: Clearing local auth removes sign-in and plan-advert sessionStorage state.
+
+frontend-025 | 🟡 Medium (29) | SOURCE_ADDRESSED
+Redirect from `/learner/checkout` to `/learner/cart` drops the query string (`src/proxy.ts:121`)
+Evidence: Checkout redirect clones the current URL and changes only its pathname, retaining the coupon/query.
+
+frontend-026 | 🟡 Medium (29) | SOURCE_ADDRESSED
+Password regex missing end anchor – character-set restriction only applies to the first character (`src/features/auth/signup-fields.ts:28`)
+Evidence: Shared whole-password validation now uses an absolute end check.
+
+frontend-027 | 🟡 Medium (29) | SOURCE_ADDRESSED
+GoogleSignInButton does not validate its `redirect` prop – defense-in-depth gap (`src/components/auth/google-sign-in-button.tsx:30`)
+Evidence: Google redirect is sanitized using safeReturnPath.
+
+frontend-028 | 🟡 Medium (29) | SOURCE_ADDRESSED
+`refetchOnWindowFocus: true` on `useCourseProgress` can overwrite optimistic setQueryData (`src/lib/hooks/use-data.ts:66`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+frontend-029 | 🟡 Medium (29) | RETAINED_WITH_REASON
+User email rendered in every video frame — PII captured in screenshots (`src/lib/video-watermark.ts:96`)
+Evidence: Visible identity watermark with email was explicitly requested by the product owner; it remains a deterrent, not DRM.
+
+frontend-030 | 🟡 Medium (29) | SOURCE_ADDRESSED
+`role="tooltip"` on interactive Popover content — AT users cannot reach the action (`src/components/ui/info-tooltip.tsx:143`)
+Evidence: Interactive popover content uses a labelled dialog role.
+
+frontend-031 | 🟡 Medium (29) | SOURCE_ADDRESSED
+Quiz attempts query uses bare string key instead of `queryKeys.*` namespace (`src/features/courses/components/quiz-player.tsx:47`)
+Evidence: Quiz attempts use the shared queryKeys namespace.
+
+frontend-032 | 🟡 Medium (29) | RETAINED_WITH_REASON
+`useLayoutEffect` dep array includes stable `wrapperRef` object — misleading and masks real deps (`src/components/ui/use-protected-video-watermark.tsx:41`)
+Evidence: Including a ref object dependency is safe and supports a replacement ref; it does not itself cause reruns on .current changes.
+
+frontend-033 | 🟡 Medium (29) | SOURCE_ADDRESSED
+Three competing auto-select effects can race to set `selectedLesson` on first load (`src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx:101`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+frontend-034 | 🟡 Medium (29) | RETAINED_WITH_REASON
+Third-party TradingView script injected at runtime — supply-chain risk (`src/features/prime-landing/components/ui/ForexTicker.tsx:46`)
+Evidence: TradingView integration/attribution was explicitly retained. It remains a third-party dependency; replacing the provider is outside this fix.
+
+frontend-035 | 🟡 Medium (29) | RETAINED_WITH_REASON
+`staleTime: 0` + `refetchOnMount: "always"` causes duplicate signed-URL fetch in React Strict Mode and after hot-reload (`src/features/lessons/hooks/use-lesson-playback.ts`)
+Evidence: Fresh per-mount authorization is intentional. A regression test using the actual TanStack QueryClient confirms concurrent requests with the same key deduplicate to one call, while later checks revalidate. Background refresh retains the player.
+
+frontend-036 | 🟡 Medium (29) | SOURCE_ADDRESSED
+Test reads `../../backend` path — ENOENT outside monorepo checkout (`tests/signup-fields.test.cjs:26`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+frontend-037 | 🟡 Medium (29) | RETAINED_WITH_REASON
+JWT decoded without signature verification in proxy (routing only) (`src/proxy.ts:65`)
+Evidence: Proxy JWT decoding is routing only. AccountCountryGate waits for backend-verified identity before sensitive children mount; backend verifies JWT/session and roles.
+
+frontend-038 | 🔵 Low (32) | SOURCE_ADDRESSED
+Admin layout has no role-based redirect — non-admins see full admin UI (`src/app/(authenticated)/admin/layout.tsx:42`)
+Evidence: Admin layout checks allowed admin roles and redirects other accounts before rendering children.
+
+frontend-039 | 🔵 Low (32) | SOURCE_ADDRESSED
+Unmemoised `window.setTimeout` inside `close()` callback cannot be cleared on unmount (`src/features/coupons/components/coupon-celebration.tsx:51`)
+Evidence: Celebration close timer is tracked, replaced safely, and cleared on unmount.
+
+frontend-040 | 🔵 Low (32) | SOURCE_ADDRESSED
+`offerEndsLabel` renders offer end dates in `en-GB` locale regardless of user locale (`src/features/plans/components/plan-offer-comparison.tsx:24`)
+Evidence: Offer dates use the browser locale rather than fixed en-GB.
+
+frontend-041 | 🔵 Low (32) | RETAINED_WITH_REASON
+`timeZone` state initialized empty then set via effect — hydration mismatch on SSR (`src/app/(authenticated)/admin/coupons/page.tsx:42`)
+Evidence: Empty timezone is identical on SSR and first client render, then filled in an effect; this pattern does not create a hydration mismatch.
+
+frontend-042 | 🔵 Low (32) | RETAINED_WITH_REASON
+Carousel slide uses `aria-live` on the content div but the whole card auto-scrolls — screen readers announce partial content (`src/features/plans/components/plan-suggestion-popup.tsx:251`)
+Evidence: Auto-rotating content uses aria-live=off, switching to polite only when paused.
+
+frontend-043 | 🔵 Low (32) | SOURCE_ADDRESSED
+Auto-apply coupon effect does not re-attempt after `autoApplied.current` is reset on network error (`src/app/(authenticated)/learner/(with-header)/cart/page.tsx:98`)
+Evidence: Failed automatic coupon checks retry twice with backoff, then expose manual Apply; timers are cleaned up.
+
+frontend-044 | 🔵 Low (32) | SOURCE_ADDRESSED
+Invoice item key uses array index — reorders silently with unstable keys (`src/features/payments/components/invoice-document.tsx:60`)
+Evidence: Invoice lines now have stable opaque hashed line IDs; legacy invoices derive stable line IDs from their payment rows. UI uses lineId, with immutable-document fallback only for older API responses.
+
+frontend-045 | 🔵 Low (32) | SOURCE_ADDRESSED
+Admin course detail page is 424 lines with 5 mutation handlers and local state mixed inline — extraction needed (`src/app/(authenticated)/admin/courses/[courseId]/page.tsx`)
+Evidence: Review schema/form state, three mutation handlers and their outcomes were extracted into use-module-review.ts. Admin module browser tests cover tabs and navigation after extraction.
+
+frontend-046 | 🔵 Low (32) | SOURCE_ADDRESSED
+`usePlans` polls every 15 s — aggressive on pages that already poll `usePlanQuote` or `usePlanSuggestion` (`src/features/plans/plans.api.ts:155`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+frontend-047 | 🔵 Low (32) | SOURCE_ADDRESSED
+Plan header buttons use `aria-pressed` for a column-selector that behaves as a radio group (`src/features/plans/components/plan-offer-comparison.tsx:79`)
+Evidence: Comparison header selection uses native radio inputs with checked state; the static comparison renders text. Choice-form tests explicitly scope their separate radio group.
+
+frontend-048 | 🔵 Low (32) | SOURCE_ADDRESSED
+Coupon deadline countdown timer uses client `Date.now()` — skewed client clock delays expiry detection (`src/app/(authenticated)/learner/(with-header)/plan-payment/[planId]/page.tsx:75`)
+Evidence: Plan quote supplies server-relative endsInSeconds and the client schedules its recheck using that duration.
+
+frontend-049 | 🔵 Low (32) | SOURCE_ADDRESSED
+`verifyEmail` mutation object in `useEffect` deps – fragile guard pattern (`src/app/(unauthenticated)/verify-email/page.tsx:23`)
+Evidence: Verification effect depends on stable mutate and tracks the attempted token, not the whole mutation object.
+
+frontend-050 | 🔵 Low (32) | SOURCE_ADDRESSED
+Module-level `apiBaseUrl()` call snapshots URL at import time – unreliable in SSR context (`src/features/analytics/api/analytics.api.ts:4`)
+Evidence: Analytics evaluates apiBaseUrl per request.
+
+frontend-051 | 🔵 Low (32) | RETAINED_WITH_REASON
+Query key contains `user?.id` which is `undefined` before hydration – causes a stale cache entry (`src/components/auth/account-country-gate.tsx:24`)
+Evidence: The former account-profile query is gone; the country gate does not fetch/cache an undefined-user query.
+
+frontend-052 | 🔵 Low (32) | SOURCE_ADDRESSED
+`refreshSession` uses module-level mutable state – not safe across concurrent server-side evaluations (`src/lib/api/client.ts:50`)
+Evidence: refreshSession returns without touching browser singleton state on the server.
+
+frontend-053 | 🔵 Low (32) | RETAINED_WITH_REASON
+`apiErrorMessage` returns raw NestJS validation messages – may expose internal field names (`src/features/account/account.api.ts:14`)
+Evidence: Validation messages describe submitted fields; these are intentional user-facing validation responses, not server stacks/secrets.
+
+frontend-054 | 🔵 Low (32) | SOURCE_ADDRESSED
+`?email=` query param rendered verbatim (content spoofing, not XSS) (`src/app/(unauthenticated)/verify-email-pending/page.tsx:12`)
+Evidence: The pending-verification page no longer renders an untrusted query-string email.
+
+frontend-055 | 🔵 Low (32) | RETAINED_WITH_REASON
+`AccountSession.ipAddress` rendered in UI – potential PII exposure (`src/features/account/account.api.ts:8`)
+Evidence: Session metadata is shown only to its authenticated account owner for device security, as requested; no other user session data is exposed.
+
+frontend-056 | 🔵 Low (32) | RETAINED_WITH_REASON
+`commonRoutes` list in proxy is inconsistent with `roleBasedRoutes` – accessible routes may be blocked (`src/proxy.ts:131`)
+Evidence: Common routes intentionally include shared public/learner navigation. They are not an API authorization boundary; the server verifies access.
+
+frontend-057 | 🔵 Low (32) | SOURCE_ADDRESSED
+`useLogin` reads `window.location.search` synchronously in `onSuccess` – uses stale URL if navigation has already started (`src/features/auth/hooks/use-auth.ts:29`)
+Evidence: Login captures the safe return path onMutate and consumes that context after success.
+
+frontend-058 | 🔵 Low (32) | SOURCE_ADDRESSED
+Dead `react-player` dynamic import (unused code + `as any`) (`src/app/(authenticated)/learner/(with-header)/courses/[courseId]/watch/page.tsx:5`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+frontend-059 | 🔵 Low (32) | SOURCE_ADDRESSED
+Dead code `void setIsVideoLoading` — unused state setter left after removing fetch effect (`src/components/ui/hero-banner.tsx:44`)
+Evidence: Removed the unused video-loading setter from the hero.
+
+frontend-060 | 🔵 Low (32) | SOURCE_ADDRESSED
+Magic constant `MODULE_UNLOCK_SCORE = 85` duplicated client-side (`src/features/courses/components/quiz-player.tsx:13`)
+Evidence: Final-quiz message uses the backend-returned passingPercentage instead of a duplicated 85 constant.
+
+frontend-061 | 🔵 Low (32) | SOURCE_ADDRESSED
+Spotlight `measure` reads `window.innerWidth` without respecting safe areas (`src/features/onboarding/learner-tour.tsx:51`)
+Evidence: Spotlight bounds use visualViewport and safe-area inset values, and clamp the right edge.
+
+frontend-062 | 🔵 Low (32) | SOURCE_ADDRESSED
+`QuizReadyBar` root div uses `role="status"` — wrong role for a persistent action bar (`src/features/courses/components/quiz-ready.tsx:55`)
+Evidence: Persistent quiz actions use a labelled region instead of status.
+
+frontend-063 | 🔵 Low (32) | SOURCE_ADDRESSED
+`onViewportEnter` fires `setChapter` without `prefers-reduced-motion` guard for Framer Motion scroll (`src/features/prime-landing/components/chapters/Chapter1Gate.tsx:35`)
+Evidence: Viewport chapter activation respects reduced motion.
+
+frontend-064 | 🔵 Low (32) | SOURCE_ADDRESSED
+BunnyEmbedPlayer container `tabIndex={0}` has no visible focus indicator (`src/components/ui/bunny-embed-player.tsx:140`)
+Evidence: Focusable Bunny wrapper has a visible keyboard-focus outline.
+
+frontend-065 | 🔵 Low (32) | SOURCE_ADDRESSED
+Safari native-HLS path leaks `loadedmetadata`/`error` listeners — no cleanup returned (`src/components/ui/enhanced-video-player.tsx:252`)
+Evidence: Native HLS loadedmetadata/error handlers are named and removed during cleanup.
+
+frontend-066 | 🔵 Low (32) | SOURCE_ADDRESSED
+`window.open` missing `noreferrer` alongside `noopener` (`src/app/(unauthenticated)/forgot-password/page.tsx:35`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+frontend-067 | 🔵 Low (32) | SOURCE_ADDRESSED
+Any link with ?reason=session_ended logs the visitor out (logout CSRF) (`src/proxy.ts:101`)
+Evidence: Public GET query parameters no longer clear authentication cookies.
+
+frontend-068 | 🔵 Low (32) | SOURCE_ADDRESSED
+Empty `catch {}` after `mutateAsync` silently swallows unexpected errors (`src/features/coupons/components/coupon-form-dialog.tsx:122`)
+Evidence: Handled mutation failure explicitly preserves the editor; mutation hook displays the error once.
+
+frontend-069 | 🔵 Low (32) | SOURCE_ADDRESSED
+Remove phantom-learning-guide files (owner comment) (`docs/phantom-learning-guide.md`)
+Evidence: Current source inspected against the cited finding; verification uses the local backend/unit/browser suites. This is a local code disposition, not reviewer acceptance.
+
+frontend-070 | ⚪ Nit (11) | SOURCE_ADDRESSED
+`paymentItemLabel` duplicates label logic already in `src/app/(authenticated)/admin/payments/page.tsx` (`src/features/plans/plans.api.ts`)
+Evidence: Admin and learner payment naming use paymentItemLabel.
+
+frontend-071 | ⚪ Nit (11) | RETAINED_WITH_REASON
+Dialog `DialogTitle` and `DialogDescription` are both `sr-only` — hidden-title pattern breaks dialog semantics (`src/features/plans/components/plan-suggestion-popup.tsx:171`)
+Evidence: sr-only DialogTitle/Description remain in the accessibility tree and are a valid accessible-dialog pattern.
+
+frontend-072 | ⚪ Nit (11) | SOURCE_ADDRESSED
+Screenshot saved to hardcoded `/tmp/` path – will fail on Windows CI (`e2e/progressive-signup.spec.ts:89`)
+Evidence: Progressive signup screenshots use test.info().outputPath.
+
+frontend-073 | ⚪ Nit (11) | SOURCE_ADDRESSED
+Magic number `10 * 60 * 1000` for refresh interval not tied to token lifetime constant (`src/components/auth/session-keep-alive.tsx:9`)
+Evidence: Old ten-minute refresh interval is gone; playback heartbeat is 60 seconds and idle policy is five minutes.
+
+frontend-074 | ⚪ Nit (11) | SOURCE_ADDRESSED
+Full-name regex rejects Unicode names – international learners cannot sign up (`src/features/auth/signup-fields.ts:24`)
+Evidence: Signup full-name validation supports Unicode letters/marks.
+
+frontend-075 | ⚪ Nit (11) | SOURCE_ADDRESSED
+Password validation rules duplicated between `signup-fields.ts` and `password-rules.ts` (`src/features/account/password-rules.ts`)
+Evidence: Signup imports shared password validation.
+
+frontend-076 | ⚪ Nit (11) | SOURCE_ADDRESSED
+`script.innerHTML` used instead of `script.textContent` for TradingView config (`src/features/prime-landing/components/ui/ForexTicker.tsx:50`)
+Evidence: TradingView JSON configuration uses textContent.
+
+frontend-077 | ⚪ Nit (11) | SOURCE_ADDRESSED
+Tour test harness does not exercise the `scroll` listener cleanup path (`tests/learner-tour.test.cjs`)
+Evidence: Tour cleanup test asserts scroll-listener removal.
+
+frontend-078 | ⚪ Nit (11) | SOURCE_ADDRESSED
+`attemptsQuery` stale time uses TanStack default (0) — fetched on every mount (`src/features/courses/components/quiz-player.tsx:47`)
+Evidence: Quiz attempts staleTime is explicitly 30 seconds.
+
+frontend-079 | ⚪ Nit (11) | SOURCE_ADDRESSED
+One Tap script injected via DOM append (breaks nonce-based CSP) (`src/components/auth/google-one-tap.tsx`)
+Evidence: One Tap script inherits the document script nonce when supplied.
+
+frontend-080 | ⚪ Nit (11) | SOURCE_ADDRESSED
+`dangerouslySetInnerHTML` for JSON-LD uses `JSON.stringify` on server-constructed objects – low risk but worth noting (`src/app/layout.tsx:120`)
+Evidence: JSON-LD serialization escapes less-than characters before inline insertion.

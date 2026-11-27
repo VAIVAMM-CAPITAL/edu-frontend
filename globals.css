@@ -296,3 +296,5 @@
 
 /* Keep upgrade promotions behind the learner onboarding flow. */
 body[data-learner-tour="open"] [data-plan-promotion] { display: none; }
+
+:root { --tour-safe-left: env(safe-area-inset-left, 0px); --tour-safe-right: env(safe-area-inset-right, 0px); }

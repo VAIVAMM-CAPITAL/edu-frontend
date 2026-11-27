@@ -20,7 +20,7 @@ test.describe("training operations — enrolments", () => {
 
         const table = page.getByRole("table");
         await expect(table).toBeVisible();
-        for (const header of ["User", "Course", "Company", "Status", "Enrolled", "Actions"]) {
+        for (const header of ["User", "Course", "Status", "Enrolled", "Actions"]) {
             await expect(table.getByRole("columnheader", { name: header })).toBeVisible();
         }
 
@@ -30,20 +30,19 @@ test.describe("training operations — enrolments", () => {
 
         const lee = table.getByRole("row", { name: /Lee Learner/ });
         await expect(lee).toContainText("Applied SQL for Analysts");
-        await expect(lee).toContainText("Northwind Ltd");
+        await expect(table.getByRole("columnheader", { name: "Company" })).toHaveCount(0);
         await expect(lee).toContainText("Active");
 
         expect(api.unmatched).toEqual([]);
     });
 
-    test("keeps the existing fallbacks for missing names and companies", async ({ page }) => {
+    test("keeps the existing fallback for missing names", async ({ page }) => {
         await adminApi(page);
         await page.goto(URL);
 
         const row = page.getByRole("table").getByRole("row", { name: /noname@example.test/ });
         // No first or last name: the email stands in, as it always has.
         await expect(row).toContainText("noname@example.test");
-        await expect(row).toContainText("N/A");
         await expect(row).toContainText("Completed");
     });
 
@@ -114,7 +113,7 @@ test.describe("training operations — enrolments", () => {
 
         const records = page.getByRole("listitem").filter({ hasText: "Lee Learner" });
         await expect(records).toHaveCount(1);
-        await expect(records).toContainText("Northwind Ltd");
+        await expect(records).not.toContainText("Company");
         await expect(records).toContainText("Active");
         await expect(records.getByRole("button", { name: /Manage/ })).toBeVisible();
 

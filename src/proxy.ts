@@ -39,7 +39,7 @@ const roleBasedRoutes: Record<string, string[]> = {
     PLATFORM_ADMIN: ["/admin", "/instructor"],
     CONTENT_ADMIN: ["/admin/blogs", "/admin/account"],
 };
-const publicPrefixes = ["/courses", "/about", "/contact"];
+const publicPrefixes = ["/courses", "/about", "/contact", "/news"];
 function decodeJwtPayload(token: string): {
     role?: string;
 } | null {
@@ -98,9 +98,6 @@ function route(request: NextRequest): NextResponse {
     if (authRoutes.some(path => pathname === path || pathname.startsWith(path + "/"))) {
         const response = NextResponse.next();
         response.headers.set("Cache-Control", "private, no-store");
-        if (["session_revoked", "session_ended", "session_expired"].includes(request.nextUrl.searchParams.get("reason") ?? "")) {
-            for (const name of ["pk_at", "pk_rt", "pk_lock", "auth-token"]) response.cookies.set(name, "", { path: "/", maxAge: 0, httpOnly: name !== "auth-token", sameSite: "lax" });
-        }
         return response;
     }
 
@@ -119,7 +116,9 @@ function route(request: NextRequest): NextResponse {
         return NextResponse.redirect(new URL(from.startsWith("/signup") ? "/signup" : "/login", request.url));
     }
     if (pathname.startsWith("/learner/checkout")) {
-        return NextResponse.redirect(new URL("/learner/cart", request.url));
+        const cartUrl = request.nextUrl.clone();
+        cartUrl.pathname = "/learner/cart";
+        return NextResponse.redirect(cartUrl);
     }
     if (pathname === "/" ||
         pathname === "/manifest.json" ||
@@ -140,6 +139,7 @@ function route(request: NextRequest): NextResponse {
         "/spotlight",
         "/about",
         "/contact",
+        "/news",
         "/privacy-policy",
     ];
     if (!hasSession) {
@@ -182,7 +182,6 @@ function route(request: NextRequest): NextResponse {
 }
 export const config = {
     matcher: [
-        // Crawler and install files must be reachable without signing in.
-        "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|pdf)$).*)",
+        "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|pdf)$).*)",
     ],
 };

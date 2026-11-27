@@ -1,61 +1,104 @@
 "use client";
-import { useEffect } from "react";
-import { usePathname } from "next/navigation";
-import { apiClient, isSignedInArea, refreshSession } from "@/lib/api/client";
-import { useAuthStore } from "@/lib/store/auth-store";
-import type { User } from "@/features/auth/types";
+import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
+import { isSignedInArea } from '@/lib/api/client';
+import { useAuthStore } from '@/lib/store/auth-store';
+import { bootstrapSecurity, connectSecurityTabs, hasActiveSessionVideo, lockSession, recordSessionActivity, reportVideoFrame, securitySnapshot, sendSessionHeartbeat, stopSessionVideo, syncSecurityFromStorage } from '@/lib/session-security';
+import type { User } from '@/features/auth/types';
 
-/** Access tokens last 15 minutes; renew a little earlier while the tab is open. */
-const REFRESH_EVERY_MS = 10 * 60 * 1000;
-
-/**
- * The server is the source of truth for who is signed in. On signed-in pages
- * the session is confirmed once per load: a valid session (re)fills the
- * profile, so the header and the learner's courses always show; an invalid
- * one goes to sign-in (handled by the API client) instead of leaving empty
- * pages. While a profile is held, the short-lived access token is renewed.
- */
+/** Wall-clock deadlines survive background throttling, sleep, route changes and tab changes. */
 export function SessionKeepAlive() {
-    const pathname = usePathname();
-    const isHydrated = useAuthStore((state) => state.isHydrated);
-    const signedIn = useAuthStore((state) => state.isHydrated && !!state.user);
-    const setUser = useAuthStore((state) => state.setUser);
-    const clearSession = useAuthStore((state) => state.clearSession);
-    const inSignedInArea = isSignedInArea(pathname ?? "");
-
+    const pathname = usePathname() ?? '';
+    const hydrated = useAuthStore(s => s.isHydrated);
+    const user = useAuthStore(s => s.user);
+    const userId = user?.id;
+    const privatePage = isSignedInArea(pathname);
+    const authPage = /^\/(login|signup|forgot-password|reset-password|verify-email)/.test(pathname);
+    useEffect(() => connectSecurityTabs(), []);
     useEffect(() => {
-        if (!isHydrated || (!signedIn && !inSignedInArea)) return;
-        let cancelled = false;
-        apiClient
-            .get<User>("/auth/me")
-            .then(({ data }) => {
-                if (!cancelled && data) setUser({ ...(useAuthStore.getState().user ?? {}), ...data });
-            })
-            .catch((error) => {
-                // 401 after a failed refresh: the API client has already sent the user to sign in.
-                if (!cancelled && error?.response?.status === 401) clearSession();
-            });
-        return () => {
-            cancelled = true;
-        };
-    }, [isHydrated, signedIn, inSignedInArea, setUser, clearSession]);
-
+        if (!hydrated || authPage || (!userId && !privatePage)) return;
+        let done = false;
+        void bootstrapSecurity(userId, user?.email).then(profile => {
+            if (!done && profile && securitySnapshot().status === 'active' && securitySnapshot().userId === profile.id) useAuthStore.getState().setUser(profile);
+        });
+        return () => { done = true; };
+    }, [hydrated, userId, privatePage, authPage]);
     useEffect(() => {
-        if (!signedIn) return;
-        const timer = window.setInterval(() => {
-            refreshSession().then((ok) => {
-                if (!ok) clearSession();
-            });
-        }, REFRESH_EVERY_MS);
-        const onVisible = () => {
-            if (document.visibilityState === "visible") void refreshSession();
+        const update = (event: Event) => useAuthStore.getState().setUser((event as CustomEvent<User>).detail);
+        window.addEventListener('pk-session-user', update);
+        return () => window.removeEventListener('pk-session-user', update);
+    }, []);
+    useEffect(() => {
+        if (!hydrated || (!userId && !privatePage) || authPage) return;
+        let lastInteraction = 0, lastHeartbeat = 0, lastCheck = Date.now(), wasPlaying = false;
+        let trailing: ReturnType<typeof setTimeout> | undefined;
+        let focusCheck: ReturnType<typeof setTimeout> | undefined;
+        const touchServer = () => { lastHeartbeat = Date.now(); void sendSessionHeartbeat(); };
+        const activity = (event: Event) => {
+            if (!event.isTrusted) return;
+            const now = Date.now();
+            if (now - lastInteraction < 250) return;
+            lastInteraction = now;
+            if (!recordSessionActivity()) return;
+            if (now - lastHeartbeat >= 15000) touchServer();
+            clearTimeout(trailing);
+            trailing = setTimeout(touchServer, 1000); // Flush the last interaction after a burst.
         };
-        document.addEventListener("visibilitychange", onVisible);
+        const timeUpdate = (event: Event) => {
+            const video = event.target as HTMLVideoElement;
+            if (!video.matches?.('video[data-session-protected]')) return;
+            if (!video.paused && !video.ended && video.readyState >= 3) reportVideoFrame(video.dataset.sessionProtected!, video.currentTime);
+        };
+        const stopped = (event: Event) => {
+            const video = event.target as HTMLVideoElement;
+            if (video.matches?.('video[data-session-protected]')) stopSessionVideo(video.dataset.sessionProtected!);
+        };
+        const tick = () => {
+            syncSecurityFromStorage();
+            const current = securitySnapshot();
+            if (!current.verified || current.status !== 'active' || !current.userId) return;
+            // Check expiry before handling focus/activity, so waking an old tab cannot silently unlock it.
+            if (Date.now() >= current.expiresAt) { void lockSession(); return; }
+            const playing = hasActiveSessionVideo();
+            if (playing && (!wasPlaying || Date.now() - lastHeartbeat >= 60000)) touchServer();
+            if (!playing && wasPlaying) { recordSessionActivity(); touchServer(); }
+            wasPlaying = playing;
+            if (Date.now() - lastCheck >= 60000) {
+                lastCheck = Date.now();
+                void bootstrapSecurity(current.userId, current.email); // Validation only: never extends lastActiveAt.
+            }
+        };
+        const visible = () => {
+            if (document.visibilityState === 'visible') {
+                tick();
+                const current = securitySnapshot();
+                if (current.status === 'locked') void lockSession();
+                else if (current.status === 'active') {
+                    // Coalesce paired focus/visibility events, but never drop a security check.
+                    clearTimeout(focusCheck);
+                    focusCheck = setTimeout(() => {
+                        lastCheck = Date.now();
+                        void bootstrapSecurity(current.userId ?? undefined, current.email);
+                    }, 100);
+                }
+            }
+        };
+        const events = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'];
+        events.forEach(name => document.addEventListener(name, activity, { capture: true, passive: true }));
+        document.addEventListener('timeupdate', timeUpdate, true);
+        const stopEvents = ['pause', 'ended', 'waiting', 'stalled', 'emptied'];
+        stopEvents.forEach(name => document.addEventListener(name, stopped, true));
+        document.addEventListener('visibilitychange', visible);
+        window.addEventListener('focus', visible);
+        const timer = setInterval(tick, 1000);
+        tick();
         return () => {
-            window.clearInterval(timer);
-            document.removeEventListener("visibilitychange", onVisible);
+            clearInterval(timer); clearTimeout(trailing); clearTimeout(focusCheck);
+            events.forEach(name => document.removeEventListener(name, activity, true));
+            document.removeEventListener('timeupdate', timeUpdate, true);
+            stopEvents.forEach(name => document.removeEventListener(name, stopped, true));
+            document.removeEventListener('visibilitychange', visible); window.removeEventListener('focus', visible);
         };
-    }, [signedIn, clearSession]);
-
+    }, [hydrated, userId, privatePage, authPage]);
     return null;
 }

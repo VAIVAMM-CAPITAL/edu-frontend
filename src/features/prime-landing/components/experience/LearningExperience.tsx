@@ -27,7 +27,7 @@ export function LearningExperience() {
             <div className={styles.glow} aria-hidden="true" />
             <div className={styles.window}>
                 <div className={styles.toolbar}>
-                    <span className={styles.lockup}><Image src="/brand/phantom-king-crown.png" alt="" width={32} height={27} />PHANTOM KING</span>
+                    <span className={styles.lockup}><Image src="/brand/phantom-king-crown-2026.png" alt="" width={32} height={27} />PHANTOM KING</span>
                     <span className={styles.tourLabel}>Interactive product tour</span>
                 </div>
                 <div role="group" aria-label="Explore the learning experience" className={styles.tabs}>

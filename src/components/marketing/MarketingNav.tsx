@@ -89,14 +89,19 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
         }}
         aria-label="Primary"
       >
+        {/*
+          Logo | links | actions. The full link row only appears from 1280px, where it
+          fits with room to spare (e2e/header-layout.spec.ts checks every width);
+          below that the menu button holds the links.
+        */}
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          {/* Small screens: menu button sits left of the logo. */}
+          {/* Small and mid-size screens: menu button sits left of the logo. */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <Button
               type="button"
               variant="outline"
               size="icon"
-              className="h-9 w-9 rounded-full border-[var(--nav-border)] bg-transparent text-current lg:hidden"
+              className="h-10 w-10 rounded-full border-[var(--nav-border)] bg-transparent text-current xl:hidden"
               aria-expanded={menuOpen}
               aria-controls="marketing-nav-menu"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -109,11 +114,11 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
               className="inline-flex shrink-0 items-center bg-transparent"
               aria-label="Phantom King home"
             >
-              <BrandLogo collapseOnMobile priority />
+              <BrandLogo collapseOnMobile compactTagline priority />
             </Link>
           </div>
 
-          <ul className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex xl:gap-1">
+          <ul className="hidden min-w-0 flex-1 items-center justify-center gap-2 xl:flex">
             {PRIMARY_NAV.map((item) => {
               const active = pathname === item.href;
               return (
@@ -122,10 +127,11 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
                     asChild
                     variant="ghost"
                     size="sm"
-                    className={`rounded-full px-2.5 text-[13px] font-medium xl:px-4 text-current hover:bg-[var(--nav-surface)] hover:text-current ${active ? "bg-[var(--nav-surface)]" : "opacity-80 hover:opacity-100"}`}
+                    className={`h-10 whitespace-nowrap rounded-full px-3 text-[13px] font-medium min-[1440px]:px-4 text-current hover:bg-[var(--nav-surface)] hover:text-current ${active ? "bg-[var(--nav-surface)]" : "opacity-80 hover:opacity-100"}`}
                   >
                     <a
                       href={item.href}
+                      title={item.fullLabel}
                       onClick={(e) => {
                         e.preventDefault();
                         navigate(item.href);
@@ -142,18 +148,18 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
 
           {/* Cart and theme everywhere; region + CTA on desktop */}
           <div className="flex shrink-0 items-center gap-2">
-            {showCart && <CartLink className="h-9 rounded-full border-[var(--nav-border)] text-inherit hover:bg-[var(--nav-surface)]" />}
-            <ModeToggle className="h-9 w-9 rounded-full text-current hover:bg-[var(--nav-surface)] hover:text-current" />
+            {showCart && <CartLink compact className="h-10 rounded-full border-[var(--nav-border)] text-inherit hover:bg-[var(--nav-surface)]" />}
+            <ModeToggle className="h-10 w-10 rounded-full text-current hover:bg-[var(--nav-surface)] hover:text-current" />
             <div className="hidden items-center gap-2 lg:flex">
               <MarketSelector tone="dark" />
               {/* On mid-size screens sign-in stays in the hero and the menu, so the links keep their room. */}
-              {authKnown && !signedIn && <Button asChild variant="ghost" size="sm" className="hidden h-11 rounded-full text-current xl:inline-flex"><Link href="/login">Sign in</Link></Button>}
+              {authKnown && !signedIn && <Button asChild variant="ghost" size="sm" className="hidden h-10 whitespace-nowrap rounded-full px-3 text-current xl:inline-flex"><Link href="/login">Sign in</Link></Button>}
               {authKnown ? (
-                <Button asChild size="sm" className="h-11 rounded-full px-4">
+                <Button asChild size="sm" className="h-10 whitespace-nowrap rounded-full px-4">
                   <Link href={signedIn ? home.href : "/signup"}>{signedIn ? home.label : "Start learning"}</Link>
                 </Button>
               ) : (
-                <span aria-hidden="true" className="inline-block h-11 w-[8.5rem] rounded-full" />
+                <span aria-hidden="true" className="inline-block h-10 w-[8.5rem] rounded-full" />
               )}
             </div>
           </div>
@@ -165,7 +171,7 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
           <>
             <motion.button
               type="button"
-              className="fixed inset-0 z-[60] bg-black/40 lg:hidden"
+              className="fixed inset-0 z-[60] bg-black/40 xl:hidden"
               aria-label="Close menu overlay"
               onClick={() => setMenuOpen(false)}
               initial={{ opacity: 0 }}
@@ -175,7 +181,7 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
             />
             <motion.div
               id="marketing-nav-menu"
-              className="fixed inset-x-4 top-[4.5rem] z-[70] max-h-[calc(100svh-6rem)] overflow-y-auto rounded-xl border p-3 shadow-xl lg:hidden"
+              className="fixed inset-x-4 top-[4.5rem] z-[70] max-h-[calc(100svh-6rem)] overflow-y-auto rounded-xl border p-3 shadow-xl sm:right-auto sm:w-[22rem] xl:hidden"
               style={{ backgroundColor: "var(--surface-ink)", borderColor: "var(--nav-border)", color: "var(--text-primary)" }}
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -193,7 +199,7 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
                           navigate(item.href);
                         }}
                       >
-                        {item.label}
+                        {item.fullLabel ?? item.label}
                       </a>
                     </Button>
                   </li>

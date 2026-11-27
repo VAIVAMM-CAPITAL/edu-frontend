@@ -52,7 +52,7 @@ export function QuizReadyDialog({ quiz, open, onStart, onLater }: { quiz: ReadyQ
 
 /** Stays at the top of the lesson until the quiz is passed, so it can't be missed. */
 export function QuizReadyBar({ quiz, onStart }: { quiz: ReadyQuiz; onStart: () => void }) {
-    return (<div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#b8923a] bg-gradient-to-r from-[#f4efe4] to-[#efe2c2] px-4 py-3 shadow-sm dark:from-[#3a3223] dark:to-[#4a3d22]">
+    return (<div role="region" aria-label="Quiz readiness" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#b8923a] bg-gradient-to-r from-[#f4efe4] to-[#efe2c2] px-4 py-3 shadow-sm dark:from-[#3a3223] dark:to-[#4a3d22]">
       <div className="flex min-w-0 items-center gap-3">
         <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#cda851] text-[#1b1a17]">
           <ClipboardCheck className="h-5 w-5"/>
@@ -97,7 +97,7 @@ export function ModuleCompletePanel({ courseId, score }: { courseId: string; sco
 
 /** Module finished: the learner's certificate is ready to download. */
 export function CertificateReadyCard({ certificate, accountId, nextModule }: { certificate: Certificate; accountId?: string; nextModule?: { courseId: string; title: string; unlocked: boolean } | null }) {
-    return (<div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ls-ok,#16794a)] bg-[var(--ls-ok-tint,#e7f4ec)] px-4 py-3">
+    return (<div role="region" aria-label="Quiz readiness" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ls-ok,#16794a)] bg-[var(--ls-ok-tint,#e7f4ec)] px-4 py-3">
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--ls-ok,#16794a)] text-white"><Award className="h-5 w-5"/></span>
         <div className="min-w-0">

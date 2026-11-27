@@ -48,31 +48,32 @@ export function LearnerNavbar() {
     ];
     // Same bar as the public site (logo, height, width, pill links), with the learner's own links.
     return (<header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
         <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
-          <span data-tour="mobile-menu" className="md:hidden"><MobileNavDrawer items={drawerItems} title={<BrandLogo size="sm"/>}/></span>
-          {pathname.split("/").length > 3 && (<Button variant="ghost" size="sm" className="hidden items-center gap-1 text-muted-foreground hover:text-foreground xl:flex" onClick={() => router.back()}>
+          <span data-tour="mobile-menu" className="lg:hidden"><MobileNavDrawer hideFrom="lg" items={drawerItems} title={<BrandLogo size="sm"/>}/></span>
+          {pathname.split("/").length > 3 && (<Button variant="ghost" size="sm" className="hidden h-10 items-center gap-1 text-muted-foreground hover:text-foreground min-[1440px]:flex" onClick={() => router.back()}>
               <ArrowLeft className="h-4 w-4"/>
               <span>Back</span>
             </Button>)}
           <Link href="/learner/dashboard" aria-label="Phantom King, my dashboard" className="inline-flex shrink-0 items-center">
-            <BrandLogo collapseOnMobile priority/>
+            <BrandLogo collapseOnMobile compactTagline priority/>
           </Link>
         </div>
 
-        <nav aria-label="Learning" className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 md:flex xl:gap-1">
-          {LEARNER_NAV.map((item) => (<Button key={item.href} asChild variant="ghost" size="sm" className={cn("rounded-full px-3 text-[13px] font-medium xl:px-4", item.wideOnly && "hidden lg:inline-flex", isActive(item.href)
+        {/* Links from 1024px, where they fit with room to spare (e2e/header-layout.spec.ts checks every width). */}
+        <nav aria-label="Learning" className="hidden min-w-0 flex-1 items-center justify-center gap-2 lg:flex">
+          {LEARNER_NAV.map((item) => (<Button key={item.href} asChild variant="ghost" size="sm" className={cn("h-10 whitespace-nowrap rounded-full px-3 text-[13px] font-medium min-[1440px]:px-4", isActive(item.href)
                 ? "bg-primary/10 text-primary hover:bg-primary/15"
                 : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
               <Link href={item.href} data-tour={item.tour} aria-current={isActive(item.href) ? "page" : undefined}>{item.label}</Link>
             </Button>))}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <PlanMemberBadge className="hidden xl:inline-flex" />
-          <span data-tour="cart"><CartLink className="h-9 rounded-full" /></span>
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <PlanMemberBadge className="hidden min-[1440px]:inline-flex" />
+          <span data-tour="cart"><CartLink compact className="h-10 rounded-full" /></span>
           <LearnerTour />
-          <ModeToggle className="h-9 w-9 rounded-full" />
+          <ModeToggle className="h-10 w-9 rounded-full sm:w-10" />
 
           {user && (<DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -120,19 +121,12 @@ export function LearnerNavbar() {
                 {user.role === "LEARNER" && !pathname.includes("/watch") && <DropdownMenuItem onSelect={() => window.dispatchEvent(new Event(LEARNER_TOUR_EVENT))}>
                   <CircleHelp className="mr-2 h-4 w-4" aria-hidden="true" /><span>Quick website tour</span>
                 </DropdownMenuItem>}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/" className="cursor-pointer">
-                    <Globe className="mr-2 h-4 w-4"/>
-                    <span>Phantom King website</span>
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-destructive focus:text-destructive">
-                  <LogOut className="mr-2 h-4 w-4"/>
-                  <span>Log out</span>
-                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>)}
+          {user && (<Button type="button" variant="ghost" size="sm" onClick={handleLogout} aria-label="Log out" title="Log out" className="h-10 w-9 shrink-0 gap-1.5 whitespace-nowrap rounded-full px-0 text-destructive sm:w-10 xl:w-auto xl:px-3 hover:bg-destructive/10 hover:text-destructive sm:px-3 dark:text-[#f2a097] dark:hover:bg-[#f2a097]/15 dark:hover:text-[#f8c1ba]">
+              <LogOut className="h-4 w-4" aria-hidden="true"/>
+              <span className="hidden text-[13px] font-medium xl:inline">Log out</span>
+            </Button>)}
         </div>
       </div>
     </header>);

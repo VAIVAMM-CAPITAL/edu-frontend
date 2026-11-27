@@ -1,4 +1,5 @@
 "use client";
+import { MARKETS } from "@/lib/market";
 import { useEffect, useState } from "react";
 import { Copy, Megaphone, RefreshCw, Sparkles, MoreHorizontal, Pencil, Plus, Power, PowerOff, Search, Tag, Trash2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import {
 } from "@/components/learning/learning-surface";
 import { OpsList, OpsPager, ResultCount, type OpsColumn } from "@/components/learning/ops-list";
 import { StatusPill } from "@/components/learning/status-pill";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useCoupons, useDeleteCoupon, useStopAdvertisingCoupon, useToggleCouponStatus } from "@/features/coupons/hooks";
 import { AdvertiseCouponDialog } from "@/features/coupons/components/advertise-coupon-dialog";
@@ -27,10 +29,47 @@ import { GenerateCouponsDialog } from "@/features/coupons/components/generate-co
 import { CouponFormDialog } from "@/features/coupons/components/coupon-form-dialog";
 import { toast } from "sonner";
 import type { Coupon } from "@/features/coupons/types";
+import { useAdminPlans } from "@/features/plans/plans.api";
 
 const formatDate = (date: string) => new Date(date).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+/** "24 Nov 26": compact, for the table; the hover shows the full date and time. */
+const formatShortDate = (date: string) => new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" });
 const formatTime = (date: string) => new Date(date).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 const amountLabel = (amount: string) => `${Number(amount).toLocaleString()} in coupon currency`;
+const amountShort = (amount: string) => Number(amount).toLocaleString();
+
+const AUDIENCE_LABEL: Record<string, string> = { PUBLIC: "Public site", INTERNAL: "Signed-in members" };
+/** "Public", "Members" or "Everyone". */
+const audienceShort = (audiences: string[] = ["PUBLIC", "INTERNAL"]) => (audiences.length > 1 ? "All" : audiences[0] === "PUBLIC" ? "Public" : "Members");
+/** "US", "US, IN", "IN +2" or "Global". */
+const countriesShort = (markets?: string[] | null) => {
+    if (!markets?.length) return "Global";
+    // Always in the site's country order, whatever order they were picked in.
+    const ordered = MARKETS.map((market) => market.code).filter((code) => markets.includes(code));
+    return ordered.length <= 2 ? ordered.join(", ") : `${ordered[0]} +${ordered.length - 1}`;
+};
+const countriesFull = (markets?: string[] | null) => (!markets?.length ? "Every country" : MARKETS.filter((market) => markets.includes(market.code)).map((market) => `${market.flag} ${market.name}`).join(", "));
+
+/**
+ * A one-line summary pill; hovering or focusing it shows the full details in the
+ * site's white speech-bubble tooltip. Screen readers get the details inline.
+ */
+function SummaryPill({ label, details, tone = "neutral", dot, testId }: { label: string; details: React.ReactNode; tone?: "neutral" | "ok" | "risk"; dot?: "on" | "off"; testId?: string }) {
+    const tones = {
+        neutral: "border-[var(--ls-divider)] bg-[var(--ls-paper-quiet)] text-[var(--ls-ink)]",
+        ok: "border-emerald-600/25 bg-emerald-600/10 text-emerald-800 dark:text-emerald-300",
+        risk: "border-destructive/30 bg-destructive/10 text-destructive",
+    } as const;
+    return (
+        <InfoTooltip content={<div className="space-y-1 text-left text-xs leading-relaxed">{details}</div>} side="top">
+            <button type="button" data-testid={testId} className={`inline-flex max-w-[11rem] items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ls-accent)] ${tones[tone]}`}>
+                {dot && <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot === "on" ? "bg-emerald-500" : "bg-[var(--ls-ink-quiet)]/60"}`} />}
+                <span className="truncate">{label}</span>
+                <span className="sr-only">. {details}</span>
+            </button>
+        </InfoTooltip>
+    );
+}
 
 export default function AdminCouponsPage() {
     const [search, setSearch] = useState("");
@@ -39,6 +78,8 @@ export default function AdminCouponsPage() {
     const [page, setPage] = useState(1);
     const [generateOpen, setGenerateOpen] = useState(false);
     const [now, setNow] = useState(() => Date.now());
+    const adminPlans = useAdminPlans();
+    const activePlanCount = (adminPlans.data?.data ?? []).filter((plan) => plan.isActive).length;
     const [timeZone, setTimeZone] = useState("");
     useEffect(() => { setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone); }, []);
     useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
@@ -80,70 +121,108 @@ export default function AdminCouponsPage() {
 
     const columns: OpsColumn<Coupon>[] = [
         {
-            key: "code", header: "Coupon code", primary: true,
-            cell: coupon => <span className="inline-flex items-center gap-1.5">
-                <span className="select-all font-mono text-sm font-semibold tracking-wide">{coupon.couponCode}</span>
-                <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" title={`Copy ${coupon.couponCode}`} aria-label={`Copy ${coupon.couponCode}`} onClick={() => void copyCode(coupon.couponCode)}><Copy className="h-3.5 w-3.5" aria-hidden="true" /></Button>
-            </span>,
+            key: "code", header: "Coupon code", primary: true, nowrap: true,
+            cell: coupon => (
+                <InfoTooltip content={<span><span className="font-mono font-semibold">{coupon.couponCode}</span><br />Click to copy the code</span>} side="top">
+                    <button type="button" onClick={() => void copyCode(coupon.couponCode)} aria-label={`Copy ${coupon.couponCode}`} className="inline-flex max-w-[10.5rem] items-center gap-1.5 rounded-md font-mono text-[13px] font-semibold tracking-wide text-[var(--ls-ink)] outline-none hover:text-[var(--ls-accent-ink)] focus-visible:ring-2 focus-visible:ring-[var(--ls-accent)]">
+                        <span className="truncate">{coupon.couponCode}</span>
+                        <Copy className="h-3 w-3 shrink-0 opacity-50" aria-hidden="true" />
+                    </button>
+                </InfoTooltip>
+            ),
         },
         {
-            key: "status", header: "Status", badge: true,
+            key: "status", header: "Status", badge: true, nowrap: true,
             cell: coupon => {
                 // Expired when the end date has passed or every use is taken (the server applies the same rule).
                 const ended = new Date(coupon.validTill).getTime() <= now;
                 const expired = ended || !!coupon.usedUp;
                 const future = new Date(coupon.validFrom).getTime() > now;
-                return <div className="space-y-1">
-                    <StatusPill tone={expired ? "risk" : !coupon.isScheduled ? "neutral" : future ? "warn" : "ok"}>
-                        {expired ? "Expired" : !coupon.isScheduled ? "Inactive" : future ? "Scheduled" : "Active"}
-                    </StatusPill>
-                    {expired ? <div className="text-xs">{ended ? "End date passed" : "All uses taken"}</div> : null}
-                </div>;
+                const label = expired ? "Expired" : !coupon.isScheduled ? "Inactive" : future ? "Scheduled" : "Active";
+                const pill = <StatusPill tone={expired ? "risk" : !coupon.isScheduled ? "neutral" : future ? "warn" : "ok"}>{label}</StatusPill>;
+                return expired ? (
+                    <InfoTooltip content={ended ? "End date passed" : "All uses taken"} side="top">
+                        <button type="button" className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--ls-accent)]">{pill}<span className="sr-only">: {ended ? "End date passed" : "All uses taken"}</span></button>
+                    </InfoTooltip>
+                ) : pill;
             },
         },
         {
-            key: "discount", header: "Discount",
-            cell: coupon => <div className="space-y-1 whitespace-normal">
-                <div className="font-semibold text-[var(--ls-ink)]">{coupon.discountType === "PERCENTAGE" ? `${Number(coupon.discountValue)}% off` : amountLabel(coupon.discountValue)}</div>
-                <div className="text-xs leading-relaxed">{coupon.maxDiscountAmount ? `Cap: ${amountLabel(coupon.maxDiscountAmount)}` : "No discount cap"}</div>
-                {coupon.minPurchaseAmount && <div className="text-xs leading-relaxed">Minimum: {amountLabel(coupon.minPurchaseAmount)}</div>}
-            </div>,
+            key: "discount", header: "Discount", nowrap: true,
+            cell: coupon => (
+                <InfoTooltip side="top" content={<div className="space-y-1 text-xs">
+                    <p className="font-semibold">{coupon.discountType === "PERCENTAGE" ? `${Number(coupon.discountValue)}% off` : amountLabel(coupon.discountValue)}</p>
+                    <p>{coupon.maxDiscountAmount ? `Cap: ${amountLabel(coupon.maxDiscountAmount)}` : "No discount cap"}</p>
+                    {coupon.minPurchaseAmount && <p>Minimum purchase: {amountLabel(coupon.minPurchaseAmount)}</p>}
+                </div>}>
+                    <span className="block text-left leading-snug" tabIndex={0}>
+                        <span className="block font-semibold text-[var(--ls-ink)]">{coupon.discountType === "PERCENTAGE" ? `${Number(coupon.discountValue)}% off` : `${amountShort(coupon.discountValue)} off`}</span>
+                        <span className="block text-xs">{coupon.maxDiscountAmount ? `Cap ${amountShort(coupon.maxDiscountAmount)}` : "No cap"}</span>
+                        {coupon.minPurchaseAmount && <span className="block text-xs">Min {amountShort(coupon.minPurchaseAmount)}</span>}
+                    </span>
+                </InfoTooltip>
+            ),
         },
         {
-            key: "valid", header: "Validity",
-            cell: coupon => <div className="space-y-1 whitespace-normal text-xs leading-relaxed tabular-nums">
-                <div><span className="mr-2 inline-block w-7 text-[var(--ls-ink-quiet)]">From</span><span className="text-[var(--ls-ink)]">{formatDate(coupon.validFrom)}</span><span className="ml-2">{formatTime(coupon.validFrom)}</span></div>
-                <div><span className="mr-2 inline-block w-7 text-[var(--ls-ink-quiet)]">Until</span><span className="text-[var(--ls-ink)]">{formatDate(coupon.validTill)}</span><span className="ml-2">{formatTime(coupon.validTill)}</span></div>
-            </div>,
+            key: "valid", header: "Validity", nowrap: true,
+            cell: coupon => (
+                <InfoTooltip side="top" content={<div className="space-y-1 text-xs tabular-nums">
+                    <p>From {formatDate(coupon.validFrom)}, {formatTime(coupon.validFrom)}</p>
+                    <p>Until {formatDate(coupon.validTill)}, {formatTime(coupon.validTill)}</p>
+                </div>}>
+                    <span className="block text-left text-xs leading-snug tabular-nums" tabIndex={0}>
+                        <span className="block text-[var(--ls-ink)]">{formatShortDate(coupon.validFrom)}</span>
+                        <span className="block"><span aria-hidden="true">→ </span><span className="sr-only">to </span>{formatShortDate(coupon.validTill)}</span>
+                    </span>
+                </InfoTooltip>
+            ),
         },
         {
-            key: "usage", header: "Redemptions",
-            cell: coupon => <div className="min-w-24 space-y-1.5 whitespace-normal">
-                <div className="tabular-nums"><span className="font-medium text-[var(--ls-ink)]">{coupon.usageCount}</span><span className="text-xs">{coupon.usageLimit ? ` / ${coupon.usageLimit} used` : " used · no total limit"}</span></div>
-                {coupon.usageLimit && <div className="h-1 overflow-hidden rounded-full bg-[var(--ls-divider)]" aria-hidden="true"><div className="h-full rounded-full bg-[var(--ls-accent-ink)]" style={{ width: `${Math.min(100, coupon.usageCount / coupon.usageLimit * 100)}%` }} /></div>}
-                <div className="text-xs">{coupon.usageLimitPerUser} per user</div>
-            </div>,
+            key: "usage", header: "Uses", nowrap: true,
+            cell: coupon => (
+                <div className="inline-block w-16 space-y-1 text-left align-middle leading-snug">
+                    <div className="tabular-nums"><span className="font-medium text-[var(--ls-ink)]">{coupon.usageCount}</span><span className="text-xs">{coupon.usageLimit ? ` / ${coupon.usageLimit}` : " · no limit"}</span></div>
+                    {coupon.usageLimit && <div className="h-1 overflow-hidden rounded-full bg-[var(--ls-divider)]" aria-hidden="true"><div className="h-full rounded-full bg-[var(--ls-accent-ink)]" style={{ width: `${Math.min(100, coupon.usageCount / coupon.usageLimit * 100)}%` }} /></div>}
+                    <div className="text-xs">{coupon.usageLimitPerUser} per user</div>
+                </div>
+            ),
         },
         {
-            key: "website", header: "Website",
+            key: "website", header: "Website", nowrap: true,
             cell: coupon => {
                 const until = coupon.advertisedUntil ? new Date(coupon.advertisedUntil).getTime() : 0;
                 const live = until > now && coupon.isScheduled && new Date(coupon.validTill).getTime() > now && !coupon.usedUp;
-                if (!coupon.advertisedUntil) return <span className="text-xs">Not advertised</span>;
-                return <div className="space-y-1 whitespace-normal text-xs leading-relaxed">
-                    <StatusPill tone={live ? "ok" : "neutral"}>{live ? "On the website" : until <= now ? "Advert ended" : coupon.usedUp || new Date(coupon.validTill).getTime() <= now ? "Hidden: coupon expired" : "Waiting to go live"}</StatusPill>
-                    <div>{(coupon.audiences ?? ["PUBLIC", "INTERNAL"]).map((audience) => audience === "PUBLIC" ? "Public site" : "Internal users").join(" · ")}</div>
-                    <div>{coupon.plans?.length ? `Plans pop-up: ${coupon.plans.map((plan) => plan.name).join(", ")}` : "Not shown"} · until {formatDate(coupon.advertisedUntil)}</div>
-                </div>;
+                const state = !coupon.advertisedUntil ? "Not advertised" : live ? "On the website" : until <= now ? "Advert ended" : coupon.usedUp || new Date(coupon.validTill).getTime() <= now ? "Hidden: coupon expired" : "Waiting to go live";
+                const audiences = coupon.audiences ?? ["PUBLIC", "INTERNAL"];
+                return (
+                    <SummaryPill
+                        testId="coupon-website-pill"
+                        tone={live ? "ok" : "neutral"}
+                        dot={live ? "on" : "off"}
+                        label={`${audienceShort(audiences)} • ${countriesShort(coupon.markets)}`}
+                        details={<>
+                            <p className="font-semibold">{state}</p>
+                            <p>For: {audiences.map((audience) => AUDIENCE_LABEL[audience] ?? audience).join(" and ")}</p>
+                            <p data-testid="coupon-countries-cell">Countries: {countriesFull(coupon.markets)}</p>
+                            {coupon.advertisedUntil && <p>Plan pop-up: {coupon.plans?.length ? coupon.plans.map((plan) => plan.name).join(", ") : "not shown"} · until {formatDate(coupon.advertisedUntil)}</p>}
+                        </>}
+                    />
+                );
             },
         },
         {
-            key: "applies", header: "Applies to",
+            key: "applies", header: "Applies to", nowrap: true,
             cell: coupon => {
                 const plans = coupon.targetPlans?.length ? coupon.targetPlans : coupon.plans ?? [];
-                return <div className="max-w-56 space-y-1 whitespace-normal text-xs leading-relaxed">
-                    {plans.length ? <><div className="font-medium text-[var(--ls-ink)]">{plans.map((plan) => plan.name).join(", ")}</div><div>Plan checkout only</div></> : <><div className="font-medium text-destructive">No plan</div><div>Edit to choose its plans</div></>}
-                </div>;
+                const label = !plans.length ? "No plan" : plans.length === 1 ? plans[0].name : plans.length >= activePlanCount && activePlanCount > 1 ? "All plans" : `${plans.length} Plans`;
+                return (
+                    <SummaryPill
+                        testId="coupon-plans-pill"
+                        tone={plans.length ? "neutral" : "risk"}
+                        label={label}
+                        details={plans.length ? <><p className="font-semibold">Plan checkout only</p>{plans.map((plan) => <p key={plan.planId}>{plan.name}</p>)}</> : <p>No plan chosen yet. Edit the coupon to choose its plans.</p>}
+                    />
+                );
             },
         },
     ];
@@ -201,14 +280,15 @@ export default function AdminCouponsPage() {
                     <OpsList
                         caption={`Discount coupons, page ${pagination?.page ?? 1} of ${pagination?.totalPages ?? 1}`}
                         columns={columns}
+                        fit
                         rows={coupons}
                         getRowKey={(coupon) => coupon.couponId}
                         isFetching={isFetching}
-                        breakpoint="lg"
+                        breakpoint="xl"
                         renderActions={(coupon) => (
-                            <div className="flex items-center gap-1"><Button variant="outline" size="sm" onClick={() => handleEdit(coupon)}><Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Edit</Button><DropdownMenu>
+                            <div className="flex items-center gap-1"><Button variant="outline" size="icon" className="h-8 w-8" aria-label="Edit" onClick={() => handleEdit(coupon)}><Pencil className="h-3.5 w-3.5" aria-hidden="true" /></Button><DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="sm">
+                                    <Button variant="ghost" size="icon" className="h-8 w-8">
                                         <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
                                         <span className="sr-only">
                                             Actions for {coupon.couponCode}

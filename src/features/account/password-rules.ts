@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Mirrors the API's rule (signup, reset and change password). */
-export const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/;
+export const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])\S{8,128}(?![\s\S])/;
 export const PASSWORD_HISTORY_DEPTH = 3;
 
 export const newPasswordSchema = z

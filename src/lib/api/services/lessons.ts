@@ -31,7 +31,7 @@ export interface QuizAttemptResult {
         quizQuestionId: string;
         selectedIndex: number;
         correct: boolean;
-        /** Revealed once the quiz is passed or no attempts remain. */
+        /** Revealed after submission for review; never included in an unsubmitted learner quiz. */
         correctIndex: number | null;
         explanation: string | null;
     }[];

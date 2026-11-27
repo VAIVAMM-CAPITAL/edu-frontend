@@ -14,13 +14,14 @@ function EmailVerificationContent() {
     useEffect(() => { setReturnPath(safeReturnPath(searchParams.get("redirect")) ?? readAuthReturn()); }, [searchParams]);
     const token = searchParams.get("token");
     const verifyEmail = useVerifyEmail();
-    const verifyStarted = useRef(false);
+    const verifyStarted = useRef<string | null>(null);
+    const verify = verifyEmail.mutate;
     useEffect(() => {
-        if (token && !verifyStarted.current) {
-            verifyStarted.current = true;
-            verifyEmail.mutate(token);
+        if (token && verifyStarted.current !== token) {
+            verifyStarted.current = token;
+            verify(token);
         }
-    }, [token, verifyEmail]);
+    }, [token, verify]);
     if (!token) {
         return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-md">

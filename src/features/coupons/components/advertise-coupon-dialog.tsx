@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Megaphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useAdvertiseCoupon } from "@/features/coupons/hooks";
+import { useAdvertiseCoupon, useCouponPlanLinks } from "@/features/coupons/hooks";
 import { useAdminPlans } from "@/features/plans/plans.api";
 import type { Coupon } from "@/features/coupons/types";
 
@@ -18,6 +18,14 @@ const formatDay = (date: Date) => date.toLocaleDateString("en-GB", { weekday: "s
 export function AdvertiseCouponDialog({ coupon, open, onOpenChange }: { coupon: Coupon | null; open: boolean; onOpenChange: (open: boolean) => void }) {
     const plans = useAdminPlans();
     const advertise = useAdvertiseCoupon();
+    const links = useCouponPlanLinks(open);
+    /** Another coupon's live offer on this plan for an audience this coupon also serves (ended offers never count). */
+    const heldBy = (planId: string) =>
+        (links.data ?? []).find((link) =>
+            link.planId === planId && link.couponId !== coupon?.couponId && link.onShow &&
+            link.audiences.some((audience) => (coupon?.audiences ?? ["PUBLIC", "INTERNAL"]).includes(audience as "PUBLIC" | "INTERNAL")) &&
+            // Offers for different countries never meet the same buyer.
+            (!link.markets?.length || !coupon?.markets?.length || link.markets.some((market) => coupon.markets!.includes(market)))) ?? null;
     const [days, setDays] = useState("7");
     const [planIds, setPlanIds] = useState<string[]>([]);
 
@@ -25,8 +33,22 @@ export function AdvertiseCouponDialog({ coupon, open, onOpenChange }: { coupon: 
         if (!open || !coupon) return;
         const remaining = coupon.advertisedUntil ? Math.ceil((new Date(coupon.advertisedUntil).getTime() - Date.now()) / 86_400_000) : 0;
         setDays(String(remaining > 0 ? remaining : 7));
-        setPlanIds((coupon.plans ?? []).map((plan) => plan.planId));
     }, [open, coupon]);
+
+    // Every plan the coupon works for, except plans another live offer is showing on.
+    // Chosen once per opening, so a background refresh never undoes the admin's ticks.
+    const seeded = useRef<string | null>(null);
+    useEffect(() => {
+        if (!open) {
+            seeded.current = null;
+            return;
+        }
+        if (!coupon || links.isLoading || seeded.current === coupon.couponId) return;
+        seeded.current = coupon.couponId;
+        const worksFor = (coupon.targetPlans ?? []).map((plan) => plan.planId);
+        const start = worksFor.length ? worksFor : (coupon.plans ?? []).map((plan) => plan.planId);
+        setPlanIds(start.filter((planId) => !heldBy(planId)));
+    }, [open, coupon, links.isLoading, links.data]);
 
     const count = Math.floor(Number(days));
     const validDays = Number.isFinite(count) && count >= 1 && count <= 365;
@@ -85,10 +107,16 @@ export function AdvertiseCouponDialog({ coupon, open, onOpenChange }: { coupon: 
                         <div className="space-y-2" data-testid="advertise-plans">
                             {activePlans.map((plan) => {
                                 const checked = planIds.includes(plan.planId);
+                                const holder = heldBy(plan.planId);
+                                const blocked = !!holder;
+                                const until = holder?.advertisedUntil ? new Date(holder.advertisedUntil).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
                                 return (
-                                    <label key={plan.planId} className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm ${checked ? "border-[#cda851] bg-[#cda851]/10" : "border-border"} cursor-pointer`}>
-                                        <Checkbox checked={checked} onCheckedChange={(value) => toggle(plan.planId, value === true)} />
-                                        <span className="flex-1 font-medium">{plan.name}</span>
+                                    <label key={plan.planId} className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm ${checked ? "border-[#cda851] bg-[#cda851]/10" : "border-border"} ${blocked ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`} data-testid="advertise-plan">
+                                        <Checkbox checked={checked} disabled={blocked} onCheckedChange={(value) => toggle(plan.planId, value === true)} />
+                                        <span className="flex-1">
+                                            <span className="block font-medium">{plan.name}</span>
+                                            {holder && <span className="block text-xs text-destructive">Showing {holder.couponCode} until {until}. Stop that offer first.</span>}
+                                        </span>
                                     </label>
                                 );
                             })}

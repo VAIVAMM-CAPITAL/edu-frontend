@@ -19,6 +19,8 @@ export interface User {
 }
 /** Tokens are set as HTTP-only cookies; the body carries only the profile. */
 export interface LoginResponse {
+    sessionId?: string;
+    idleExpiresAt?: string;
     user: User;
     accessExpiresAt: string;
     sessionExpiresAt: string;
@@ -29,6 +31,7 @@ export interface RegisterResponse {
     email: string;
 }
 export interface RegisterDto {
+    verificationProof?: string;
     state?: string;
     phone: string;
     address: string;

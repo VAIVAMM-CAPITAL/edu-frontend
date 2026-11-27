@@ -24,8 +24,9 @@ export function isHandledApiAnswer(error: unknown): boolean {
     const status = (error as { response?: { status?: number } } | null)?.response?.status;
     if (typeof status === "number" && status >= 400 && status < 500) return true;
     if (isApiUnreachable(error)) return true;
-    const type = (error as { type?: string } | null)?.type;
-    return ["access_denied", "not_found", "not_ready"].includes(type ?? "");
+    // The video player's own errors ({ type, message }): the player shows each one on screen.
+    const playback = error as { type?: string; message?: unknown } | null;
+    return ["access_denied", "not_found", "not_ready", "network", "unknown"].includes(playback?.type ?? "") && typeof playback?.message === "string";
 }
 
 /**

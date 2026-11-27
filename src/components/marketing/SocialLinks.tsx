@@ -1,7 +1,18 @@
+"use client";
 import { X_URL } from "@/config/company";
 import { InstagramLink } from "./InstagramLink";
+import { useCommunityAccess } from "@/features/plans/plans.api";
+import { useAuthStore } from "@/lib/store/auth-store";
 
 export function SocialLinks() {
+  const user = useAuthStore(state => state.user);
+  const community = useCommunityAccess();
+  const label = user && community.data?.eligible === false
+    ? "Telegram requires King's Circle or Elite Circle"
+    : user && community.data?.eligible && community.data.url
+      ? community.data.level === "VIP" ? "Open VIP Telegram community" : "Open Telegram community"
+      : "Telegram — link coming soon";
+  const canOpen = !!user && community.data?.eligible === true && !!community.data.url && !community.isError && !community.isFetching;
   return (
     <div className="flex items-center gap-1">
       <InstagramLink />
@@ -16,10 +27,11 @@ export function SocialLinks() {
       </a>
       <button
         type="button"
-        disabled
-        aria-label="Telegram — link coming soon"
-        title="Telegram — coming soon"
-        className="inline-flex h-11 w-11 shrink-0 cursor-not-allowed items-center justify-center rounded-full text-[var(--text-secondary)] opacity-40"
+        disabled={!canOpen}
+        aria-label={label}
+        title={label}
+        onClick={() => { if (canOpen && community.data?.url) window.open(community.data.url, "_blank", "noopener,noreferrer"); }}
+        className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] ${canOpen ? "hover:text-[var(--gold-bright)]" : "cursor-not-allowed opacity-40"}`}
       >
         <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M21.8 3.4 18.5 20c-.25 1.17-.9 1.46-1.83.91l-5.03-3.71-2.43 2.34c-.27.27-.5.5-1.02.5l.36-5.12 9.32-8.42c.4-.36-.09-.56-.62-.2L5.73 13.55.79 12c-1.07-.33-1.09-1.07.22-1.58L20.33 2.97c.89-.33 1.67.2 1.47.43Z" />

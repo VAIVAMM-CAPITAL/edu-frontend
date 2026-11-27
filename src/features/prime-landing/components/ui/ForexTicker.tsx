@@ -40,7 +40,7 @@ export function ForexTicker({ className }: { className?: string }) {
     script.src = WIDGET_SRC;
     script.async = true;
     script.type = "text/javascript";
-    script.innerHTML = JSON.stringify({
+    script.textContent = JSON.stringify({
       symbols: SYMBOLS,
       showSymbolLogo: false,
       isTransparent: true,
@@ -67,7 +67,13 @@ export function ForexTicker({ className }: { className?: string }) {
         </span>
         <span>Forex live</span>
       </div>
-      <div className="min-w-0 flex-1 overflow-hidden"><div ref={hostRef} className="tradingview-widget-container h-[68px] w-[131.579%] origin-top-left scale-[0.76]" /></div>
+      <div className="min-w-0 flex-1 overflow-hidden" data-testid="forex-ticker-track">
+        {/* TradingView writes width:100% onto its container. Keep the inverse
+            scale on our own wrapper so that write cannot shorten the strip. */}
+        <div className="h-[68px] w-[131.579%] origin-top-left scale-[0.76]">
+          <div ref={hostRef} className="tradingview-widget-container h-full w-full" />
+        </div>
+      </div>
     </section>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { paymentItemLabel } from "@/features/plans/plans.api";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -22,14 +23,7 @@ import { exportToCSV } from "@/lib/utils/export";
 function buyer(payment: Payment) {
   return [payment.userFirstName, payment.userLastName].filter(Boolean).join(" ").trim() || payment.userEmail || "Deleted account";
 }
-/** What was bought: a module, a plan, or an upgrade from one plan to another. */
-function itemLabel(payment: Payment) {
-  if (payment.itemType === "PLAN" || payment.planId) {
-    const plan = payment.planName || payment.courseTitle?.replace(/ plan$/, "") || "Membership plan";
-    return payment.upgradedFromPlanName ? `Upgraded from ${payment.upgradedFromPlanName} to ${plan}` : `${plan} plan`;
-  }
-  return payment.courseTitle || "Module unavailable";
-}
+const itemLabel = paymentItemLabel;
 function PlanBadge({ name }: { name?: string | null }) {
   if (!name) return null;
   return <span className="mt-1 inline-flex items-center rounded-full border border-[var(--ls-accent)] bg-[var(--ls-accent-tint)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ls-accent-ink)]">{name} member</span>;

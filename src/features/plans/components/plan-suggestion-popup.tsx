@@ -8,7 +8,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { cn } from "@/lib/utils";
 import { JUST_SIGNED_IN_KEY, useAuthStore } from "@/lib/store/auth-store";
 import { planPaymentHref, useNextPlanSuggestion, usePlans, type Plan } from "@/features/plans/plans.api";
-import { PlanOfferComparison, offerEndsLabel, planMoney } from "./plan-offer-comparison";
+import { PlanOfferComparison, offerEndsLabel, offerShortLabel, planMoney } from "./plan-offer-comparison";
+import { planCommunityBenefit } from "../plan-community";
 import styles from "./plan-suggestion-popup.module.css";
 
 /** Pages that show the suggestion: home (website and the learner's dashboard) and module pages. */
@@ -23,8 +24,9 @@ function isHomePage(pathname: string) {
     return pathname === "/" || pathname === "/learner/dashboard";
 }
 
-/** Each plan stays on screen this long before the next one rolls in. */
-const SLIDE_MS = 3000;
+/** Each display state has its own reading time. */
+const EXPANDED_SLIDE_MS = 3000;
+const COLLAPSED_SLIDE_MS = 1500;
 /** After the pointer leaves the card, it slides away this much later. */
 const AFTER_HOVER_MS = 1500;
 /** Lengths of the CSS animations in the module. */
@@ -63,7 +65,7 @@ type Stage = "hidden" | "open" | "toRight" | "docked" | "leaving";
 /**
  * The plan advert.
  * - Rolls through the plans above the learner's own (Phantom Trader, King's
- *   Circle, Elite Circle), 3 seconds each, pausing while hovered.
+ *   Circle, Elite Circle), 3 seconds each in the card and 1.5 in the pill.
  * - Each plan carries its own audience-eligible coupon, which
  *   is applied automatically on the plan payment page.
  * - Expand opens the full comparison. After one round it slides into a tab
@@ -83,7 +85,6 @@ export function PlanSuggestionPopup() {
     // The plans worth showing: the next one up and those above it.
     const slides = useMemo(() => (next ? allPlans.filter((plan) => plan.tier >= next.tier && plan.canBuy) : []), [allPlans, next]);
     const offerPlan = slides.find((plan) => plan.offer) ?? null;
-    const offer = offerPlan?.offer ?? null;
 
     const [pending, setPending] = useState(false);
     const [stage, setStage] = useState<Stage>("hidden");
@@ -92,23 +93,24 @@ export function PlanSuggestionPopup() {
     const [expanded, setExpanded] = useState(false);
     const [chosen, setChosen] = useState<string | null>(null);
     const timer = useRef<number | null>(null);
-    const visibleMs = Math.max(4000, slides.length * SLIDE_MS + 600);
+    const visibleMs = Math.max(4000, slides.length * EXPANDED_SLIDE_MS + 600);
 
-    const clearTimer = () => {
+    const clearTimer = useCallback(() => {
         if (timer.current !== null) window.clearTimeout(timer.current);
         timer.current = null;
-    };
+    }, []);
     const dock = useCallback(() => {
         clearTimer();
+        setPaused(false);
         setStage((current) => (current === "open" ? "toRight" : current));
         timer.current = window.setTimeout(() => setStage((current) => (current === "toRight" ? "docked" : current)), TO_RIGHT_MS);
-    }, []);
+    }, [clearTimer]);
     const dockIn = useCallback(
         (ms: number) => {
             clearTimer();
             timer.current = window.setTimeout(dock, ms);
         },
-        [dock],
+        [dock, clearTimer],
     );
     const open = useCallback(() => {
         setIndex(0);
@@ -138,12 +140,13 @@ export function PlanSuggestionPopup() {
         open();
     }, [pending, next, slides.length, plansQuery.isLoading, open]);
 
-    // Rolling: next plan every 3 seconds while open and not hovered.
+    // Keep the compact pill rolling too; pause while reading, focusing or comparing.
     useEffect(() => {
-        if (stage !== "open" || paused || slides.length < 2) return;
-        const roll = window.setInterval(() => setIndex((current) => (current + 1) % slides.length), SLIDE_MS);
+        if ((stage !== "open" && stage !== "docked") || paused || expanded || slides.length < 2) return;
+        const interval = stage === "docked" ? COLLAPSED_SLIDE_MS : EXPANDED_SLIDE_MS;
+        const roll = window.setInterval(() => setIndex((current) => (current + 1) % slides.length), interval);
         return () => window.clearInterval(roll);
-    }, [stage, paused, slides.length]);
+    }, [stage, paused, expanded, slides.length]);
 
     useEffect(() => clearTimer, []);
 
@@ -179,24 +182,38 @@ export function PlanSuggestionPopup() {
     if (!next || !slides.length || stage === "hidden" || expanded) return comparison;
 
     if (stage === "docked") {
-        const pillPlan = offerPlan ?? slides[0];
+        const pillPlan = slides[Math.min(index, slides.length - 1)];
+        const pillOffer = pillPlan.offer ?? null;
+        const finalPrice = planMoney(pillOffer?.finalAmount ?? pillPlan.amountDue ?? pillPlan.price, pillPlan.currency);
+        const originalPrice = pillOffer ? planMoney(pillPlan.amountDue ?? pillPlan.price, pillPlan.currency) : null;
         return (
             <>
                 <button
                     type="button"
-                    onClick={open}
-                    aria-label={offer ? `Open plan recommendation: save ${planMoney(offer.discountAmount, offer.currency)} on ${offerPlan!.name}` : `Open plan recommendation: ${pillPlan.name}`}
+                    onClick={() => { setPaused(false); setStage("open"); dockIn(visibleMs); }}
+                    onMouseEnter={() => setPaused(true)}
+                    onMouseLeave={() => setPaused(false)}
+                    onFocus={() => setPaused(true)}
+                    onBlur={() => setPaused(false)}
+                    aria-label={`Open plan recommendation: ${pillPlan.name}, ${pillPlan.purchasable ? `${finalPrice}${pillOffer ? ` after ${offerShortLabel(pillOffer)}` : ""}` : "pricing on request"}`}
                     data-plan-promotion=""
                     data-testid="plan-suggestion-tab"
-                    className={cn(styles.glass, styles.tab, "group fixed bottom-4 right-4 z-[80] flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-3.5 text-left text-[#1b1a17] transition-transform hover:-translate-y-0.5 dark:text-[#f3eee3]")}
+                    data-plan={pillPlan.planId}
+                    className={cn(styles.glass, styles.tab, "group fixed bottom-[calc(1rem+var(--pk-bottom-dock,0px))] right-4 z-[80] flex w-80 max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-full py-2 pl-1.5 pr-3.5 text-left text-[#1b1a17] transition-transform hover:-translate-y-0.5 dark:text-[#f3eee3]")}
                 >
                     <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1b1a17] text-[#e2c886] dark:bg-[#cda851] dark:text-[#1b1a17]">
-                        {offer ? <Ticket className="h-4 w-4" aria-hidden="true" /> : <Crown className="h-4 w-4" aria-hidden="true" />}
+                        {pillOffer ? <Ticket className="h-4 w-4" aria-hidden="true" /> : <Crown className="h-4 w-4" aria-hidden="true" />}
                         <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#fcfaf5] bg-[#cda851] dark:border-[#1b1a17]" aria-hidden="true" />
                     </span>
-                    <span className="min-w-0">
-                        <span className="block truncate text-[13px] font-semibold leading-tight">{offer ? `Save ${planMoney(offer.discountAmount, offer.currency)}` : pillPlan.name}</span>
-                        <span className="block truncate text-[11px] leading-tight text-[#6b665c] dark:text-[#bdb5a4]">{offer ? `on ${offerPlan!.name}` : "Recommended for you"}</span>
+                    <span key={pillPlan.planId} className={cn(styles.pillDetails, "min-w-0 flex-1")}>
+                        <span className="block truncate text-[13px] font-semibold leading-tight">{pillPlan.name}</span>
+                        <span className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[11px] leading-tight text-[#6b665c] dark:text-[#bdb5a4]">
+                            {pillPlan.purchasable ? <>
+                                {originalPrice && <span className="line-through" data-testid="plan-pill-original">{originalPrice}</span>}
+                                {pillOffer && <span className="font-semibold text-[#806124] dark:text-[#e2c886]" data-testid="plan-pill-discount">{offerShortLabel(pillOffer)}</span>}
+                                <span className="font-semibold text-[#1b1a17] dark:text-[#f3eee3]" data-testid="plan-pill-final">{finalPrice}</span>
+                            </> : "Pricing on request"}
+                        </span>
                     </span>
                     <ChevronUp className="h-4 w-4 shrink-0 text-[#a8862f] transition-transform group-hover:-translate-y-0.5" aria-hidden="true" />
                 </button>
@@ -211,6 +228,7 @@ export function PlanSuggestionPopup() {
     const motion = stage === "toRight" ? styles.toRight : stage === "leaving" ? styles.leaving : styles.card;
     // Value first: what the bundle gives, not that it is an advert.
     const scope = plan.includesAllModules ? "All-Access" : `${plan.modules.length} Module${plan.modules.length === 1 ? "" : "s"}`;
+    const community = planCommunityBenefit(plan.features, plan.tier);
     const eyebrow = plan.tier === next.tier ? (next.reason === "UPGRADE" ? `Your next step • ${scope}` : `Recommended Bundle • ${scope}`) : `Also consider • ${scope}`;
     const iconButton = "inline-flex h-7 w-7 items-center justify-center rounded-full text-[#6b665c] transition-colors hover:bg-[#1b1a17]/5 hover:text-[#1b1a17] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#a8862f] dark:text-[#bdb5a4] dark:hover:bg-white/10 dark:hover:text-white";
 
@@ -226,7 +244,7 @@ export function PlanSuggestionPopup() {
                 onMouseEnter={() => { clearTimer(); setPaused(true); }}
                 onMouseLeave={() => { setPaused(false); if (stage === "open") dockIn(AFTER_HOVER_MS); }}
                 onFocus={() => { clearTimer(); setPaused(true); }}
-                className={cn(styles.glass, motion, paused && styles.paused, "fixed bottom-4 right-4 z-[80] w-[min(22.5rem,calc(100vw-2rem))] overflow-hidden rounded-[22px] text-[#1b1a17] dark:text-[#f3eee3]")}
+                className={cn(styles.glass, motion, paused && styles.paused, "fixed bottom-[calc(1rem+var(--pk-bottom-dock,0px))] right-4 z-[80] w-[min(22.5rem,calc(100vw-2rem))] overflow-hidden rounded-[22px] text-[#1b1a17] dark:text-[#f3eee3]")}
             >
                 <div className={styles.aura} aria-hidden="true" />
                 <div className="relative p-4">
@@ -249,15 +267,14 @@ export function PlanSuggestionPopup() {
                     </div>
 
                     <div key={plan.planId} className={cn(styles.slide, "mt-3 flex gap-3.5")} aria-live={paused ? "polite" : "off"} data-testid="plan-popup-slide" data-plan={plan.planId}>
-                        <div className="relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-2xl bg-[#141412] ring-1 ring-[#cda851]/30">
-                            <Image src="/brand/phantom-king-hero-charts.webp" alt="" width={68} height={68} loading="eager" className="h-full w-full object-cover object-[30%_40%] opacity-90" />
-                            <span className="absolute inset-0 bg-gradient-to-t from-[#141412]/70 to-transparent" aria-hidden="true" />
-                            <Crown className="absolute bottom-1.5 left-1.5 h-4 w-4 text-[#e2c886]" aria-hidden="true" />
+                        <div className="relative flex h-[68px] w-[68px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#141412] p-2.5 ring-1 ring-[#cda851]/30">
+                            <Image src="/brand/phantom-king-crown-2026.png" alt="" width={640} height={520} loading="eager" className="h-auto w-full object-contain" />
                         </div>
                         <div className="min-w-0 flex-1">
                             <p className="truncate text-[11px] font-semibold tracking-[0.02em] text-[#a8862f] dark:text-[#e2c886]" title={eyebrow}>{eyebrow}</p>
                             <p className="mt-0.5 font-serif text-[19px] leading-tight">{plan.name}</p>
                             <p className="mt-1 text-xs text-[#6b665c] dark:text-[#bdb5a4]">{plan.videoCount} videos · lifetime access</p>
+                            {community && <p className="mt-1 text-xs font-medium text-[#806124] dark:text-[#e2c886]" data-testid="plan-popup-community">{community}</p>}
                         </div>
                     </div>
 

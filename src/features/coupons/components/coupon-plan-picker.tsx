@@ -9,6 +9,12 @@ export function CouponPlanPicker({ value, onChange, disabled }: { value: string[
     const toggle = (planId: string) => onChange(value.includes(planId) ? value.filter((id) => id !== planId) : [...value, planId]);
     return (
         <div className="flex min-h-[60px] flex-wrap gap-2 rounded-md border p-3" role="group" aria-label="Plans" data-testid="coupon-plans">
+            {active.length > 1 && (
+                <button type="button" disabled={disabled} aria-pressed={active.every((plan) => value.includes(plan.planId))} onClick={() => onChange(active.every((plan) => value.includes(plan.planId)) ? [] : active.map((plan) => plan.planId))}
+                    className={`rounded-md border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50 ${active.every((plan) => value.includes(plan.planId)) ? "border-[#cda851] bg-[#cda851]/15" : "border-dashed border-border hover:border-[#cda851]/60"}`}>
+                    All plans
+                </button>
+            )}
             {active.map((plan) => {
                 const selected = value.includes(plan.planId);
                 return (

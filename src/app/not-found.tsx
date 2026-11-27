@@ -3,8 +3,12 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Home } from "lucide-react";
 export const metadata: Metadata = {
-    title: "Page Not Found",
+    title: "Page Not Found | Phantom King",
     description: "The page you're looking for doesn't exist or has been moved.",
+    robots: {
+        index: false,
+        follow: true,
+    },
 };
 export default function NotFound() {
     return (<main className="min-h-screen bg-background flex items-center justify-center px-4">

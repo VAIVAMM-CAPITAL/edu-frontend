@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { endSecuritySession } from '@/lib/session-security';
 import { User } from '@/features/auth/types';
 
 /**
@@ -34,6 +35,8 @@ function clearLocalState() {
     // Remove tokens left behind by the previous client, which stored them in script-readable places.
     try {
         localStorage.removeItem('auth-token');
+        sessionStorage.removeItem(JUST_SIGNED_IN_KEY);
+        sessionStorage.removeItem('pk-plan-suggestion-dismissed');
     } catch {
         /* storage blocked */
     }
@@ -59,6 +62,7 @@ export const useAuthStore = create<AuthState>()(persist((set) => ({
         } catch {
             /* offline: the cookies are still cleared below on the next server response */
         }
+        endSecuritySession();
         set({ user: null });
         clearLocalState();
         try {

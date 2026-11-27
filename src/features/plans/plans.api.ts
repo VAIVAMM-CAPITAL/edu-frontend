@@ -30,6 +30,7 @@ export interface PlanModule {
     complete?: boolean;
     /** Published submodules included in this plan. */
     sectionIds?: string[];
+    alreadyOwnedVideos?: number;
 }
 
 /** "22 videos", or "8 of 22 videos" when the plan includes only part of the module. */
@@ -122,11 +123,25 @@ export interface AdminPlan {
     /** People whose current (highest) plan is this one. */
     memberList: PlanMember[];
     prices: { market: string; currency: string; amount: string | null; compareAtAmount: string | null }[];
+    /** Modules the plan gives whole. */
     courseIds: string[];
+    /** Every submodule the plan gives: the source of truth for its content. */
+    sectionIds: string[];
+    videoCount: number;
+}
+
+export interface AdminPlanSection {
+    sectionId: string;
+    courseId: string;
+    courseTitle: string;
+    title: string;
+    videoCount: number;
 }
 
 export interface AdminPlansResponse {
     modules: { courseId: string; title: string; status: string }[];
+    /** Every sellable submodule, for choosing what each plan gives. */
+    sections: AdminPlanSection[];
     data: AdminPlan[];
 }
 
@@ -152,9 +167,22 @@ export function usePlans() {
     const actor = useActor();
     return useQuery({
         queryKey: planKeys.list(actor),
-        refetchInterval: 15000,
+        refetchInterval: 60000,
         queryFn: async () => (await axiosGet<PlansResponse>("plans")).data,
         staleTime: 30000,
+    });
+}
+
+export function useCommunityAccess() {
+    const actor = useActor();
+    const signedIn = useAuthStore(state => !!state.user);
+    return useQuery({
+        queryKey: ["plans", "community", actor],
+        enabled: signedIn,
+        queryFn: async () => (await axiosGet<{ eligible: boolean; level: "STANDARD" | "VIP" | null; url: string | null }>("plans/community")).data,
+        staleTime: 0,
+        refetchInterval: 60000,
+        retry: false,
     });
 }
 
@@ -191,6 +219,8 @@ export function planPaymentHref(planId: string, couponCode?: string | null) {
 
 export interface PlanCouponCheck {
     valid: boolean;
+    /** Relative lifetime calculated using the server clock. */
+    endsInSeconds?: number;
     /** When the coupon ends: the payment page re-checks at that moment. */
     endsAt?: string;
     couponCode: string;
@@ -208,6 +238,8 @@ export interface PlanQuote {
     currency: string;
     price: string;
     upgradeCredit: string;
+    creditedPurchases?: Array<{ paymentId: string; kind: string; title: string; amount: string }>;
+    submodules?: Array<{ sectionId: string; courseId: string; moduleTitle: string; title: string; videoCount: number; alreadyOwned: boolean }>;
     amountBeforeCoupon: string;
     coupon: PlanCouponCheck | null;
     amountDue: string;
@@ -305,7 +337,7 @@ export function useMyPayments(enabled = true) {
 }
 
 /** "Phantom Trader plan", "Upgraded from Phantom Trader to King's Circle", or the module title. */
-export function paymentItemLabel(payment: Pick<MyPayment, "itemType" | "planId" | "planName" | "upgradedFromPlanName" | "courseTitle">) {
+export function paymentItemLabel(payment: { itemType?: string; planId?: string | null; planName?: string | null; upgradedFromPlanName?: string | null; courseTitle?: string | null }) {
     if (payment.itemType === "PLAN" || payment.planId) {
         const plan = payment.planName || payment.courseTitle?.replace(/ plan$/, "") || "Membership plan";
         return payment.upgradedFromPlanName ? `Upgraded from ${payment.upgradedFromPlanName} to ${plan}` : `${plan} plan`;

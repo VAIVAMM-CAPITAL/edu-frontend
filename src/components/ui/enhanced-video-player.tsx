@@ -1,6 +1,6 @@
 "use client";
 import { PageLoader } from "@/components/ui/page-loader";
-import { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle, } from "react";
+import { useEffect, useRef, useState, useId, useCallback, forwardRef, useImperativeHandle, } from "react";
 import Hls from "hls.js";
 import { useProtectedVideoWatermark, WatermarkRecovery } from "./use-protected-video-watermark";
 import { deterProtectedVideoShortcut, deterProtectedVideoContextMenu } from "@/lib/protected-video-deterrents";
@@ -29,6 +29,8 @@ interface EnhancedVideoPlayerProps {
     initialPosition?: number;
     onError?: (error: string) => void;
     onEnded?: () => void;
+    /** Called when playback pauses (e.g. to save the position before the tab closes). */
+    onPause?: (currentTime: number) => void;
     poster?: string;
     title?: string;
 }
@@ -54,8 +56,9 @@ const formatTime = (seconds: number): string => {
     return `${mins}:${secs.toString().padStart(2, "0")}`;
 };
 type SettingsMenu = "main" | "quality" | "speed" | "subtitles";
-export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVideoPlayerProps>(({ src, protectedContent = false, className, autoPlay = false, onTimeUpdate, onLoadedMetadata, initialPosition = 0, onError, onEnded, poster, title, }, ref) => {
+export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVideoPlayerProps>(({ src, protectedContent = false, className, autoPlay = false, onTimeUpdate, onLoadedMetadata, initialPosition = 0, onError, onEnded, onPause, poster, title, }, ref) => {
     const videoRef = useRef<HTMLVideoElement>(null);
+    const sessionVideoId = useId();
     const hlsRef = useRef<Hls | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const progressRef = useRef<HTMLDivElement>(null);
@@ -249,18 +252,24 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
         }
         else if (video.canPlayType("application/vnd.apple.mpegurl")) {
             video.src = src;
-            video.addEventListener("loadedmetadata", () => {
+            const loaded = () => {
                 setIsLoading(false);
                 if (resumeAt > 0)
                     video.currentTime = resumeAt;
                 if (autoPlay || resumePlaying)
                     video.play().catch(() => { });
-            });
-            video.addEventListener("error", () => {
+            };
+            const failed = () => {
                 setError("Failed to load video");
                 onError?.("Failed to load video");
                 setIsLoading(false);
-            });
+            };
+            video.addEventListener("loadedmetadata", loaded);
+            video.addEventListener("error", failed);
+            return () => {
+                video.removeEventListener("loadedmetadata", loaded);
+                video.removeEventListener("error", failed);
+            };
         }
         else {
             setError("HLS is not supported in this browser");
@@ -289,11 +298,13 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
         const handlePlay = () => setIsPlaying(true);
         const handlePause = () => {
             setIsPlaying(false);
+            onPause?.(video.currentTime);
             setShowControls(true);
         };
         const handleEnded = () => {
             setIsPlaying(false);
             setShowControls(true);
+            onTimeUpdate?.(video.currentTime, video.duration);
             onEnded?.();
         };
         const handleVolumeChange = () => {
@@ -314,7 +325,7 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
             video.removeEventListener("ended", handleEnded);
             video.removeEventListener("volumechange", handleVolumeChange);
         };
-    }, [onTimeUpdate, onLoadedMetadata, onEnded]);
+    }, [onTimeUpdate, onLoadedMetadata, onEnded, onPause]);
     useEffect(() => {
         const handleFullscreenChange = () => {
             setIsFullscreen(!!document.fullscreenElement);
@@ -506,7 +517,7 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
     return (<div ref={containerRef} onKeyDownCapture={protectedContent && src ? deterProtectedVideoShortcut : undefined} onContextMenu={protectedContent && src ? deterProtectedVideoContextMenu : undefined} className={cn("group relative overflow-hidden bg-black aspect-video rounded-lg select-none", className)} onMouseMove={resetHideControlsTimer} onMouseLeave={() => isPlaying && setShowControls(false)} tabIndex={0}>
         
         <WatermarkRecovery blocked={watermark.blocked} onResume={watermark.recover} />
-        <video controlsList={protectedContent ? "nodownload" : undefined} ref={videoRef} className="w-full h-full object-contain" playsInline poster={poster} onClick={togglePlay} onDoubleClick={toggleFullscreen}/>
+        <video data-session-protected={protectedContent ? sessionVideoId : undefined} controlsList={protectedContent ? "nodownload" : undefined} ref={videoRef} className="w-full h-full object-contain" playsInline poster={poster} onClick={togglePlay} onDoubleClick={toggleFullscreen}/>
 
         
         {isLoading && !error && <PageLoader variant="overlay" size="md" label="Loading video" delay={0} className="z-20" />}

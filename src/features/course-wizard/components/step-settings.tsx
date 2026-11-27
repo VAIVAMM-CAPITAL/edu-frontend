@@ -43,9 +43,7 @@ export function StepSettings() {
         <div className="space-y-2">
           <Label>Status</Label>
           <Select value={status} onValueChange={(value) => {
-            if (value === "DRAFT" ||
-                value === "PUBLISHED" ||
-                value === "ARCHIVED") {
+            if (value === "DRAFT" || value === "PUBLISHED") {
                 setStatus(value);
             }
         }}>
@@ -55,7 +53,6 @@ export function StepSettings() {
             <SelectContent>
               <SelectItem value="DRAFT">Draft (Private)</SelectItem>
               <SelectItem value="PUBLISHED">Published (Public)</SelectItem>
-              <SelectItem value="ARCHIVED">Archived</SelectItem>
             </SelectContent>
           </Select>
         </div>

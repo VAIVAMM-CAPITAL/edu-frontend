@@ -22,6 +22,11 @@ export function InvoicePdfViewer({ paymentId, backHref, backLabel }: { paymentId
     const [paperHeight, setPaperHeight] = useState(1123);
     const viewport = useRef<HTMLDivElement>(null);
     const paper = useRef<HTMLDivElement>(null);
+    const downloads = useRef(new Map<string, number>());
+    useEffect(() => () => {
+        for (const [url, timer] of downloads.current) { window.clearTimeout(timer); URL.revokeObjectURL(url); }
+        downloads.current.clear();
+    }, []);
     const invoice = useQuery({
         queryKey: ["invoice-document", paymentId, user?.id, user?.role], enabled: !!user, retry: false, staleTime: 0,
         queryFn: async () => {
@@ -69,7 +74,7 @@ export function InvoicePdfViewer({ paymentId, backHref, backLabel }: { paymentId
             const url = URL.createObjectURL(result.blob);
             const anchor = document.createElement("a"); anchor.href = url; anchor.download = result.filename;
             document.body.appendChild(anchor); anchor.click(); anchor.remove();
-            window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+            downloads.current.set(url, window.setTimeout(() => { URL.revokeObjectURL(url); downloads.current.delete(url); }, 30000));
         } catch { toast.error("Could not download the invoice. Please try again."); }
     };
     const print = async () => {

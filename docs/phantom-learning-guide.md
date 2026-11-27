@@ -1,7 +1,0 @@
-Generated with the built-in image_gen tool for the Phantom King website. This fictional brand avatar is labelled as an AI-generated illustration in the interface; it does not represent an instructor, a customer or an endorsement.
-
-Final prompt:
-Use case: stylized-concept. Asset type: premium financial-education website brand-guide avatar portrait. Create one fictional adult South Asian male learning-guide avatar, about 35, approachable and thoughtful, short dark hair and neatly groomed beard, wearing a simple charcoal crew-neck and an understated warm ivory overshirt. Sophisticated editorial 3D portrait with gently stylized features, visibly an illustration rather than a photograph of a real instructor, natural proportions, warm expression, no celebrity resemblance. Chest-up portrait, subject centered, generous headroom, portrait-friendly square composition. Matte warm charcoal studio background with soft champagne-gold rim light and a subtle amber glow. Palette charcoal, ivory, muted gold; refined lighting, tactile fabric, quiet confident educational atmosphere. No text, no logos, no badges, no financial charts, no robots, no headset, no crowns, no money imagery. Intended to be labelled as an AI-generated brand illustration on the website.
-
-Workspace asset: frontend/public/brand/phantom-learning-guide.webp
-Original generated PNG retained in the Codex generated_images directory; WebP is resized and compressed for delivery.

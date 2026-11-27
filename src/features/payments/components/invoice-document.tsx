@@ -16,7 +16,7 @@ export interface InvoiceDocumentData {
     email: string;
     accountId: string | null;
     currency: string;
-    items: Array<{ name: string; kind: string; modules: string[]; originalAmount: string; discountAmount: string; upgradeCredit: string; couponCode: string | null; amount: string; gst?: GstBreakdown }>;
+    items: Array<{ lineId?: string; name: string; kind: string; modules: string[]; originalAmount: string; discountAmount: string; upgradeCredit: string; couponCode: string | null; amount: string; gst?: GstBreakdown }>;
     originalAmount: string;
     discountAmount: string;
     upgradeCredit: string;
@@ -45,7 +45,7 @@ export function InvoiceDocument({ invoice }: { invoice: InvoiceDocumentData }) {
     const gst = invoice.gst;
     return <>
         <header className={styles.documentHeader}>
-            <div className={styles.brand}><Image src="/brand/phantom-king-crown.png" alt="Phantom King" width={58} height={58} unoptimized /><div><strong>PHANTOM KING</strong><span>{invoice.seller.tagline}</span><span>{invoice.seller.website.replace(/^https?:\/\//, "")}</span></div></div>
+            <div className={styles.brand}><Image src="/brand/phantom-king-crown-2026.png" alt="Phantom King" width={58} height={58} unoptimized /><div><strong>PHANTOM KING</strong><span>{invoice.seller.tagline}</span><span>{invoice.seller.website.replace(/^https?:\/\//, "")}</span></div></div>
             <div className={styles.documentIdentity}><h2>{invoice.documentTitle || "PAID INVOICE"}</h2><span className={styles.paidBadge}>Paid</span><p>{invoice.invoiceNumber || "Invoice"}</p><time dateTime={invoice.paidAt}>{paidAt}</time></div>
         </header>
         <div className={styles.parties}>
@@ -57,7 +57,7 @@ export function InvoiceDocument({ invoice }: { invoice: InvoiceDocumentData }) {
         <table className={styles.items}>
             <caption className={styles.srOnly}>Purchased items and amounts paid in {invoice.currency}</caption>
             <thead><tr><th scope="col">Purchased item</th><th scope="col">Price</th><th scope="col">Discount / credit</th><th scope="col">Paid</th></tr></thead>
-            <tbody>{invoice.items.map((item, index) => <tr key={`${index}-${item.name}`}>
+            <tbody>{invoice.items.map((item, index) => <tr key={item.lineId ?? `${invoice.invoiceNumber}:${item.kind}:${item.name}:${index}`}>
                 <td><span className={styles.itemKind}>{index + 1}. {kinds[item.kind] || "Learning access"}{item.gst?.applies ? ` · SAC ${item.gst.sac}` : ""}</span><strong>{item.name}</strong>{item.modules?.length > 0 && <p className={styles.itemNote}>Includes: {item.modules.join(" · ")}</p>}{item.couponCode && <p className={styles.itemNote}>Coupon: {item.couponCode}</p>}{Number(item.discountAmount) > 0 && <p className={styles.itemNote}>Coupon discount: −{money(item.discountAmount)}</p>}{Number(item.upgradeCredit) > 0 && <p className={styles.itemNote}>Prior payment credit: −{money(item.upgradeCredit)}</p>}{item.gst?.applies && <p className={styles.itemNote}>Taxable: {money(item.gst.taxableValue)}{(item.gst.treatment === "INTER_STATE" || Number(item.gst.igst) > 0) ? ` · IGST ${item.gst.ratePercent}%: ${money(item.gst.igst)}` : ` · CGST ${item.gst.ratePercent / 2}%: ${money(item.gst.cgst)} · SGST ${item.gst.ratePercent / 2}%: ${money(item.gst.sgst)}`}</p>}</td>
                 <td>{money(item.originalAmount)}</td><td>{Number(item.discountAmount) > 0 ? <span>−{money(item.discountAmount)}</span> : null}{Number(item.upgradeCredit) > 0 ? <span>−{money(item.upgradeCredit)}</span> : null}{Number(item.discountAmount) <= 0 && Number(item.upgradeCredit) <= 0 ? "—" : null}</td><td className={styles.paidAmount}>{money(item.amount)}</td>
             </tr>)}</tbody>

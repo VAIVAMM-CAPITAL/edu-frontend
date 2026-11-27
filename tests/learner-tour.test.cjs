@@ -77,6 +77,7 @@ test('five steps advance and go back without navigation, then completion cleans 
     assert.equal(h.finished[0][1], 'completed');
     assert.equal(h.document.body.dataset.learnerTour, undefined);
     assert.equal(h.events.has('resize'), false);
+    assert.equal(h.events.has('scroll'), false);
     h.cleanup();
 });
 test('closing marks the tour skipped and explicit replay works after dismissal', () => {

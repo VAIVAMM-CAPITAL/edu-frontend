@@ -15,7 +15,7 @@ interface HeroBannerProps {
 export function HeroBanner({ course, className }: HeroBannerProps) {
     const [isMuted, setIsMuted] = useState(true);
     const [signedVideoUrl, setSignedVideoUrl] = useState<string | null>(null);
-    const [isVideoLoading, setIsVideoLoading] = useState(false);
+    const isVideoLoading = false;
     const [videoError, setVideoError] = useState(false);
     const [isHovered, setIsHovered] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -41,7 +41,6 @@ export function HeroBanner({ course, className }: HeroBannerProps) {
     }, [course.sections]);
     // No playback token is requested on page load: signed video URLs are
     // issued only when a learner presses Play. The hero shows the thumbnail.
-    void setIsVideoLoading;
     const handleToggleMute = useCallback(() => {
         setIsMuted((prev) => !prev);
     }, []);

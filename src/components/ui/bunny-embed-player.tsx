@@ -1,6 +1,7 @@
 "use client";
+import { reportVideoFrame, stopSessionVideo, securitySnapshot } from "@/lib/session-security";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useId, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useProtectedVideoWatermark, WatermarkRecovery } from "./use-protected-video-watermark";
 import { Maximize, Minimize } from "lucide-react";
@@ -13,7 +14,7 @@ const BUNNY_ORIGIN = "https://iframe.mediadelivery.net";
 
 // Keep signed credentials intact while preventing automatic iPhone native fullscreen.
 export function inlineBunnyEmbedUrl(src: string): string {
-    try { const url = new URL(src); url.searchParams.set("playsinline", "true"); return url.toString(); }
+    try { const url = new URL(src); url.searchParams.set("playsinline", "true"); url.searchParams.set("loop", "false"); return url.toString(); }
     catch { return src; }
 }
 
@@ -89,11 +90,16 @@ export function BunnyEmbedPlayer({
         }
         setExpanded(true);
     };
+    const sessionVideoId = useId();
+    useEffect(() => { window.addEventListener("pk-session-locked", pauseProtectedVideo); return () => window.removeEventListener("pk-session-locked", pauseProtectedVideo); }, [pauseProtectedVideo]);
     const latest = useRef({ initialPosition, onTimeUpdate, onPause, onEnded });
     latest.current = { initialPosition, onTimeUpdate, onPause, onEnded };
 
     useEffect(() => {
         let resumed = false;
+        let playing = false;
+        let lastPlaybackTime = 0;
+        let playbackDuration = 0;
         ready.current = false;
         const send = (method: string, value?: unknown) =>
             frame.current?.contentWindow?.postMessage(
@@ -116,28 +122,45 @@ export function BunnyEmbedPlayer({
                 send("addEventListener", "timeupdate");
                 send("addEventListener", "pause");
                 send("addEventListener", "ended");
+                send("addEventListener", "waiting");
+                send("addEventListener", "stalled");
                 if (!resumed && latest.current.initialPosition > 5) {
                     resumed = true;
                     send("setCurrentTime", latest.current.initialPosition);
                 }
             } else if (data.event === "play") {
-                if (!watermarkRef.current.canPlay()) pauseProtectedVideo();
+                playing = true;
+                if (!watermarkRef.current.canPlay() || securitySnapshot().status !== "active") pauseProtectedVideo();
             } else if (data.event === "timeupdate" && data.value?.seconds !== undefined) {
-                if (!watermarkRef.current.canPlay()) { pauseProtectedVideo(); return; }
-                latest.current.onTimeUpdate?.(data.value.seconds, data.value.duration ?? 0);
+                if (!watermarkRef.current.canPlay() || securitySnapshot().status !== "active") { pauseProtectedVideo(); return; }
+                if (playing) reportVideoFrame(sessionVideoId, data.value.seconds);
+                // Ignore Bunny resetting the clock on its end screen.
+                if (data.value.seconds === 0 && playbackDuration > 0 && lastPlaybackTime >= playbackDuration - 3) return;
+                lastPlaybackTime = data.value.seconds;
+                playbackDuration = data.value.duration || playbackDuration;
+                latest.current.onTimeUpdate?.(lastPlaybackTime, playbackDuration);
             } else if (data.event === "pause") {
+                playing = false; stopSessionVideo(sessionVideoId);
                 latest.current.onPause?.();
+            } else if (data.event === "waiting" || data.event === "stalled") {
+                stopSessionVideo(sessionVideoId);
             } else if (data.event === "ended") {
+                playing = false; stopSessionVideo(sessionVideoId);
+                // Bunny can reset its clock before the next timeupdate. Submit
+                // the final observed playback segment before saving completion.
+                if (playbackDuration > 0 && lastPlaybackTime >= playbackDuration - 3) {
+                    latest.current.onTimeUpdate?.(playbackDuration, playbackDuration);
+                }
                 latest.current.onEnded?.();
             }
         };
         window.addEventListener("message", onMessage);
-        return () => { ready.current = false; window.removeEventListener("message", onMessage); };
-    }, [src, pauseProtectedVideo]);
+        return () => { ready.current = false; stopSessionVideo(sessionVideoId); window.removeEventListener("message", onMessage); };
+    }, [src, pauseProtectedVideo, sessionVideoId]);
 
     return (
         <div className={cn("relative aspect-video w-full overflow-hidden bg-black", className)}>
-          <div ref={container} tabIndex={0} role="group" aria-label={`${title} video player`} onKeyDownCapture={deterProtectedVideoShortcut} onContextMenu={deterProtectedVideoContextMenu} className={cn(styles.player, expanded && styles.expanded)}>
+          <div ref={container} tabIndex={0} role="group" aria-label={`${title} video player`} onKeyDownCapture={deterProtectedVideoShortcut} onContextMenu={deterProtectedVideoContextMenu} className={cn(styles.player, "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary", expanded && styles.expanded)}>
             <iframe
                 ref={frame}
                 src={inlineBunnyEmbedUrl(src)}
@@ -148,7 +171,7 @@ export function BunnyEmbedPlayer({
                 referrerPolicy="strict-origin-when-cross-origin"
             />
             <div className={styles.watermark} aria-hidden="true">
-                <Image src="/brand/phantom-king-crown.png" alt="" width={640} height={520} sizes="96px" className="h-auto w-full" draggable={false} />
+                <Image src="/brand/phantom-king-crown-2026.png" alt="" width={640} height={520} sizes="96px" className="h-auto w-full" draggable={false} />
             </div>
             <WatermarkRecovery blocked={watermark.blocked} onResume={watermark.recover} />
             <button type="button" onClick={() => void toggleFullscreen()} className={styles.fullscreen} aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"} title={isFullscreen ? "Exit fullscreen" : "Fullscreen"} aria-pressed={isFullscreen}>

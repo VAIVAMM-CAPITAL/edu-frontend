@@ -1,4 +1,5 @@
 "use client";
+import { BrandLogo, BrandMark } from "@/components/brand/brand-logo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -40,8 +41,9 @@ export function InstructorNavbar() {
     ];
     return (<header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between gap-2 px-3 sm:px-6 py-3 sm:py-4 bg-background/80 backdrop-blur-md border-b border-border">
       <div className="flex min-w-0 items-center gap-2">
-        <MobileNavDrawer items={[...navItems, { href: "/instructor/settings", label: "Settings", icon: Settings }]} title={<span>PHANTOM KING <span className="text-primary-gold">INSTRUCTOR</span></span>}/>
+        <MobileNavDrawer items={[...navItems, { href: "/instructor/settings", label: "Settings", icon: Settings }]} title={<span className="flex items-center gap-2"><BrandMark className="h-6"/>PHANTOM KING <span className="text-primary-gold">INSTRUCTOR</span></span>}/>
         <Link href="/instructor/dashboard" className="flex min-w-0 items-center gap-2">
+          <BrandMark className="h-6 sm:h-7"/>
           <span className="truncate text-base sm:text-xl font-bold tracking-tight">PHANTOM KING <span className="text-primary-gold hidden sm:inline">INSTRUCTOR</span></span>
         </Link>
       </div>

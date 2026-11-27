@@ -41,18 +41,24 @@ export const metadata: Metadata = {
         address: false,
         telephone: false,
     },
-    // No site-wide canonical or hreflang here: every page sets its own canonical, and one
-    // inherited from the root would point every page at the homepage. All countries share
-    // one URL per page (prices change by visitor country), so hreflang adds nothing.
+    alternates: {
+        canonical: siteUrl,
+        languages: {
+            "en-AE": siteUrl,
+            "en-IN": siteUrl,
+            en: siteUrl,
+        },
+    },
     openGraph: {
         type: "website",
         locale: "en_US",
+        url: siteUrl,
         siteName: siteName,
         title: `${siteName} — ${SITE_TAGLINE}`,
         description: siteDescription,
         images: [
             {
-                url: `${siteUrl}/og-image.png`,
+                url: `${siteUrl}/og-image.png?v=2026-11-25`,
                 width: 1200,
                 height: 630,
                 alt: `${siteName} — ${SITE_TAGLINE}`,
@@ -64,7 +70,7 @@ export const metadata: Metadata = {
         card: "summary_large_image",
         title: `${siteName} — ${SITE_TAGLINE}`,
         description: siteDescription,
-        images: [`${siteUrl}/og-image.png`],
+        images: [`${siteUrl}/og-image.png?v=2026-11-25`],
     },
     robots: {
         index: true,
@@ -98,7 +104,7 @@ export default function RootLayout({ children, }: Readonly<{
         "@type": "EducationalOrganization",
         name: siteName,
         url: siteUrl,
-        logo: `${siteUrl}/brand/phantom-king-crown.png`,
+        logo: `${siteUrl}/brand/phantom-king-crown-2026.png`,
         description: siteDescription,
     };
     const websiteJsonLd = {
@@ -107,20 +113,27 @@ export default function RootLayout({ children, }: Readonly<{
         name: siteName,
         url: siteUrl,
         description: siteDescription,
-        inLanguage: "en",
-        publisher: { "@type": "EducationalOrganization", name: siteName, url: siteUrl },
+        potentialAction: {
+            "@type": "SearchAction",
+            target: {
+                "@type": "EntryPoint",
+                urlTemplate: `${siteUrl}/learner/courses?search={search_term_string}`,
+            },
+            "query-input": "required name=search_term_string",
+        },
     };
     return (<html lang="en" suppressHydrationWarning>
       <head>
-        <link rel="icon" href="/favicon.ico" sizes="any"/>
-        <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192"/>
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+        <link rel="canonical" href={siteUrl}/>
+        <link rel="icon" href="/favicon.ico?v=2026-11-25" sizes="any"/>
+        <link rel="icon" href="/icon-192.png?v=2026-11-25" type="image/png" sizes="192x192"/>
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2026-11-25"/>
         <link rel="manifest" href="/manifest.json"/>
         <script type="application/ld+json" dangerouslySetInnerHTML={{
-            __html: JSON.stringify(organizationJsonLd),
+            __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c"),
         }}/>
         <script type="application/ld+json" dangerouslySetInnerHTML={{
-            __html: JSON.stringify(websiteJsonLd),
+            __html: JSON.stringify(websiteJsonLd).replace(/</g, "\\u003c"),
         }}/>
       </head>
       <body className={`${manrope.variable} ${inter.variable} ${poppins.variable} font-sans antialiased`}>

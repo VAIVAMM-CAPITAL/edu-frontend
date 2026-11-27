@@ -16,7 +16,7 @@ export const authApi = {
         });
         if (!response.ok) {
             const error = await parseErrorResponse(response);
-            throw new Error(error.message || error.error || 'Login failed');
+            throw Object.assign(new Error(error.message || error.error || 'Login failed'), { response: { status: response.status } });
         }
         return parseJsonResponse<LoginResponse>(response);
     },
@@ -33,10 +33,9 @@ export const authApi = {
         }
         return parseJsonResponse<RegisterResponse>(response);
     },
-    /** `devResetUrl` comes back only in development while emails are not delivered. */
+    /** Reset links are delivered only through email. */
     async forgotPassword(dto: ForgotPasswordDto): Promise<{
         message: string;
-        devResetUrl?: string;
     }> {
         const response = await fetch(`${getAuthBaseUrl()}/auth/forgot-password`, {
             method: 'POST',

@@ -24,24 +24,39 @@ export function useSaveVideoProgress({ lessonId, courseId, enabled = true, inter
     const unlocked = useRef(onUnlocked);
     unlocked.current = onUnlocked;
     const updateProgress = useUpdateProgress();
-    const mutate = useRef(updateProgress.mutate);
-    mutate.current = updateProgress.mutate;
-    const state = useRef({ lastTime: -1, played: 0, position: 0, lastSaved: Date.now() });
+    const mutate = useRef(updateProgress.mutateAsync);
+    mutate.current = updateProgress.mutateAsync;
+    const queue = useRef<Promise<unknown>>(Promise.resolve());
+    const announced = useRef(new Set<string>());
+    const state = useRef({ lastTime: -1, played: 0, position: 0, lastQueuedPosition: -1, lastSaved: Date.now() });
 
     const flush = useCallback(() => {
         const s = state.current;
         if (!enabled || !lessonId || (s.played < 1 && s.position === 0)) return;
+        if (s.played < 1 && Math.floor(s.position) === s.lastQueuedPosition) return;
         const timeSpent = Math.floor(s.played);
         s.played -= timeSpent;
         s.lastSaved = Date.now();
-        mutate.current({ courseId, dto: { lessonId, lastPosition: Math.floor(s.position), timeSpent } }, {
-            onSuccess: (data) => {
-                if (data?.nextUnlocked) unlocked.current?.(data.nextUnlocked);
-            },
+        const position = Math.floor(s.position);
+        s.lastQueuedPosition = position;
+        // Preserve save order: a late periodic response must not overwrite the
+        // completion response, and pause/end must not discard each other's callbacks.
+        queue.current = queue.current.catch(() => undefined).then(async () => {
+            try {
+                const data = await mutate.current({ courseId, dto: { lessonId, lastPosition: position, timeSpent } });
+                if (data?.nextUnlocked && !announced.current.has(data.nextUnlocked.lessonId)) {
+                    announced.current.add(data.nextUnlocked.lessonId);
+                    unlocked.current?.(data.nextUnlocked);
+                }
+            } catch {
+                // Keep unsaved watching time for the next pause/playback save.
+                s.played += timeSpent;
+                s.lastQueuedPosition = -1;
+            }
         });
     }, [enabled, courseId, lessonId]);
 
-    const saveProgress = useCallback((currentTime: number) => {
+    const saveProgress = useCallback((currentTime: number, duration?: number) => {
         if (!enabled) return;
         const s = state.current;
         if (s.lastTime >= 0) {
@@ -50,7 +65,7 @@ export function useSaveVideoProgress({ lessonId, courseId, enabled = true, inter
         }
         s.lastTime = currentTime;
         s.position = currentTime;
-        if (Date.now() - s.lastSaved >= intervalMs) flush();
+        if (Date.now() - s.lastSaved >= intervalMs || (duration && duration > 0 && currentTime >= duration - 1 && Math.floor(currentTime) > s.lastQueuedPosition)) flush();
     }, [enabled, intervalMs, flush]);
 
     /** Pause or end of the video: save now so the Next button updates at once. */
@@ -61,7 +76,7 @@ export function useSaveVideoProgress({ lessonId, courseId, enabled = true, inter
 
     // New lesson: start counting from scratch; leaving a lesson saves what was played.
     useEffect(() => {
-        state.current = { lastTime: -1, played: 0, position: 0, lastSaved: Date.now() };
+        state.current = { lastTime: -1, played: 0, position: 0, lastQueuedPosition: -1, lastSaved: Date.now() };
         return () => flush();
     }, [lessonId, flush]);
 

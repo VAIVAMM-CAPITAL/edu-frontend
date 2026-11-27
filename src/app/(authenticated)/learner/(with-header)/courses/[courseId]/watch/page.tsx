@@ -16,8 +16,9 @@ import { BookOpen, CheckCircle2, Circle, ChevronDown, ChevronUp, X, Menu, Check,
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { toast } from "sonner";
+import { playUnlockSound } from "@/lib/notification-sound";
 import { QuizPlayer } from "@/features/courses/components/quiz-player";
 import { QuizReadyBar, QuizReadyDialog, CertificateReadyCard, type ReadyQuiz } from "@/features/courses/components/quiz-ready";
 import { learningProgressPercentage } from "@/lib/learning-progress";
@@ -56,21 +57,17 @@ export default function CoursePlayerPage({ params, }: {
     const router = useRouter();
     const searchParams = useSearchParams();
     const watchId = searchParams.get("watchId");
-    const [selectedLesson, setSelectedLesson] = useState<string | null>(null);
     const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    useEffect(() => {
-        if (watchId && watchId !== selectedLesson) {
-            setSelectedLesson(watchId);
-        }
-    }, [watchId]);
-    useEffect(() => {
-        if (selectedLesson && courseId) {
-            const newParams = new URLSearchParams(searchParams.toString());
-            newParams.set("watchId", selectedLesson);
-            router.replace(`/learner/courses/${courseId}/watch?${newParams.toString()}`, { scroll: false });
-        }
-    }, [selectedLesson, courseId, router]);
+    // The URL (?watchId=) is the one source of truth for the open lesson; choosing a
+    // lesson writes it, built from the current address so no query value is lost.
+    const setSelectedLesson = useCallback((lessonId: string | null) => {
+        if (!lessonId) return;
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("watchId") === lessonId) return;
+        params.set("watchId", lessonId);
+        router.replace(`/learner/courses/${courseId}/watch?${params.toString()}`, { scroll: false });
+    }, [courseId, router]);
     useEffect(() => {
         if (course?.sections) {
             const allExpanded = new Set(course.sections.map((s) => s.sectionId));
@@ -87,25 +84,17 @@ export default function CoursePlayerPage({ params, }: {
         }
         return [];
     }, [course, canPreviewDraft]);
-    // Resume where the learner left off: the first open lesson not finished yet.
-    const resumedRef = useRef(false);
-    useEffect(() => {
-        if (resumedRef.current || watchId || !progress?.lessons?.length) return;
-        resumedRef.current = true;
-        const resume = progress.lessons.find((state) => state.unlocked && !state.completed);
-        if (resume) setSelectedLesson(resume.lessonId);
-    }, [progress?.lessons, watchId]);
-    useEffect(() => {
-        if (course?.sections &&
-            course.sections.length > 0 &&
-            accessibleSectionIds.length > 0 &&
-            !selectedLesson) {
-            const firstAccessibleSection = course.sections.find((section) => accessibleSectionIds.includes(section.sectionId));
-            if (firstAccessibleSection && firstAccessibleSection.lessons?.length) {
-                setSelectedLesson(firstAccessibleSection.lessons[0].lessonId);
-            }
-        }
-    }, [course?.sections, accessibleSectionIds, selectedLesson]);
+    // Without ?watchId=, one rule (no competing effects): resume at the first open
+    // lesson not finished yet, else the first lesson the learner can open. It waits
+    // for progress, so the choice does not flip once progress arrives.
+    const defaultLesson = useMemo(() => {
+        if (canTrackProgress && progressLoading) return null;
+        const resume = progress?.lessons?.find((state) => state.unlocked && !state.completed);
+        if (resume) return resume.lessonId;
+        const firstAccessibleSection = course?.sections?.find((section) => accessibleSectionIds.includes(section.sectionId) && section.lessons?.length);
+        return firstAccessibleSection?.lessons?.[0]?.lessonId ?? null;
+    }, [canTrackProgress, progressLoading, progress?.lessons, course?.sections, accessibleSectionIds]);
+    const selectedLesson = watchId ?? defaultLesson;
     const flatLessons = useMemo(() => {
         return course?.sections?.flatMap((s) => s.lessons || []) || [];
     }, [course]);
@@ -140,6 +129,7 @@ export default function CoursePlayerPage({ params, }: {
         else setSelectedLesson(gate.lessonId);
     };
     const announceModuleUnlocked = (module: { courseId: string; title: string }) => {
+        playUnlockSound();
         toast.success(`Next module unlocked: ${module.title}`, {
             description: "You scored 85% or more on the final quiz.",
             action: { label: "Open module", onClick: () => router.push(`/learner/courses/${module.courseId}/watch`) },
@@ -147,6 +137,7 @@ export default function CoursePlayerPage({ params, }: {
         });
     };
     const announceUnlocked = (lesson: { lessonId: string; title: string; type: string }) => {
+        playUnlockSound();
         // A newly opened quiz gets the "quiz ready" dialog instead of a small notice.
         if (lesson.type === "QUIZ") return;
         const label = lesson.type === "QUIZ" ? "Quiz unlocked" : lesson.type === "VIDEO" ? "Next video unlocked" : "Next lesson unlocked";
@@ -203,9 +194,13 @@ export default function CoursePlayerPage({ params, }: {
         enabled: canTrackProgress && !progressAccessDenied && !!progress,
     });
     const completedCount = progress?.lessons?.filter(state => state.completed).length ?? 0;
+    // Refresh certificates only when a lesson is newly completed, not on every page load.
+    const completedSeen = useRef<number | null>(null);
     useEffect(() => {
-        if (canTrackProgress) queryClient.invalidateQueries(certificateKeys.all);
-    }, [completedCount, canTrackProgress, queryClient]);
+        if (!canTrackProgress || !progress) return;
+        if (completedSeen.current !== null && completedCount > completedSeen.current) queryClient.invalidateQueries(certificateKeys.all);
+        completedSeen.current = completedCount;
+    }, [completedCount, canTrackProgress, progress, queryClient]);
     const earnedCertificate = planCertificates.data?.find(status => status.eligible && status.certificate?.modules.some(module => module.courseId === courseId))?.certificate;
     const handleNext = () => {
         if (nextLesson && !mustFinishCurrent && !lockFor(nextLesson.lessonId))
@@ -227,6 +222,7 @@ export default function CoursePlayerPage({ params, }: {
         }
     };
     const currentLesson = flatLessons[currentLessonIndex];
+    const [endedLessonId, setEndedLessonId] = useState<string | null>(null);
     const currentCompleted = !!currentLesson && completedIds.has(currentLesson.lessonId);
     /** Next stays disabled until the current video has been watched to the end. */
     const mustFinishCurrent = canTrackProgress && !progressAccessDenied && currentLesson?.type === "VIDEO" && currentLesson?.status === "READY" && !currentCompleted;
@@ -500,10 +496,10 @@ export default function CoursePlayerPage({ params, }: {
                             <Play className="h-9 w-9 translate-x-0.5 fill-current"/>
                           </span>
                           <span className="text-lg font-medium">{currentLesson.title}</span>
-                        </button>) : isLoadingPlayback ? (<PageLoader variant="overlay" size="md" label="Loading video" delay={0} />) : embedUrl ? (<BunnyEmbedPlayer key={currentLesson.lessonId} src={withAutoplay(embedUrl)} className="w-full h-full" title={currentLesson.title} initialPosition={lessonProgress?.lastPosition || 0} onTimeUpdate={(currentTime) => {
-                        saveProgress(currentTime);
-                    }} onPause={() => saveNow()} onEnded={() => saveNow()}/>) : playbackData?.signedUrl ? (<EnhancedVideoPlayer protectedContent src={playbackData.signedUrl} className="w-full h-full" autoPlay={false} initialPosition={lessonProgress?.lastPosition || 0} title={currentLesson.title} onEnded={() => saveNow()} onTimeUpdate={(currentTime) => {
-                        saveProgress(currentTime);
+                        </button>) : isLoadingPlayback ? (<PageLoader variant="overlay" size="md" label="Loading video" delay={0} />) : embedUrl ? (<BunnyEmbedPlayer key={currentLesson.lessonId} src={withAutoplay(embedUrl)} className="w-full h-full" title={currentLesson.title} initialPosition={lessonProgress?.lastPosition || 0} onTimeUpdate={(currentTime, duration) => {
+                        saveProgress(currentTime, duration);
+                    }} onPause={() => saveNow()} onEnded={() => { setEndedLessonId(currentLesson.lessonId); saveNow(); }}/>) : playbackData?.signedUrl ? (<EnhancedVideoPlayer protectedContent src={playbackData.signedUrl} className="w-full h-full" autoPlay={false} initialPosition={lessonProgress?.lastPosition || 0} title={currentLesson.title} onPause={() => saveNow()} onEnded={() => { setEndedLessonId(currentLesson.lessonId); saveNow(); }} onTimeUpdate={(currentTime, duration) => {
+                        saveProgress(currentTime, duration);
                     }} onError={(error) => {
                         toast.error(`Video playback error: ${error}`);
                     }}/>) : playbackErrorType === "not_ready" ? (<div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-zinc-900"><Loader2 className="mb-4 h-10 w-10 animate-spin"/><h3 className="text-xl font-semibold">Video processing</h3><p className="mt-2 text-zinc-400">Bunny is preparing this video. Playback will refresh automatically.</p></div>) : playbackErrorType === "access_denied" ? (<div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-zinc-900">
@@ -577,6 +573,7 @@ export default function CoursePlayerPage({ params, }: {
                 <PaidCourseResources key={currentLesson.lessonId} lesson={currentLesson} />
 
                 <div>
+                  {endedLessonId === currentLesson.lessonId && nextLesson?.type === "VIDEO" && (<div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-border bg-background p-4" data-testid="next-video-prompt"><div><p className="font-semibold">Watch your next video</p><p className="text-sm text-muted-foreground">{nextLesson.title}</p></div><Button size="sm" onClick={handleNext} disabled={mustFinishCurrent || nextLocked}>{mustFinishCurrent || nextLocked ? "Confirming progress…" : "Watch now"}</Button></div>)}
                   <h1 className="text-2xl font-semibold mb-4 text-[var(--ls-ink)]">
                     {currentLesson.title}
                   </h1>

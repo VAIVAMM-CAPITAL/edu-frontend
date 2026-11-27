@@ -86,7 +86,7 @@ for (const width of [1440, 390]) {
         await page.getByLabel('Address', { exact: true }).fill('12 Example Road, London SW1A 1AA');
         expect(await page.locator('aside').innerHTML()).toBe(branding);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-        await page.screenshot({ path: `/tmp/phantom-signup-${width}.png`, animations: 'disabled' });
+        await page.screenshot({ path: test.info().outputPath(`phantom-signup-${width}.png`), animations: 'disabled' });
         await page.getByRole('button', { name: 'Create Account', exact: true }).click();
         await expect(page).toHaveURL(/\/login\?/);
         expect(decodeURIComponent(page.url())).toContain('/learner/plan-payment/elite?coupon=ELITE12');

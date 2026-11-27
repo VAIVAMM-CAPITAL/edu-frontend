@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { safeReturnPath } from "@/lib/auth-return";
 import { apiClient } from "@/lib/api/client";
 
 const ERRORS: Record<string, string> = {
@@ -27,7 +28,8 @@ export function GoogleSignInButton({ redirect, label = "Continue with Google" }:
         };
     }, []);
     if (!enabled) return null;
-    const href = `/api/auth/google${redirect ? `?redirect=${encodeURIComponent(redirect)}` : ""}`;
+    const safeRedirect = safeReturnPath(redirect);
+    const href = `/api/auth/google${safeRedirect ? `?redirect=${encodeURIComponent(safeRedirect)}` : ""}`;
     return (<>
         <div className="relative py-1">
           <div className="absolute inset-0 flex items-center" aria-hidden="true"><span className="w-full border-t border-border"/></div>

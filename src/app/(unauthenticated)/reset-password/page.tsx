@@ -1,4 +1,5 @@
 "use client";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { PageLoader } from "@/components/ui/page-loader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { z } from "zod";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useRef } from "react";
 
 const resetPasswordSchema = z
     .object({
@@ -30,7 +31,7 @@ type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
 function Shell({ children }: { children: React.ReactNode }) {
     return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">{children}</Card>
+      <Card className="w-full max-w-md"><div className="flex justify-center px-6 pt-6"><BrandLogo size="md" priority /></div>{children}</Card>
     </div>);
 }
 
@@ -42,7 +43,7 @@ function InvalidLink() {
         </div>
         <CardTitle className="text-2xl font-bold">Link expired</CardTitle>
         <CardDescription>
-          This password reset link is invalid, has expired, or was already used. Request a new one; it works for 2 minutes.
+          This password reset link is invalid, has expired, or was already used. Request a new one; it works for 5 minutes.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -70,7 +71,7 @@ function ResetPasswordForm() {
         defaultValues: { newPassword: "", confirmPassword: "" },
     });
     // Counted from when the server answered, using the seconds it reported: a wrong
-    // device clock cannot stretch or shorten the 2 minutes.
+    // device clock cannot stretch or shorten the 5 minutes.
     const deadline = link.data?.valid && link.data.secondsRemaining !== undefined ? link.dataUpdatedAt + link.data.secondsRemaining * 1000 : null;
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
@@ -83,9 +84,12 @@ function ResetPasswordForm() {
     const confirmPassword = watch("confirmPassword");
     // A server error belongs to the previous attempt: clear it once the user edits.
     const { isError: hasServerError, reset: clearServerError } = resetPassword;
+    const previousPasswords = useRef({ newPassword, confirmPassword });
     useEffect(() => {
-        if (hasServerError) clearServerError();
-    }, [newPassword, confirmPassword]);
+        const edited = previousPasswords.current.newPassword !== newPassword || previousPasswords.current.confirmPassword !== confirmPassword;
+        previousPasswords.current = { newPassword, confirmPassword };
+        if (edited && hasServerError) clearServerError();
+    }, [newPassword, confirmPassword, hasServerError, clearServerError]);
 
     if (!token) return <InvalidLink />;
 

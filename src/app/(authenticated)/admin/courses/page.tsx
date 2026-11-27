@@ -23,14 +23,13 @@ import { formatDuration } from "@/lib/duration";
 import { formatMoney } from "@/lib/market";
 import { cn } from "@/lib/utils";
 
-type StatusFilter = "all" | "PUBLISHED" | "DRAFT" | "ARCHIVED";
+type StatusFilter = "all" | "PUBLISHED" | "DRAFT";
 type CourseRow = NonNullable<ReturnType<typeof useCourses>["data"]>["data"][number];
 
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
     { value: "all", label: "All" },
     { value: "PUBLISHED", label: "Published" },
     { value: "DRAFT", label: "Draft" },
-    { value: "ARCHIVED", label: "Archived" },
 ];
 
 /** One status per module: publishing state, with review only when it needs attention. */

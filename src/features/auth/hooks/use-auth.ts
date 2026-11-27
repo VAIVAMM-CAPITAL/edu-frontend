@@ -1,4 +1,5 @@
 "use client";
+import { startSecuritySession } from "@/lib/session-security";
 import { safeReturnPath, readAuthReturn, clearAuthReturn } from "@/lib/auth-return";
 import { marketForCountry, writeMarketCookie } from "@/lib/market";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -21,14 +22,14 @@ export function useLogin() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: (dto: LoginDto) => authApi.login(dto),
-        onSuccess: (data) => {
+        onMutate: () => ({ returnPath: safeReturnPath(new URLSearchParams(window.location.search).get("redirect")) ?? readAuthReturn() }),
+        onSuccess: (data, _variables, context) => {
             // The session cookies were set by the server (HTTP-only); keep only the profile.
+            startSecuritySession(data.user.id, data.user.email, data.sessionId, data.idleExpiresAt, true);
             setUser(data.user);
             if (data.user.country) writeMarketCookie(marketForCountry(data.user.country));
-            queryClient.invalidateQueries();
-            const params = new URLSearchParams(window.location.search);
-            const redirect = params.get("redirect");
-            const safeRedirect = safeReturnPath(redirect) ?? readAuthReturn();
+            queryClient.clear();
+            const safeRedirect = context?.returnPath;
             clearAuthReturn();
             window.location.href = safeRedirect ?? getDashboardRoute(data.user.role);
         },

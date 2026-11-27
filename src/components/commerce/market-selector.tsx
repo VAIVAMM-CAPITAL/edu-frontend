@@ -39,7 +39,7 @@ export function MarketSelector({ className, tone = "light" }: { className?: stri
         aria-label="Country for prices"
         title={`Prices in ${current.currency} for ${current.name}`}
         className={cn(
-          "h-9 w-auto gap-2 rounded-full px-3 text-xs font-medium focus:ring-offset-0",
+          "h-10 w-auto shrink-0 gap-2 whitespace-nowrap rounded-full px-3 text-xs font-medium focus:ring-offset-0",
           tone === "dark" ? "border-[var(--nav-border,var(--border))] bg-transparent text-current hover:bg-[var(--nav-surface,transparent)]" : "",
           className,
         )}
@@ -47,8 +47,8 @@ export function MarketSelector({ className, tone = "light" }: { className?: stri
         <SelectValue>
           <span className="flex items-center gap-2">
             <span aria-hidden="true">{current.flag}</span>
-            {/* The full country name only where the bar has room for it. */}
-            <span className="truncate lg:hidden xl:inline">{current.name}</span>
+            {/* The full country name only where the bar has room for it (the mobile menu, and wide screens); the list always shows it. */}
+            <span className="truncate whitespace-nowrap lg:hidden min-[1440px]:inline">{current.name}</span>
             <span className="text-muted-foreground">{current.currency}</span>
           </span>
         </SelectValue>

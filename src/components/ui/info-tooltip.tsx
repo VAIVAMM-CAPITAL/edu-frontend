@@ -44,6 +44,8 @@ interface InfoTooltipProps {
     side?: "top" | "right" | "bottom" | "left";
     align?: "start" | "center" | "end";
     className?: string;
+    /** Classes for the wrapper around `children`, e.g. "h-full w-full" for a target that fills its box. */
+    anchorClassName?: string;
 }
 
 const OPEN_DELAY = 120;
@@ -51,7 +53,7 @@ const OPEN_DELAY = 120;
 const HEADER_SPACE = 88;
 const CLOSE_DELAY = 160;
 
-export function InfoTooltip({ content, action, children, autoOpenInView = false, autoOpenActive = true, label = "More information", side = "right", align = "center", className }: InfoTooltipProps) {
+export function InfoTooltip({ content, action, children, autoOpenInView = false, autoOpenActive = true, label = "More information", side = "right", align = "center", className, anchorClassName }: InfoTooltipProps) {
     const [hoverOpen, setOpen] = useState(false);
     const [inView, setInView] = useState(false);
     const [dismissed, setDismissed] = useState(false);
@@ -109,7 +111,7 @@ export function InfoTooltip({ content, action, children, autoOpenInView = false,
             {children ? (
                 // Anchored, not a trigger: the element's own clicks stay its own.
                 <Popover.Anchor asChild>
-                    <span ref={anchorRef} {...hover} onFocus={() => later(true)} onBlur={() => later(false)} className="inline-flex max-w-full">
+                    <span ref={anchorRef} {...hover} onFocus={() => later(true)} onBlur={() => later(false)} className={cn("inline-flex max-w-full", anchorClassName)}>
                         {children}
                     </span>
                 </Popover.Anchor>
@@ -136,7 +138,7 @@ export function InfoTooltip({ content, action, children, autoOpenInView = false,
                     sideOffset={10}
                     collisionPadding={{ top: HEADER_SPACE, right: 16, bottom: 16, left: 16 }}
                     hideWhenDetached
-                    role="tooltip"
+                    role="dialog" aria-label={label}
                     onOpenAutoFocus={(event) => event.preventDefault()}
                     onCloseAutoFocus={(event) => event.preventDefault()}
                     {...hover}

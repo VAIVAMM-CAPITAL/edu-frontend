@@ -63,7 +63,7 @@ export function useCourseProgress({ enabled, courseId }: UseCourseProgressParams
     const query = useQuery({
         staleTime: 10000,
         refetchOnMount: "always",
-        refetchOnWindowFocus: true,
+        refetchOnWindowFocus: false,
         retry: (failures, error: { response?: { status?: number } }) => ![401, 403, 404].includes(error.response?.status ?? 0) && failures < 1,
         queryFn: async (): Promise<CourseProgress | null> => {
             try {

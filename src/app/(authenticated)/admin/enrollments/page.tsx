@@ -159,9 +159,6 @@ export default function EnrollmentManagementPage() {
                                             <TableHead className="min-w-[180px] text-[var(--ls-ink-quiet)]">
                                                 Course
                                             </TableHead>
-                                            <TableHead className="min-w-[120px] text-[var(--ls-ink-quiet)]">
-                                                Company
-                                            </TableHead>
                                             <TableHead className="min-w-[100px] text-[var(--ls-ink-quiet)]">
                                                 Status
                                             </TableHead>
@@ -189,9 +186,6 @@ export default function EnrollmentManagementPage() {
                                                     <TableCell className="max-w-[240px] truncate text-[var(--ls-ink)]">
                                                         {enrollment.course?.title ||
                                                             "Unknown Course"}
-                                                    </TableCell>
-                                                    <TableCell className="text-[var(--ls-ink-quiet)]">
-                                                        {enrollment.company?.name || "N/A"}
                                                     </TableCell>
                                                     <TableCell>
                                                         <StatusPill tone={status.tone}>
@@ -249,12 +243,6 @@ export default function EnrollmentManagementPage() {
                                                 </StatusPill>
                                             </div>
                                             <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                                                <dt className="text-[var(--ls-ink-quiet)]">
-                                                    Company
-                                                </dt>
-                                                <dd className="text-right text-[var(--ls-ink)]">
-                                                    {enrollment.company?.name || "N/A"}
-                                                </dd>
                                                 <dt className="text-[var(--ls-ink-quiet)]">
                                                     Enrolled
                                                 </dt>

@@ -94,3 +94,31 @@ test("a private page whose session ended goes to sign-in, not an endless loading
     await expect(page).toHaveURL(/\/login/);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem("auth-storage") ?? "{}")?.state?.user ?? null)).toBeNull();
 });
+
+test("a live session is kept when this browser has no saved profile (e.g. Safari cleared it)", async ({ page, baseURL }) => {
+    await withSessionCookie(page, baseURL!);
+    await api(page, { signedIn: () => true });
+    await page.goto("/learner/dashboard");
+    await page.waitForTimeout(1500);
+    await expect(page).toHaveURL(/\/learner\/dashboard$/);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("auth-storage") ?? "{}")?.state?.user?.email ?? null)).toBe("learner@example.com");
+});
+
+test("the mobile menu keeps keyboard focus inside and returns it on close", async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await withSessionCookie(page, baseURL!);
+    await page.addInitScript((user) => { localStorage.setItem("auth-storage", JSON.stringify({ state: { user }, version: 0 })); localStorage.setItem("pk-learner-tour:v1:" + user.id, "skipped"); }, USER);
+    await api(page, { signedIn: () => true });
+    await page.goto("/learner/dashboard");
+    const opener = page.getByRole("button", { name: "Open menu" }).first();
+    await opener.click();
+    const drawer = page.getByRole("dialog", { name: "Menu" });
+    await expect(drawer).toBeVisible();
+    for (let i = 0; i < 25; i += 1) {
+        await page.keyboard.press(i % 3 === 0 ? "Shift+Tab" : "Tab");
+        expect(await drawer.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+    }
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
+    await expect(opener).toBeFocused();
+});

@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useModuleReview } from "@/features/courses/hooks/use-module-review";
 import { use, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import {
     AlertCircle,
     ArrowLeft,
@@ -26,7 +24,6 @@ import {
     User,
     XCircle,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { SecureImage } from "@/components/ui/secure-image";
@@ -37,19 +34,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LearningSurface, Panel } from "@/components/learning/learning-surface";
 import { StatusPill, type StatusTone } from "@/components/learning/status-pill";
-import { useApproveCourse, useCourse, useRejectCourse, useRequestCourseChanges } from "@/features/courses/hooks/use-courses";
+import { useCourse } from "@/features/courses/hooks/use-courses";
 import { CourseExpectationsEditor } from "@/features/courses/components/course-expectations-editor";
 import { RecommendedFirstEditor } from "@/features/courses/components/recommended-first-editor";
 import { SubmodulePricesPanel } from "@/features/pricing/submodule-prices-panel";
 import { CountryPricesPanel } from "@/features/pricing/country-prices-panel";
 import { formatDuration } from "@/lib/duration";
 import { cn } from "@/lib/utils";
-
-const reviewSchema = z.object({
-    reviewNotes: z.string().optional(),
-    rejectionReason: z.string().min(1, "Rejection reason is required").optional(),
-});
-type ReviewFormData = z.infer<typeof reviewSchema>;
 
 const TABS = [
     { value: "overview", label: "Overview", icon: LayoutList },
@@ -102,11 +93,8 @@ export default function AdminModulePage({ params }: { params: Promise<{ courseId
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const { data: course, isLoading } = useCourse({ enabled: true, courseId });
-    const approveMutation = useApproveCourse();
-    const rejectMutation = useRejectCourse();
-    const requestChangesMutation = useRequestCourseChanges();
+    const { form, reviewAction, setReviewAction, approveMutation, rejectMutation, requestChangesMutation, handleApprove, handleRequestChanges, handleReject } = useModuleReview(course?.courseId);
     const [previewVideo, setPreviewVideo] = useState<{ lessonId: string; title: string; sectionTitle: string } | null>(null);
-    const [reviewAction, setReviewAction] = useState<"approve" | "changes" | "reject">("approve");
 
     // The open tab lives in the address (?tab=pricing), so list links and refreshes land on it.
     const requested = searchParams.get("tab");
@@ -124,7 +112,6 @@ export default function AdminModulePage({ params }: { params: Promise<{ courseId
         router.replace(`${pathname}${next.size ? `?${next.toString()}` : ""}`, { scroll: false });
     };
 
-    const form = useForm<ReviewFormData>({ resolver: zodResolver(reviewSchema), defaultValues: { reviewNotes: "", rejectionReason: "" } });
 
     const stats = useMemo(() => {
         const sections = course?.sections ?? [];
@@ -137,36 +124,6 @@ export default function AdminModulePage({ params }: { params: Promise<{ courseId
             duration: videos.reduce((sum, lesson) => sum + (lesson.duration || 0), 0),
         };
     }, [course?.sections]);
-
-    const afterReview = (message: string) => {
-        toast.success(message);
-        router.push("/admin/courses");
-    };
-    const failed = (error: unknown, fallback: string) => {
-        const message = (error as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message || (error as { message?: string })?.message || fallback;
-        toast.error(message);
-    };
-    const handleApprove = async (data: ReviewFormData) => {
-        if (!course?.courseId) return;
-        try {
-            await approveMutation.mutateAsync({ id: course.courseId, notes: data.reviewNotes, publish: true });
-            afterReview("Module approved and published.");
-        } catch (error) { failed(error, "Failed to approve the module"); }
-    };
-    const handleRequestChanges = async (data: ReviewFormData) => {
-        if (!course?.courseId) return;
-        try {
-            await requestChangesMutation.mutateAsync({ id: course.courseId, notes: data.reviewNotes });
-            afterReview("Changes requested.");
-        } catch (error) { failed(error, "Failed to request changes"); }
-    };
-    const handleReject = async (data: ReviewFormData) => {
-        if (!course?.courseId) return;
-        try {
-            await rejectMutation.mutateAsync({ id: course.courseId, reason: data.rejectionReason || "" });
-            afterReview("Module rejected.");
-        } catch (error) { failed(error, "Failed to reject the module"); }
-    };
 
     if (isLoading) {
         return (

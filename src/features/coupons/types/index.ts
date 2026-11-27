@@ -4,6 +4,8 @@ export interface Coupon {
     couponId: string;
     couponCode: string;
     audiences?: CouponAudience[];
+    /** Countries (market codes) it can be used in; null or empty = every country. */
+    markets?: string[] | null;
     discountType: DiscountType;
     discountValue: string;
     maxDiscountAmount: string | null;
@@ -49,6 +51,8 @@ export interface CouponsResponse {
 export interface CreateCouponDto {
     couponCode: string;
     audiences?: CouponAudience[];
+    /** Countries it can be used in; null = every country. */
+    markets?: string[] | null;
     discountType: DiscountType;
     discountValue: number;
     maxDiscountAmount?: number;
@@ -125,4 +129,6 @@ export interface GenerateCouponsDto {
     usageLimitPerUser?: number;
     requestId: string;
     planIds: string[];
+    /** Countries these coupons can be used in; null = every country. */
+    markets?: string[] | null;
 }
