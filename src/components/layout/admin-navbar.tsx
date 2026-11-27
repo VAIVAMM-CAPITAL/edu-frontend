@@ -1,4 +1,5 @@
 "use client";
+import { BrandLogo, BrandMark } from "@/components/brand/brand-logo";
 import { useState } from "react";
 import { motion, useScroll, useMotionValueEvent } from "framer-motion";
 import Link from "next/link";
@@ -10,7 +11,7 @@ import { useAuthStore } from "@/lib/store/auth-store";
 import { useQueryClient } from "@tanstack/react-query";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { User, LogOut, Settings, LayoutDashboard, Shield, Bell, Pen, } from "lucide-react";
+import { User, LogOut, Settings, LayoutDashboard, Bell, Pen, } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 export function AdminNavbar() {
     const router = useRouter();
@@ -30,8 +31,8 @@ export function AdminNavbar() {
         }
         setScrolled(latest > 50);
     });
-    const handleLogout = () => {
-        logout();
+    const handleLogout = async () => {
+        await logout();
         queryClient.clear();
         if (typeof window !== 'undefined') {
             window.location.href = '/login';
@@ -68,10 +69,9 @@ export function AdminNavbar() {
             ? "bg-background/95 backdrop-blur-md border-b border-border shadow-sm"
             : "bg-background/80 backdrop-blur-sm border-b border-border")}>
       <Link href="/admin/dashboard" className="text-base sm:text-lg md:text-xl font-bold tracking-tight text-foreground flex items-center gap-1 sm:gap-2">
-        <Shield className="h-4 w-4 sm:h-5 sm:w-5 text-primary"/>
+        <BrandMark className="h-6 sm:h-7" label="Phantom King"/>
         <span className="hidden sm:inline">PHANTOM KING</span>
         <span className="text-primary-gold hidden sm:inline">ADMIN</span>
-        <span className="sm:hidden">PK</span>
       </Link>
 
       <div className="flex items-center gap-2 sm:gap-3">

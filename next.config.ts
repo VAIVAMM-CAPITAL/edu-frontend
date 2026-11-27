@@ -49,7 +49,7 @@ const nextConfig: NextConfig = {
                     },
                     {
                         key: "Referrer-Policy",
-                        value: "origin-when-cross-origin",
+                        value: process.env.NODE_ENV === "development" ? "no-referrer-when-downgrade" : "strict-origin-when-cross-origin",
                     },
                     {
                         key: "Permissions-Policy",

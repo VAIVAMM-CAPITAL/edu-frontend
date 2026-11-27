@@ -266,9 +266,6 @@ export function CourseBuilder({ courseId }: CourseBuilderProps) {
                         <GripVertical className="h-3 w-3 text-muted-foreground cursor-grab"/>
                         {getLessonIcon(lesson.type)}
                         <span className="text-sm">{lesson.title}</span>
-                        {lesson.isFreePreview && (<Badge variant="outline" className="text-[10px] h-5">
-                            Free Preview
-                          </Badge>)}
                       </div>
                       <div className="flex items-center gap-1">
                         {lesson.type === "VIDEO" && (<Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setPreviewLessonId(lesson.lessonId)} title="Preview video">

@@ -1,38 +1,38 @@
 :global(.primeLanding) {
   --ink: #1b1a17;
-  --paper: #fcfbf8;
+  --surface-ink: #fcfbf8;
+  --nav-background: rgba(252,251,248,0.96);
+  --nav-border: rgba(27,26,23,0.12);
+  --nav-surface: rgba(27,26,23,0.03);
+  --hero-overlay: rgba(252,251,248,0.25);
+  --hero-shade: linear-gradient(180deg, #fcfbf830, #fcfbf8b3 35%, #fcfbf880 65%, #fcfbf8 100%);
+  --paper: #f4f0e7;
+  --hero-scene-background: linear-gradient(135deg, #ecebe3, #fcfbf8 56%, #f1e5cc);
 
   --gold: #cda851;
-  --gold-bright: #e2c886;
-  --gold-dark: #806b45;
+  --gold-bright: #79643f;
+  --gold-dark: #79643f;
   --gold-soft: #e2c886;
 
   --electric: #b6a27d;
-  --mist: #26241f;
-  --mist-alt: #211f1b;
-  --fog: #3a362e;
+  --mist: #f1ede5;
+  --mist-alt: #f7f4ec;
+  --fog: #ded7ca;
 
-  --text-primary: #f7f5ef;
-  --text-secondary: #b5aea0;
-  --text-tertiary: #a39c8d;
+  --text-primary: #302e2a;
+  --text-secondary: #625c52;
+  --text-tertiary: #6f685e;
 
   --text-primary-ink: #302e2a;
   --text-secondary-ink: #625c52;
-  --text-tertiary-ink: #777166;
+  --text-tertiary-ink: #6f685e;
 
   --paper-card: #ffffff;
   --paper-muted: #f4f0e7;
   --paper-border: #e9e4da;
 
-  /*
-   * This surface is always the dark charcoal theme, regardless of the app's
-   * light/dark setting. Tailwind v4 resolves its `--color-*` theme aliases
-   * (e.g. `--color-foreground: var(--foreground)`) once at `:root`, so a
-   * nested `.dark` class cannot re-point them. Override the aliases here so
-   * shadcn UI utilities (text-foreground, bg-background, border-input, …)
-   * render against the charcoal surface for every visitor, light theme included.
-   */
-  --color-background: var(--ink);
+  /* Public surfaces follow the persisted application theme. */
+  --color-background: var(--surface-ink);
   --color-foreground: var(--text-primary);
   --color-card: var(--mist);
   --color-card-foreground: var(--text-primary);
@@ -50,15 +50,36 @@
   --color-input: var(--fog);
   --color-ring: var(--gold);
 
-  /*
-   * Native form controls (the <select> dropdown popup, scrollbars, date
-   * pickers) are painted by the browser using `color-scheme`. On a light app
-   * theme that popup renders white, so options inheriting the surface's white
-   * text become invisible. Force dark so native controls match the charcoal surface.
-   */
-  color-scheme: dark;
+  color-scheme: light;
 
+  background-color: var(--surface-ink);
   color: var(--text-primary);
+}
+
+:global(.dark .primeLanding) {
+  --surface-ink: #1b1a17;
+  --nav-background: rgba(27,26,23,0.96);
+  --nav-border: rgba(255,255,255,0.16);
+  --nav-surface: rgba(255,255,255,0.04);
+  --hero-overlay: rgba(27,26,23,0.42);
+  --hero-shade: linear-gradient(180deg, #17191430, #1b1a17b3 35%, #1b1a1780 65%, #1b1a17 100%);
+  --paper: #211f1b;
+  --hero-scene-background: linear-gradient(135deg, #141a18, #1b1a17 56%, #30281c);
+  --gold-bright: #e2c886;
+  --gold-dark: #e2c886;
+  --mist: #26241f;
+  --mist-alt: #211f1b;
+  --fog: #3a362e;
+  --text-primary: #f7f5ef;
+  --text-secondary: #b5aea0;
+  --text-tertiary: #a39c8d;
+  --text-primary-ink: #f7f5ef;
+  --text-secondary-ink: #b5aea0;
+  --text-tertiary-ink: #a39c8d;
+  --paper-card: #26241f;
+  --paper-muted: #302d26;
+  --paper-border: #454035;
+  color-scheme: dark;
 }
 
 :global(.primeLanding ::selection) {
@@ -180,3 +201,53 @@
   animation: logo-appear 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+
+/* Public pages use the same spacing rhythm and accessible motion preferences. */
+:global(.primeLanding .display) {
+  text-wrap: balance;
+}
+:global(.primeLanding p) {
+  overflow-wrap: break-word;
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(.primeLanding *),
+  :global(.primeLanding *::before),
+  :global(.primeLanding *::after) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* One editorial rhythm across the public site. Business and access rules live elsewhere. */
+:global(.primeLanding) {
+  --section-space: 56px;
+  --page-gutter: 24px;
+  --section-heading-size: clamp(26px, 2.5vw, 34px);
+}
+:global(.primeLanding .pk-section-title) {
+  font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+  font-size: var(--section-heading-size);
+  font-weight: 500;
+  letter-spacing: -.035em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+:global(.primeLanding h2:not(.display)),
+:global(.primeLanding h3) {
+  font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+}
+:global(.primeLanding button), :global(.primeLanding a) { -webkit-tap-highlight-color: transparent; }
+:global(.primeLanding button:disabled) { cursor: not-allowed; opacity: .5; }
+:global(.primeLanding button[aria-pressed="true"]) { font-weight: 600; }
+:global(.primeLanding input:not([type="checkbox"]):not([type="radio"])),
+:global(.primeLanding [role="combobox"]) { min-height: 44px; }
+:global(.primeLanding [role="alert"]) { border-left: 2px solid var(--gold-bright); padding-left: 14px; line-height: 1.7; }
+:global(.primeLanding [aria-busy="true"]) { color: var(--text-secondary); }
+@media (max-width: 767px) {
+  :global(.primeLanding) { --section-space: 40px; --page-gutter: 20px; --section-heading-size: 27px; }
+}
+@media (max-width: 359px) {
+  :global(.primeLanding) { --page-gutter: 16px; --section-heading-size: 25px; }
+}

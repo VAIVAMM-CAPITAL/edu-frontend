@@ -11,19 +11,25 @@ const publicRoutes = [
     "/terms-of-service",
     "/risk-disclosure",
 ];
+/** Signed-in users are sent to their dashboard from these. Emailed links
+ * (/reset-password, /verify-email) are not listed: they must always open. */
 const authRoutes = [
     "/login",
     "/signup",
     "/forgot-password",
-    "/reset-password",
-    "/verify-email",
 ];
 const roleBasedRoutes: Record<string, string[]> = {
     LEARNER: [
         "/learner/dashboard",
         "/learner/my-courses",
         "/learner/profile",
+        "/learner/settings",
+        "/learner/certificates",
+        "/learner/payments",
+        "/learner/invoices",
+        "/learner/plan-payment",
         "/learner/course",
+        "/learner/categories",
         "/learner/checkout",
         "/learner/cart",
         "/learner/payment/success",
@@ -32,9 +38,21 @@ const roleBasedRoutes: Record<string, string[]> = {
     INSTRUCTOR: ["/instructor"],
     CORPORATE_ADMIN: ["/corporate"],
     PLATFORM_ADMIN: ["/admin", "/instructor"],
-    CONTENT_ADMIN: ["/admin/blogs"],
+    CONTENT_ADMIN: ["/admin/blogs", "/admin/account"],
 };
-const publicPrefixes = ["/courses", "/about", "/contact"];
+const publicPrefixes = ["/courses", "/about", "/contact", "/news"];
+/** Pages any signed-in role may open: the public information pages and the shared learner pages. */
+const commonRoutes = [
+    ...publicPrefixes,
+    "/privacy-policy",
+    "/terms-of-service",
+    "/risk-disclosure",
+    "/unauthorized",
+    "/learner/profile",
+    "/learner/cart",
+    "/learner/courses",
+    "/learner/plan-payment", // any authenticated role may purchase a plan
+];
 function decodeJwtPayload(token: string): {
     role?: string;
 } | null {
@@ -88,37 +106,59 @@ export function proxy(request: NextRequest) {
 }
 function route(request: NextRequest): NextResponse {
     const { pathname } = request.nextUrl;
-    const token = request.cookies.get("auth-token")?.value;
+    // The sign-in form must always be reachable. Cookie presence or a decoded
+    // JWT is not evidence that a database session is still active.
+    if (authRoutes.some(path => pathname === path || pathname.startsWith(path + "/"))) {
+        const response = NextResponse.next();
+        response.headers.set("Cache-Control", "private, no-store");
+        // Our own "session ended" redirects clear the cookies. A link from another site
+        // (Sec-Fetch-Site: cross-site) cannot sign a visitor out this way.
+        const fetchSite = request.headers.get("sec-fetch-site");
+        const sameSite = !fetchSite || fetchSite === "same-origin" || fetchSite === "same-site" || fetchSite === "none";
+        if (sameSite && ["session_revoked", "session_ended", "session_expired"].includes(request.nextUrl.searchParams.get("reason") ?? "")) {
+            for (const name of ["pk_at", "pk_rt", "pk_lock", "auth-token"]) response.cookies.set(name, "", { path: "/", maxAge: 0, httpOnly: name !== "auth-token", sameSite: "lax" });
+        }
+        return response;
+    }
+
+    // HTTP-only session cookies set by the API. The role is read only to route
+    // between dashboards; every API call is still authorized on the server.
+    const accessToken = request.cookies.get("pk_at")?.value;
+    const hasSession = !!accessToken || !!request.cookies.get("pk_rt")?.value || !!request.cookies.get("pk_lock")?.value;
+    const token = hasSession ? accessToken ?? "" : undefined;
+    // "/dashboard" is not a page of its own: signed in, it opens the homepage
+    // (checked against the server by app/dashboard); otherwise the sign-in form,
+    // or the sign-up form when the visitor came from it.
+    if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
+        if (hasSession) return NextResponse.next();
+        let from = "";
+        try { from = new URL(request.headers.get("referer") ?? "").pathname; } catch { from = ""; }
+        return NextResponse.redirect(new URL(from.startsWith("/signup") ? "/signup" : "/login", request.url));
+    }
     if (pathname.startsWith("/learner/checkout")) {
-        return NextResponse.redirect(new URL("/learner/cart", request.url));
+        const cartUrl = request.nextUrl.clone();
+        cartUrl.pathname = "/learner/cart";
+        return NextResponse.redirect(cartUrl);
     }
     if (pathname === "/" ||
+        pathname === "/manifest.json" ||
         pathname.startsWith("/api") ||
         pathname.startsWith("/_next"))
         return NextResponse.next();
     const isPublicPrefix = publicPrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"));
     const isPublicRoute = publicRoutes.some((route) => pathname.startsWith(route));
-    const commonRoutes = [
-        "/learner/profile",
-        "/courses",
-        "/search",
-        "/categories",
-        "/learner/cart",
-        "/learner/courses",
-        "/leadership",
-        "/events",
-        "/spotlight",
-        "/about",
-        "/contact",
-        "/privacy-policy",
-    ];
-    if (!token) {
+    if (!hasSession) {
         if (isPublicRoute || isPublicPrefix)
             return NextResponse.next();
         const loginUrl = new URL("/login", request.url);
-        loginUrl.searchParams.set("redirect", pathname);
+        loginUrl.searchParams.set("redirect", pathname + request.nextUrl.search); // keep ?coupon= and other query values
         return NextResponse.redirect(loginUrl);
     }
+    // Emailed links work whether or not this browser is signed in.
+    if (pathname.startsWith("/reset-password") || pathname.startsWith("/verify-email"))
+        return NextResponse.next();
+    // Only a refresh cookie: the client renews the access token on its first API call.
+    if (!token) return NextResponse.next();
     const payload = decodeJwtPayload(token);
     const userRole = payload?.role || "LEARNER";
     const dashboardRoute = getDashboardRoute(userRole);
@@ -128,7 +168,7 @@ function route(request: NextRequest): NextResponse {
         if (isAuthRoute)
             return NextResponse.next();
         const loginUrl = new URL("/login", request.url);
-        loginUrl.searchParams.set("redirect", pathname);
+        loginUrl.searchParams.set("redirect", pathname + request.nextUrl.search); // keep ?coupon= and other query values
         return NextResponse.redirect(loginUrl);
     }
     if (isAuthRoute) {
@@ -147,7 +187,6 @@ function route(request: NextRequest): NextResponse {
 }
 export const config = {
     matcher: [
-        // Crawler and install files must be reachable without signing in.
-        "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|pdf)$).*)",
+        "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|pdf)$).*)",
     ],
 };

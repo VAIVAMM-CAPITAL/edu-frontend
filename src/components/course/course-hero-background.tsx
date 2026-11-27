@@ -5,8 +5,6 @@ import { Volume2, VolumeX, Play, Pause } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Course, LessonInCourse } from "@/lib/api/services/courses";
-import axios from "axios";
-import { useAuthStore } from "@/lib/store/auth-store";
 interface CourseHeroBackgroundProps {
     course: Course;
     className?: string;
@@ -18,7 +16,6 @@ export function CourseHeroBackground({ course, className }: CourseHeroBackground
     const [isVideoLoading, setIsVideoLoading] = useState(false);
     const [videoError, setVideoError] = useState(false);
     const videoRef = useRef<HTMLVideoElement>(null);
-    const { token } = useAuthStore();
     const freePreviewLesson = useMemo((): LessonInCourse | null => {
         if (!course.sections)
             return null;
@@ -33,38 +30,9 @@ export function CourseHeroBackground({ course, className }: CourseHeroBackground
         }
         return null;
     }, [course.sections]);
-    useEffect(() => {
-        async function fetchVideoUrl() {
-            if (!freePreviewLesson)
-                return;
-            const lessonId = freePreviewLesson.lessonId;
-            if (!lessonId || !token)
-                return;
-            setIsVideoLoading(true);
-            setVideoError(false);
-            try {
-                const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
-                const { data } = await axios.get(`${baseUrl}/lessons/${lessonId}/play`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-                if (data.signedUrl) {
-                    setVideoUrl(data.signedUrl);
-                }
-                else {
-                    setVideoError(true);
-                }
-            }
-            catch {
-                setVideoError(true);
-            }
-            finally {
-                setIsVideoLoading(false);
-            }
-        }
-        fetchVideoUrl();
-    }, [freePreviewLesson, token]);
+    // No playback token is requested on page load: signed video URLs are
+    // issued only when a learner presses Play. The hero shows the thumbnail.
+    void setIsVideoLoading;
     function handleToggleMute() {
         if (videoRef.current) {
             videoRef.current.muted = !isMuted;
@@ -128,10 +96,6 @@ export function CourseHeroBackground({ course, className }: CourseHeroBackground
             </p>)}
 
           
-          {freePreviewLesson && (<div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Play className="h-4 w-4"/>
-              <span>Free Preview Available</span>
-            </div>)}
         </div>
       </div>
     </div>);

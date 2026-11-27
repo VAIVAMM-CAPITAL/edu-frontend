@@ -1,218 +1,54 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { gsap, ScrollTrigger, registerGsap } from "@/features/prime-landing/lib/gsap";
+import { motion, useReducedMotion } from "framer-motion";
 import { useScrollStore } from "@/features/prime-landing/components/providers/ScrollStore";
-import { Eyebrow } from "@/features/prime-landing/components/ui/Eyebrow";
+import { useVideoLibrary } from "@/features/courses/video-library.api";
+import { usePlans } from "@/features/plans/plans.api";
 
-interface Stat {
-  label: string;
-  description: string;
-  value: number;
-  suffix?: string;
-  prefix?: string;
-}
-
-const STATS: Stat[] = [
-  {
-    label: "Forex Academy modules",
-    description: "from currency-market foundations to professional research",
-    value: 10,
-  },
-  {
-    label: "Crypto Academy modules",
-    description: "from blockchain fundamentals to portfolio risk",
-    value: 8,
-  },
-  {
-    label: "Phantom King divisions",
-    description: "Academy, Research, Crypto, Capital, Brokers and Terminal",
-    value: 6,
-  },
-];
-
+/** The platform in numbers, all read from the live catalogue. */
 export function Chapter3Stats() {
-  const rootRef = useRef<HTMLElement>(null);
-  const blocksRef = useRef<(HTMLDivElement | null)[]>([]);
-  const numberRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const liveRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
   const setChapter = useScrollStore((s) => s.setChapter);
+  const library = useVideoLibrary();
+  const plans = usePlans();
+  const modules = library.data?.data ?? [];
+  const seconds = modules.reduce((total, module) => total + module.duration, 0);
+  const sections = modules.reduce((total, module) => total + module.sections.length, 0);
 
-  useEffect(() => {
-    registerGsap();
-    const root = rootRef.current;
-    if (!root) return;
-
-    const blocks = blocksRef.current.filter(Boolean) as HTMLDivElement[];
-    const counterState = STATS.map(() => ({ value: 0 }));
-
-    gsap.set(blocks, { xPercent: 30 });
-
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: root,
-        start: "top top",
-        end: "+=120%",
-        pin: true,
-        scrub: 1,
-        anticipatePin: 1,
-      },
-    });
-
-    blocks.forEach((b, i) => {
-      tl.to(b, { xPercent: 0, duration: 0.8, ease: "expo.out" }, i * 0.25);
-      tl.to(
-        counterState[i],
-        {
-          value: STATS[i].value,
-          duration: 0.8,
-          ease: "expo.out",
-          onUpdate: () => {
-            const el = numberRefs.current[i];
-            if (!el) return;
-            el.textContent = formatNumber(counterState[i].value);
-          },
-        },
-        i * 0.25
-      );
-    });
-
-    const settle = () => {
-      blocks.forEach((b) => gsap.set(b, { xPercent: 0 }));
-      numberRefs.current.forEach((el, i) => {
-        if (el) el.textContent = formatNumber(STATS[i].value);
-      });
-    };
-    const safety = ScrollTrigger.create({
-      trigger: root,
-      start: "bottom center",
-      onEnter: settle,
-    });
-
-    const chapterTrigger = ScrollTrigger.create({
-      trigger: root,
-      start: "top center",
-      end: "+=200%",
-      onEnter: () => setChapter("stats"),
-      onEnterBack: () => setChapter("stats"),
-    });
-
-    const announce = ScrollTrigger.create({
-      trigger: root,
-      start: "bottom center",
-      once: true,
-      onEnter: () => {
-        if (!liveRef.current) return;
-        liveRef.current.textContent = STATS.map(
-          (s) =>
-            `${s.label}: ${s.prefix ?? ""}${s.value.toLocaleString()}${s.suffix ?? ""}.`
-        ).join(" ");
-      },
-    });
-
-    return () => {
-      tl.scrollTrigger?.kill();
-      tl.kill();
-      safety.kill();
-      chapterTrigger.kill();
-      announce.kill();
-    };
-  }, [setChapter]);
+  const stats = [
+    { ready: library.isSuccess, value: modules.length, label: "Video modules", detail: "From Forex basics to trading psychology" },
+    { ready: library.isSuccess, value: library.data?.totalVideos ?? 0, label: "Published videos", detail: library.isSuccess ? `Organised in ${sections} submodules` : "Structured video learning" },
+    { ready: library.isSuccess, value: Math.floor(seconds / 3600 * 10) / 10, label: "Hours of video", detail: "Watch at your own pace, on any screen" },
+    { ready: plans.isSuccess, value: plans.data?.data.length ?? 0, label: "Membership plans", detail: "One-time payment, lifetime access" },
+  ];
 
   return (
-    <section
-      ref={rootRef}
+    <motion.section
       id="chapter-stats"
-      className="relative min-h-[100svh] w-full overflow-hidden"
+      className="relative w-full border-y border-[var(--fog)] py-5 sm:py-6"
       style={{ backgroundColor: "var(--paper)" }}
       aria-label="Phantom King by the numbers"
+      onViewportEnter={() => setChapter("stats")}
     >
-      <div className="mx-auto flex h-[100svh] max-w-7xl flex-col justify-center px-8 lg:px-16">
-        <Eyebrow onPaper>The platform</Eyebrow>
-        <h2
-          className="display mt-6 max-w-[14ch]"
-          style={{
-            fontSize: "clamp(2.5rem, 7vw, 5.5rem)",
-            color: "var(--text-primary-ink)",
-          }}
-        >
-          A curriculum you can{" "}
-          <em className="italic" style={{ color: "var(--gold-dark)" }}>
-            follow
-          </em>
-          .
-        </h2>
-
-        <div className="relative mt-24 grid grid-cols-1 gap-20 md:grid-cols-3 md:gap-0">
-          {STATS.map((s, i) => (
-            <div
-              key={s.label}
-              ref={(el) => {
-                blocksRef.current[i] = el;
-              }}
-              className={`relative flex flex-col gap-4 md:px-10 ${
-                i === 0 ? "md:pl-0" : ""
-              } ${i === 2 ? "md:items-end md:pr-0 md:text-right" : ""}`}
-            >
-              {i > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="absolute left-0 top-1/2 hidden h-[120px] w-px -translate-y-1/2 bg-[var(--gold)] md:block"
-                />
-              )}
-
-              <div className="flex items-baseline gap-1">
-                <span
-                  ref={(el) => {
-                    numberRefs.current[i] = el;
-                  }}
-                  className="display block"
-                  style={{
-                    fontSize: "clamp(3rem, 9vw, 7rem)",
-                    lineHeight: 0.95,
-                    color: "var(--text-primary-ink)",
-                  }}
-                >
-                  0
-                </span>
-                {(s.prefix || s.suffix) && (
-                  <span
-                    className="display"
-                    style={{
-                      fontSize: "clamp(1.75rem, 3.5vw, 3rem)",
-                      lineHeight: 1,
-                      color: "var(--gold-dark)",
-                    }}
-                  >
-                    {s.prefix}
-                    {s.suffix}
-                  </span>
-                )}
-              </div>
-
-              <p
-                className="max-w-[32ch] text-base leading-relaxed"
-                style={{ color: "var(--text-secondary-ink)" }}
-              >
-                {s.description}
-              </p>
-              <p
-                className="text-xs uppercase tracking-[0.22em]"
-                style={{ color: "var(--text-tertiary-ink)" }}
-              >
-                {s.label}
-              </p>
+      <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-5 px-4 sm:px-6 lg:grid-cols-4 lg:px-8">
+        {stats.map((stat, index) => (
+          <motion.li
+            key={stat.label}
+            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.5 }}
+            transition={{ duration: 0.4, delay: index * 0.05 }}
+          >
+            <div className="flex h-full items-center gap-3 lg:justify-center">
+                <p className="font-sans text-2xl font-medium tabular-nums tracking-tight text-[var(--text-primary)] sm:text-3xl" aria-live="polite">
+                  {stat.ready ? stat.value : "—"}
+                </p>
+                <p className="text-xs font-medium text-[var(--text-secondary)] sm:text-sm">{stat.label}</p>
+                <p className="sr-only">{stat.detail}</p>
             </div>
-          ))}
-        </div>
-      </div>
-
-      <div ref={liveRef} role="status" aria-live="polite" className="sr-only" />
-    </section>
+          </motion.li>
+        ))}
+      </ul>
+    </motion.section>
   );
 }
-
-function formatNumber(n: number) {
-  return Math.round(n).toLocaleString();
-}
-

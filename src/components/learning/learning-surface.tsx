@@ -1,13 +1,14 @@
 import { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-type SurfaceWidth = "learner" | "wide";
+type SurfaceWidth = "learner" | "wide" | "full";
 
 const widthStyles: Record<SurfaceWidth, string> = {
     // Learner reading column plus its rail; PRD keeps prose near 680-800px.
     learner: "max-w-[1120px]",
     // Operations screens stay dense and may use the full working width.
     wide: "max-w-[1440px]",
+    full: "max-w-none",
 };
 
 interface LearningSurfaceProps {
@@ -60,7 +61,7 @@ export function LearningPageHeader({
                     {eyebrow ? (
                         <div className="text-sm text-[var(--ls-ink-quiet)]">{eyebrow}</div>
                     ) : null}
-                    <h1 className="text-2xl font-semibold tracking-tight text-[var(--ls-ink)] sm:text-[1.75rem]">
+                    <h1 className="font-sans text-2xl font-semibold leading-tight tracking-tight text-[var(--ls-ink)] sm:text-[1.75rem]">
                         {title}
                     </h1>
                     {description ? (
@@ -87,7 +88,7 @@ export function Panel({ children, className }: PanelProps) {
     return (
         <div
             className={cn(
-                "rounded-lg border border-[var(--ls-divider)] bg-[var(--ls-paper)]",
+                "rounded-xl border border-[var(--ls-divider)] bg-[var(--ls-paper)]",
                 className,
             )}
         >

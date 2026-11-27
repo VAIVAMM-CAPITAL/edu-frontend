@@ -52,18 +52,25 @@ test.describe("training operations — catalogue admin", () => {
         await expect(table.getByRole("row")).toHaveCount(ADMIN_COUPONS.length + 1);
 
         const percentage = table.getByRole("row", { name: /LAUNCH25/ });
-        await expect(percentage).toContainText("25%");
-        await expect(percentage).toContainText("(max $100)");
-        await expect(percentage).toContainText("42");
-        await expect(percentage).toContainText("500");
-        await expect(percentage).toContainText("Data & Analytics");
+        await expect(percentage).toContainText("25% off");
+        await expect(percentage).toContainText("Cap 100");
+        await expect(percentage).toContainText("42 / 500");
+        await expect(percentage).toContainText("1 per user");
+        // The full wording is one hover away.
+        await percentage.getByText("Cap 100").hover();
+        await expect(page.getByRole("tooltip")).toContainText("Cap: 100 in coupon currency");
+        await page.mouse.move(0, 0);
+        // Coupons apply to plans only.
+        await expect(percentage).toContainText("King's Circle");
+        await expect(percentage).toContainText("Plan checkout only");
         await expect(percentage).toContainText("Active");
 
-        // Past its validTill, so it reads as expired regardless of isActive.
+        // Past its end date, so it reads as expired even though it is switched on.
         const expired = table.getByRole("row", { name: /OLDSALE/ });
-        await expect(expired).toContainText("$50");
+        await expect(expired).toContainText("50 off");
+        await expect(expired).toContainText("No cap");
         await expect(expired).toContainText("Expired");
-        await expect(expired).toContainText("All courses");
+        await expect(expired).toContainText("No plan");
     });
 
     test("moderation lists only courses awaiting review", async ({ page }) => {

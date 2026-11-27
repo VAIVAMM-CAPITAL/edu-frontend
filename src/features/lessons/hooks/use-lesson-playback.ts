@@ -1,5 +1,7 @@
+import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import axios, { AxiosError } from "axios";
+import type { AxiosError } from "axios";
+import { apiClient } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/store/auth-store";
 interface PlaybackUrlResponse {
     /** "bunny": play `embedUrl` in Bunny's player; "cloudfront": play the HLS `signedUrl`. */
@@ -22,20 +24,16 @@ interface UseLessonPlaybackResult {
     refetch: () => void;
 }
 export function useLessonPlaybackUrl(lessonId: string | null): UseLessonPlaybackResult {
-    const { token } = useAuthStore();
+    const { user } = useAuthStore();
     const query = useQuery<PlaybackUrlResponse, PlaybackError>({
-        queryKey: ["lesson-playback", lessonId],
+        queryKey: ["lesson-playback", lessonId, user?.id ?? "anonymous", user?.role],
         queryFn: async () => {
             if (!lessonId) {
                 throw { type: "unknown", message: "Lesson ID is required" } as PlaybackError;
             }
             try {
-                const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
-                const { data } = await axios.get<PlaybackUrlResponse>(`${baseUrl}/lessons/${lessonId}/play`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
+                // Session cookie authorizes the request; the signed URL is short-lived.
+                const { data } = await apiClient.get<PlaybackUrlResponse>(`/lessons/${lessonId}/play`);
                 return data;
             }
             catch (err) {
@@ -46,6 +44,9 @@ export function useLessonPlaybackUrl(lessonId: string | null): UseLessonPlayback
                 if (axiosError.response) {
                     const status = axiosError.response.status;
                     const message = axiosError.response.data?.message || axiosError.message;
+                    if (status === 409) {
+                        throw { type: "not_ready", message: message || "This video is still processing." } as PlaybackError;
+                    }
                     if (status === 403) {
                         throw { type: "access_denied", message: message || "You don't have access to this content" } as PlaybackError;
                     }
@@ -57,24 +58,48 @@ export function useLessonPlaybackUrl(lessonId: string | null): UseLessonPlayback
                 throw { type: "network", message: "Network error. Please check your connection." } as PlaybackError;
             }
         },
-        enabled: !!lessonId && !!token,
-        staleTime: 8 * 60 * 1000,
+        enabled: !!lessonId && !!user?.id,
+        staleTime: 0,
+        refetchOnMount: "always",
         retry: (failureCount, error) => {
             if (error?.type === "access_denied" || error?.type === "not_found") {
                 return false;
             }
             return failureCount < 2;
         },
-        refetchInterval: 8 * 60 * 1000,
+        refetchInterval: (_data, query) => query.state.error?.type === "not_ready" ? 15000 : 8 * 60 * 1000,
         refetchIntervalInBackground: false,
     });
+    // A player that has just opened never reuses cached data: it waits until the
+    // server has re-checked this learner's access (refetchOnMount "always"). After
+    // that, the background refresh every 8 minutes keeps the data on screen, so the
+    // video is not torn down mid-lesson. Revoked access or a removed video stops
+    // playback; a passing network error does not.
+    const stopped = query.isError && query.error?.type !== "network";
+    const revalidated = !query.isFetching || query.isFetchedAfterMount;
+    const data = lessonId && !stopped && revalidated ? query.data : undefined;
     return {
-        data: query.data,
-        isLoading: query.isLoading,
+        data,
+        isLoading: !!lessonId && !data && !stopped && (query.isLoading || query.isFetching),
         isError: query.isError,
         error: query.error,
         errorType: query.error?.type,
         errorMessage: query.error?.message,
         refetch: query.refetch,
     };
+}
+
+/**
+ * The embed URL a lesson's player started with. Bunny checks the signed URL only
+ * when its player page loads, so a refreshed URL must not reload the iframe mid-lesson;
+ * the fresh one is used the next time the player starts (another lesson, or after it closes).
+ */
+export function usePinnedEmbedUrl(lessonId: string | null | undefined, url: string | null | undefined): string | null {
+    const pinned = useRef<{ lessonId: string; url: string } | null>(null);
+    if (!lessonId || !url) {
+        pinned.current = null;
+        return url ?? null;
+    }
+    if (pinned.current?.lessonId !== lessonId) pinned.current = { lessonId, url };
+    return pinned.current.url;
 }

@@ -33,7 +33,7 @@ export function testToken(role: TestRole, userId: string): string {
     return `${header}.${payload}.test-signature-not-verified`;
 }
 
-function testUser(role: TestRole) {
+export function testUser(role: TestRole) {
     switch (role) {
         case "PLATFORM_ADMIN":
             return {
@@ -91,7 +91,11 @@ export async function signIn({ context, page, baseURL, role }: SignInOptions) {
     const user = testUser(role);
     const token = testToken(role, user.id);
 
-    await context.addCookies([{ name: "auth-token", value: token, url: baseURL }]);
+    // pk_at is the session cookie the route guard reads today; auth-token is the older name, kept for older screens.
+    await context.addCookies([
+        { name: "pk_at", value: token, url: baseURL },
+        { name: "auth-token", value: token, url: baseURL },
+    ]);
 
     await page.addInitScript(
         ({ user, token }) => {
@@ -100,6 +104,9 @@ export async function signIn({ context, page, baseURL, role }: SignInOptions) {
                 JSON.stringify({ state: { user, token, isHydrated: false }, version: 0 }),
             );
             window.localStorage.setItem("auth-token", token);
+            // The first-visit quick tour is a modal: tests start with it already seen
+            // (tours have their own tests, which clear this).
+            window.localStorage.setItem("pk-learner-tour:v1:" + user.id, "skipped");
         },
         { user, token },
     );

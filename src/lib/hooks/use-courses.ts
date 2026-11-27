@@ -1,3 +1,4 @@
+import { useAuthStore } from "@/lib/store/auth-store";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../query-keys';
 import { axiosGet, axiosPost, axiosPut, axiosDelete } from '../api/client';
@@ -7,6 +8,7 @@ interface UseCoursesParams {
     filters?: CourseFilters;
 }
 export function useCourses({ enabled, filters }: UseCoursesParams = {}) {
+    const actor = useAuthStore(state => state.user ? `${state.user.id}:${state.user.country ?? "unset"}` : "anonymous");
     const fetchCourses = async (): Promise<CoursesResponse> => {
         const params: Record<string, any> = {};
         if (filters?.search)
@@ -21,6 +23,8 @@ export function useCourses({ enabled, filters }: UseCoursesParams = {}) {
             params.page = filters.page;
         if (filters?.limit)
             params.limit = filters.limit;
+        if (filters?.hasVideos !== undefined)
+            params.hasVideos = String(filters.hasVideos);
         const res = await axiosGet<CoursesResponse>("courses", params);
         return res.data;
     };
@@ -28,8 +32,8 @@ export function useCourses({ enabled, filters }: UseCoursesParams = {}) {
         staleTime: 30000,
         queryFn: fetchCourses,
         enabled: enabled !== false,
-        queryKey: queryKeys.courses.list(filters),
-        refetchOnWindowFocus: false,
+        queryKey: [...queryKeys.courses.list(filters), actor],
+        refetchOnWindowFocus: true,
     });
 }
 interface UseCourseParams {
@@ -37,15 +41,17 @@ interface UseCourseParams {
     id?: string;
 }
 export function useCourse({ enabled, id }: UseCourseParams = {}) {
+    const actor = useAuthStore(state => state.user ? `${state.user.id}:${state.user.role}` : "anonymous");
+    const hasToken = useAuthStore(state => !!state.user);
     const fetchCourse = async (): Promise<Course> => {
         const res = await axiosGet<Course>(`courses/${id}`);
         return res.data;
     };
     return useQuery({
-        staleTime: Infinity,
+        staleTime: 30000,
         queryFn: fetchCourse,
-        enabled: !!id && enabled !== false,
-        queryKey: queryKeys.courses.detail(id),
+        enabled: !!id && enabled !== false && (!hasToken || actor !== "anonymous"),
+        queryKey: [...queryKeys.courses.detail(id), actor],
     });
 }
 interface UseCourseBySlugParams {
@@ -53,15 +59,17 @@ interface UseCourseBySlugParams {
     slug?: string;
 }
 export function useCourseBySlug({ enabled, slug }: UseCourseBySlugParams = {}) {
+    const actor = useAuthStore(state => state.user ? `${state.user.id}:${state.user.role}` : "anonymous");
+    const hasToken = useAuthStore(state => !!state.user);
     const fetchCourseBySlug = async (): Promise<Course> => {
         const res = await axiosGet<Course>(`courses/slug/${slug}`);
         return res.data;
     };
     return useQuery({
-        staleTime: Infinity,
+        staleTime: 30000,
         queryFn: fetchCourseBySlug,
-        enabled: !!slug && enabled !== false,
-        queryKey: queryKeys.courses.bySlug(slug),
+        enabled: !!slug && enabled !== false && (!hasToken || actor !== "anonymous"),
+        queryKey: [...queryKeys.courses.bySlug(slug), actor],
     });
 }
 export const useCreateCourse = () => {

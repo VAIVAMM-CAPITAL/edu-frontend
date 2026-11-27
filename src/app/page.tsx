@@ -26,13 +26,13 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: SITE_NAME,
     type: "website",
-    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: title }],
+    images: [{ url: `${SITE_URL}/og-image.png?v=2026-11-25`, width: 1200, height: 630, alt: title }],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description: SITE_DESCRIPTION,
-    images: [`${SITE_URL}/og-image.png`],
+    images: [`${SITE_URL}/og-image.png?v=2026-11-25`],
   },
 };
 

@@ -1,8 +1,11 @@
 "use client";
-import { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle, } from "react";
+import { PageLoader } from "@/components/ui/page-loader";
+import { useEffect, useRef, useState, useId, useCallback, forwardRef, useImperativeHandle, } from "react";
 import Hls from "hls.js";
+import { useProtectedVideoWatermark, WatermarkRecovery } from "./use-protected-video-watermark";
+import { deterProtectedVideoShortcut, deterProtectedVideoContextMenu } from "@/lib/protected-video-deterrents";
 import { cn } from "@/lib/utils";
-import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, Loader2, AlertCircle, RefreshCw, SkipBack, SkipForward, PictureInPicture2, Subtitles, Check, ChevronLeft, } from "lucide-react";
+import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, AlertCircle, RefreshCw, SkipBack, SkipForward, PictureInPicture2, Subtitles, Check, ChevronLeft } from "lucide-react";
 interface QualityLevel {
     index: number;
     height: number;
@@ -18,6 +21,7 @@ interface SubtitleTrack {
 }
 interface EnhancedVideoPlayerProps {
     src: string | null;
+    protectedContent?: boolean;
     className?: string;
     autoPlay?: boolean;
     onTimeUpdate?: (currentTime: number, duration: number) => void;
@@ -25,6 +29,8 @@ interface EnhancedVideoPlayerProps {
     initialPosition?: number;
     onError?: (error: string) => void;
     onEnded?: () => void;
+    /** Called when playback pauses (e.g. to save the position before the tab closes). */
+    onPause?: (currentTime: number) => void;
     poster?: string;
     title?: string;
 }
@@ -50,8 +56,9 @@ const formatTime = (seconds: number): string => {
     return `${mins}:${secs.toString().padStart(2, "0")}`;
 };
 type SettingsMenu = "main" | "quality" | "speed" | "subtitles";
-export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVideoPlayerProps>(({ src, className, autoPlay = false, onTimeUpdate, onLoadedMetadata, initialPosition = 0, onError, onEnded, poster, title, }, ref) => {
+export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVideoPlayerProps>(({ src, protectedContent = false, className, autoPlay = false, onTimeUpdate, onLoadedMetadata, initialPosition = 0, onError, onEnded, onPause, poster, title, }, ref) => {
     const videoRef = useRef<HTMLVideoElement>(null);
+    const sessionVideoId = useId();
     const hlsRef = useRef<Hls | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const progressRef = useRef<HTMLDivElement>(null);
@@ -74,6 +81,14 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
     const [playbackSpeed, setPlaybackSpeed] = useState(1);
     const [subtitleTracks, setSubtitleTracks] = useState<SubtitleTrack[]>([]);
     const [currentSubtitle, setCurrentSubtitle] = useState<number>(-1);
+    const watermark = useProtectedVideoWatermark({
+        wrapperRef: containerRef, enabled: protectedContent && !!src, sourceKey: src,
+        pause: () => videoRef.current?.pause(),
+        resume: () => { void videoRef.current?.play().catch(() => { /* Browser controls can retry playback. */ }); },
+    });
+    const watermarkRef = useRef(watermark);
+    watermarkRef.current = watermark;
+
     useImperativeHandle(ref, () => ({
         play: () => videoRef.current?.play(),
         pause: () => videoRef.current?.pause(),
@@ -95,22 +110,37 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
             }, 3000);
         }
     }, [isPlaying]);
+    // The signed URL is refreshed every few minutes while a lesson plays. Only a
+    // different video rebuilds the player: a fresh signature for the same stream is
+    // picked up by the loader below for the next segments, so playback never stops.
+    // (Native HLS in Safari cannot swap signatures; it reloads at the same second and play state.)
+    const usesHlsJs = typeof window !== "undefined" && Hls.isSupported();
+    const signatureRef = useRef("");
+    signatureRef.current = src?.includes("?") ? src.substring(src.indexOf("?")) : "";
+    const latestRef = useRef({ initialPosition, onError });
+    latestRef.current = { initialPosition, onError };
+    const streamRef = useRef<string | null>(null);
+    const playerKey = !src ? "" : usesHlsJs ? src.split("?")[0] : src;
     useEffect(() => {
         if (!src || !videoRef.current) {
             setIsLoading(false);
             return;
         }
+        const video = videoRef.current;
+        const stream = src.split("?")[0];
+        // Same stream with a new signature (Safari): continue from where the learner is.
+        const sameStream = streamRef.current === stream && video.currentTime > 0;
+        const resumeAt = sameStream ? video.currentTime : latestRef.current.initialPosition;
+        const resumePlaying = sameStream && !video.paused;
+        streamRef.current = stream;
+        const onError = (message: string) => latestRef.current.onError?.(message);
         setIsLoading(true);
         setError(null);
-        const video = videoRef.current;
         if (hlsRef.current) {
             hlsRef.current.destroy();
             hlsRef.current = null;
         }
         if (Hls.isSupported()) {
-            const signatureQueryString = src.includes("?")
-                ? src.substring(src.indexOf("?"))
-                : "";
             const urlWithoutQuery = src.split("?")[0];
             const lastSlashIndex = urlWithoutQuery.lastIndexOf("/");
             const baseUrl = lastSlashIndex !== -1
@@ -119,6 +149,8 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
             const DefaultLoader = Hls.DefaultConfig.loader;
             class SignedLoader extends DefaultLoader {
                 load(context: Parameters<InstanceType<typeof DefaultLoader>["load"]>[0], config: Parameters<InstanceType<typeof DefaultLoader>["load"]>[1], callbacks: Parameters<InstanceType<typeof DefaultLoader>["load"]>[2]) {
+                    // Always the newest signature, so segments keep loading after a refresh.
+                    const signatureQueryString = signatureRef.current;
                     if (signatureQueryString && !context.url.includes("?")) {
                         if (!context.url.startsWith("http")) {
                             context.url = baseUrl + context.url + signatureQueryString;
@@ -164,10 +196,10 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
                     name: `${level.height}p`,
                 }));
                 setQualityLevels(levels.sort((a, b) => b.height - a.height));
-                if (initialPosition > 0) {
-                    video.currentTime = initialPosition;
+                if (resumeAt > 0) {
+                    video.currentTime = resumeAt;
                 }
-                if (autoPlay) {
+                if (autoPlay || resumePlaying) {
                     video.play().catch(() => { });
                 }
             });
@@ -220,30 +252,38 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
         }
         else if (video.canPlayType("application/vnd.apple.mpegurl")) {
             video.src = src;
-            video.addEventListener("loadedmetadata", () => {
+            const loaded = () => {
                 setIsLoading(false);
-                if (initialPosition > 0)
-                    video.currentTime = initialPosition;
-                if (autoPlay)
+                if (resumeAt > 0)
+                    video.currentTime = resumeAt;
+                if (autoPlay || resumePlaying)
                     video.play().catch(() => { });
-            });
-            video.addEventListener("error", () => {
+            };
+            const failed = () => {
                 setError("Failed to load video");
                 onError?.("Failed to load video");
                 setIsLoading(false);
-            });
+            };
+            video.addEventListener("loadedmetadata", loaded);
+            video.addEventListener("error", failed);
+            return () => {
+                video.removeEventListener("loadedmetadata", loaded);
+                video.removeEventListener("error", failed);
+            };
         }
         else {
             setError("HLS is not supported in this browser");
             onError?.("HLS not supported");
             setIsLoading(false);
         }
-    }, [src, initialPosition, autoPlay, onError]);
+        // `playerKey` is the stream identity; the signature and callbacks are read from refs.
+    }, [playerKey, autoPlay]);
     useEffect(() => {
         const video = videoRef.current;
         if (!video)
             return;
         const handleTimeUpdate = () => {
+            if (!watermarkRef.current.canPlay()) { video.pause(); return; }
             setCurrentTime(video.currentTime);
             onTimeUpdate?.(video.currentTime, video.duration);
             if (video.buffered.length > 0) {
@@ -258,11 +298,13 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
         const handlePlay = () => setIsPlaying(true);
         const handlePause = () => {
             setIsPlaying(false);
+            onPause?.(video.currentTime);
             setShowControls(true);
         };
         const handleEnded = () => {
             setIsPlaying(false);
             setShowControls(true);
+            onTimeUpdate?.(video.currentTime, video.duration);
             onEnded?.();
         };
         const handleVolumeChange = () => {
@@ -283,7 +325,7 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
             video.removeEventListener("ended", handleEnded);
             video.removeEventListener("volumechange", handleVolumeChange);
         };
-    }, [onTimeUpdate, onLoadedMetadata, onEnded]);
+    }, [onTimeUpdate, onLoadedMetadata, onEnded, onPause]);
     useEffect(() => {
         const handleFullscreenChange = () => {
             setIsFullscreen(!!document.fullscreenElement);
@@ -310,6 +352,7 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
         const handleKeyDown = (e: KeyboardEvent) => {
             if (!containerRef.current?.contains(document.activeElement))
                 return;
+            if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
             const video = videoRef.current;
             if (!video)
                 return;
@@ -471,15 +514,13 @@ export const EnhancedVideoPlayer = forwardRef<EnhancedVideoPlayerRef, EnhancedVi
         return level?.name || "Unknown";
     };
     const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
-    return (<div ref={containerRef} className={cn("group relative overflow-hidden bg-black aspect-video rounded-lg select-none", className)} onMouseMove={resetHideControlsTimer} onMouseLeave={() => isPlaying && setShowControls(false)} tabIndex={0}>
+    return (<div ref={containerRef} onKeyDownCapture={protectedContent && src ? deterProtectedVideoShortcut : undefined} onContextMenu={protectedContent && src ? deterProtectedVideoContextMenu : undefined} className={cn("group relative overflow-hidden bg-black aspect-video rounded-lg select-none", className)} onMouseMove={resetHideControlsTimer} onMouseLeave={() => isPlaying && setShowControls(false)} tabIndex={0}>
         
-        <video ref={videoRef} className="w-full h-full object-contain" playsInline poster={poster} onClick={togglePlay} onDoubleClick={toggleFullscreen}/>
+        <WatermarkRecovery blocked={watermark.blocked} onResume={watermark.recover} />
+        <video data-session-protected={protectedContent ? sessionVideoId : undefined} controlsList={protectedContent ? "nodownload" : undefined} ref={videoRef} className="w-full h-full object-contain" playsInline poster={poster} onClick={togglePlay} onDoubleClick={toggleFullscreen}/>
 
         
-        {isLoading && !error && (<div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-20">
-            <Loader2 className="h-12 w-12 text-primary animate-spin"/>
-            <span className="mt-3 text-white/80 text-sm">Loading video...</span>
-          </div>)}
+        {isLoading && !error && <PageLoader variant="overlay" size="md" label="Loading video" delay={0} className="z-20" />}
 
         
         {error && (<div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-gray-900 to-black z-20 p-6">

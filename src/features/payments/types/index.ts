@@ -1,4 +1,4 @@
-export type PaymentGateway = 'RAZORPAY' | 'STRIPE' | 'STRIPE_US' | 'STRIPE_UAE' | 'PAYGLOCAL';
+export type PaymentGateway = 'RAZORPAY' | 'STRIPE' | 'STRIPE_US' | 'STRIPE_UAE';
 export interface CreatePaymentDto {
     /** Ignored by the API: the gateway follows the buyer's country. */
     gateway?: PaymentGateway;
@@ -30,8 +30,9 @@ export interface RazorpayOrder {
     prefill: { email: string; name?: string };
 }
 export interface PaymentResponse {
-    /** STRIPE and PAYGLOCAL: redirect to checkoutUrl. RAZORPAY: open Razorpay Checkout with `razorpay`. */
-    gateway: 'STRIPE' | 'RAZORPAY' | 'PAYGLOCAL';
+    completed?: boolean;
+    /** STRIPE: redirect to checkoutUrl. RAZORPAY: open Razorpay Checkout with `razorpay`. */
+    gateway: 'STRIPE' | 'RAZORPAY' | 'CREDIT';
     paymentId: string;
     paymentIds?: string[];
     checkoutUrl?: string | null;
@@ -40,6 +41,10 @@ export interface PaymentResponse {
     market?: string;
     currency?: string;
     amount?: string;
+    /** Pay before this time: 5 minutes from the start, or sooner when the coupon on it ends. */
+    payBy?: string;
+    /** Seconds left to pay by the server's clock; preferred over payBy (the device clock can be wrong). */
+    payWithinSeconds?: number;
 }
 export interface VerifyPaymentDto {
     paymentId?: string;
@@ -48,8 +53,12 @@ export interface VerifyPaymentDto {
 }
 export interface VerifyPaymentResponse {
     success: boolean;
-    /** PENDING while the gateway has not confirmed the payment yet. */
-    status?: 'COMPLETED' | 'PENDING';
+    /**
+     * PENDING while the gateway has not confirmed the payment yet; FAILED when it
+     * was not paid within the 5-minute window; CANCELLED when a newer checkout replaced it.
+     */
+    status?: 'COMPLETED' | 'PENDING' | 'REFUNDED' | 'FAILED' | 'CANCELLED';
     message: string;
     processedCount?: number;
+    invoicePaymentId?: string;
 }

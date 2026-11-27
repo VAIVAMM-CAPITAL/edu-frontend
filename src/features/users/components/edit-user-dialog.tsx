@@ -1,4 +1,6 @@
 "use client";
+import { INDIAN_STATES, isIndianState } from "@/lib/indian-states";
+import { ROLE_OPTIONS } from "@/lib/roles";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -10,9 +12,12 @@ import { Button } from "@/components/ui/button";
 import { useUpdateUser } from "../hooks/use-users";
 import { User } from "../types";
 const formSchema = z.object({
+    address: z.string().trim().min(5, "Enter the full billing address").max(300),
+    state: z.string(),
     firstName: z.string().min(1, "First name is required"),
     lastName: z.string().min(1, "Last name is required"),
-    role: z.enum(["LEARNER", "INSTRUCTOR", "CORPORATE_ADMIN", "PLATFORM_ADMIN"]),
+    // Two roles only: User (LEARNER) and Admin (PLATFORM_ADMIN).
+    role: z.enum(["LEARNER", "PLATFORM_ADMIN"]),
 });
 interface EditUserDialogProps {
     user: User | null;
@@ -22,16 +27,20 @@ interface EditUserDialogProps {
 export function EditUserDialog({ user, open, onOpenChange }: EditUserDialogProps) {
     const updateUser = useUpdateUser();
     const form = useForm<z.infer<typeof formSchema>>({
-        resolver: zodResolver(formSchema),
+        resolver: zodResolver(formSchema.superRefine((values, ctx) => { if (user?.country === "IN" && !isIndianState(values.state)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["state"], message: "Select a State / Union Territory" }); })),
         defaultValues: {
+            state: user?.state ?? "",
+            address: user?.address ?? "",
             firstName: user?.firstName || "",
             lastName: user?.lastName || "",
-            role: (user?.role as any) || "LEARNER",
+            role: user?.role === "PLATFORM_ADMIN" ? "PLATFORM_ADMIN" : "LEARNER",
         },
         values: {
+            state: user?.state ?? "",
+            address: user?.address ?? "",
             firstName: user?.firstName || "",
             lastName: user?.lastName || "",
-            role: (user?.role as any) || "LEARNER",
+            role: user?.role === "PLATFORM_ADMIN" ? "PLATFORM_ADMIN" : "LEARNER",
         }
     });
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
@@ -40,7 +49,7 @@ export function EditUserDialog({ user, open, onOpenChange }: EditUserDialogProps
         try {
             await updateUser.mutateAsync({
                 id: user.id,
-                data: values,
+                data: { ...values, state: user.country === "IN" ? values.state : undefined },
             });
             onOpenChange(false);
         }
@@ -71,6 +80,8 @@ export function EditUserDialog({ user, open, onOpenChange }: EditUserDialogProps
                   </FormControl>
                   <FormMessage />
                 </FormItem>)}/>
+            {user?.country === "IN" && <FormField control={form.control} name="state" render={({ field }) => <FormItem><FormLabel>State / Union Territory</FormLabel><FormControl><select {...field} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="" disabled>Select a State / Union Territory</option>{INDIAN_STATES.map(state => <option key={state} value={state}>{state}</option>)}</select></FormControl><FormMessage /></FormItem>} />}
+            <FormField control={form.control} name="address" render={({ field }) => <FormItem><FormLabel>Address</FormLabel><FormControl><Input autoComplete="street-address" {...field} /></FormControl><FormMessage /></FormItem>} />
             <FormField control={form.control} name="role" render={({ field }) => (<FormItem>
                   <FormLabel>Role</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
@@ -80,10 +91,7 @@ export function EditUserDialog({ user, open, onOpenChange }: EditUserDialogProps
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="LEARNER">Learner</SelectItem>
-                      <SelectItem value="INSTRUCTOR">Instructor</SelectItem>
-                      <SelectItem value="CORPORATE_ADMIN">Corporate Admin</SelectItem>
-                      <SelectItem value="PLATFORM_ADMIN">Platform Admin</SelectItem>
+                      {ROLE_OPTIONS.map((option) => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}
                     </SelectContent>
                   </Select>
                   <FormMessage />

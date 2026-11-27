@@ -1,10 +1,13 @@
 "use client";
+import type { CartItem } from "@/lib/api/services/cart";
+import { apiErrorMessage } from "@/features/account/account.api";
+import { GST_INCLUSIVE_NOTE, isGstMarket } from "@/lib/gst";
+import { CouponApplied } from "@/features/coupons/components/coupon-applied";
 import { formatMoney } from "@/lib/market";
-import { continueToPayment } from "@/features/payments/continue-to-payment";
-import { MarketSelector } from "@/components/commerce/market-selector";
-import { useEffect, useState } from "react";
+import { continueToPayment, whenRedirectStalls } from "@/features/payments/continue-to-payment";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Gift, Loader2, Shield, ShoppingCart, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -26,95 +29,115 @@ import {
     Panel,
 } from "@/components/learning/learning-surface";
 import { useCart, useClearCart, useRemoveFromCart } from "@/features/cart/hooks/use-cart";
-import { useCreateBulkPayment, useCreatePayment } from "@/features/payments/hooks/use-payments";
-import { useValidateBulkCoupon, useValidateCoupon } from "@/features/coupons/hooks";
-import type { BulkCouponValidationResult, CouponValidationResult } from "@/features/coupons/types";
-import { useDebounce } from "@/hooks/use-debounce";
+import { useCreateBulkPayment } from "@/features/payments/hooks/use-payments";
+import { couponsApi } from "@/features/coupons/api";
+import type { BulkCouponValidationResult } from "@/features/coupons/types";
 import { cn } from "@/lib/utils";
+import { errorMessage } from "@/lib/api/error-message";
 
 export default function CartPage() {
     const router = useRouter();
-    const { data: cartData, isLoading } = useCart();
+    const { data: cartData, isLoading, isError, refetch } = useCart();
     const removeMutation = useRemoveFromCart();
     const clearMutation = useClearCart();
-    const createPayment = useCreatePayment();
     const createBulkPayment = useCreateBulkPayment();
-    const validateBulkCoupon = useValidateBulkCoupon();
-    const validateCoupon = useValidateCoupon();
 
     const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
-    const [isCheckingOut, setIsCheckingOut] = useState<string | null>(null);
     const [isBulkCheckingOut, setIsBulkCheckingOut] = useState(false);
     const [showClearDialog, setShowClearDialog] = useState(false);
     const [couponInput, setCouponInput] = useState("");
-    const debouncedCoupon = useDebounce(couponInput.trim(), 400);
     const [couponApplied, setCouponApplied] = useState<string | null>(null);
+    const [couponEndsAt, setCouponEndsAt] = useState<string | null>(null);
     const [bulkDiscountAmount, setBulkDiscountAmount] = useState(0);
     const [bulkCouponMeta, setBulkCouponMeta] = useState<{
         appliedCount: number;
         totalItems: number;
+        discountType?: string;
+        discountValue?: string;
     } | null>(null);
-    const [itemCouponInputs, setItemCouponInputs] = useState<Record<string, string>>({});
-    const [itemCoupons, setItemCoupons] = useState<Record<string, CouponValidationResult>>({});
 
     const cartItems = cartData || [];
     // Only modules on sale in the buyer's country can be paid for.
     const availableItems = cartItems.filter((item) => item.purchasable !== false && item.price !== null);
-    const subtotal = availableItems.reduce((acc, item) => acc + Number(item.price || 0), 0);
+    // Money is added up in whole cents so the shown total matches what the server charges.
+    const cents = (amount: string | number | null | undefined) => Math.round(Number(amount || 0) * 100);
+    const subtotalCents = availableItems.reduce((acc, item) => acc + cents(item.price), 0);
+    const subtotal = subtotalCents / 100;
     const currency = cartItems[0]?.currency ?? "USD";
-    const perItemDiscountAmount = couponApplied
-        ? 0
-        : Object.values(itemCoupons).reduce((sum, r) => sum + Number(r.discountAmount || 0), 0);
-    const totalDiscount = couponApplied ? bulkDiscountAmount : perItemDiscountAmount;
-    const total = Math.max(subtotal - totalDiscount, 0.01);
+    const totalDiscount = couponApplied ? bulkDiscountAmount : 0;
+    // Same floor as the server: a coupon never brings an order below 0.01.
+    const total = Math.max(subtotalCents - cents(totalDiscount), 1) / 100;
+
+    const cartRevision = JSON.stringify(cartItems.map(item => [item.cartItemId, item.price, item.currency, item.purchasable]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
+    const couponRequestLock = useRef(false);
+    const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
+    const currentCartRevision = useRef(cartRevision);
+    currentCartRevision.current = cartRevision;
 
     useEffect(() => {
         setCouponApplied(null);
         setBulkDiscountAmount(0);
         setBulkCouponMeta(null);
         setCouponInput("");
-        setItemCouponInputs({});
-        setItemCoupons({});
-    }, [cartItems.length]);
+    }, [cartRevision]);
 
+    async function validateCouponOnce<T>(action: () => Promise<T>): Promise<T> {
+        if (couponRequestLock.current) throw new Error("A coupon is already being checked.");
+        couponRequestLock.current = true;
+        setIsApplyingCoupon(true);
+        const revision = currentCartRevision.current;
+        try {
+            const result = await action();
+            if (revision !== currentCartRevision.current) throw new Error("Your cart changed. Apply the coupon again.");
+            return result;
+        } finally {
+            couponRequestLock.current = false;
+            setIsApplyingCoupon(false);
+        }
+    }
+
+    // A module's advertised coupon arrives as ?coupon= only from that module's
+    // badge; it is applied once, automatically, when the cart has loaded.
+    const searchParams = useSearchParams();
+    const carriedCoupon = searchParams.get("coupon")?.trim().toUpperCase() || null;
+    const autoApplied = useRef(false);
+    const [autoRetry, setAutoRetry] = useState(0);
     useEffect(() => {
+        if (!carriedCoupon || autoApplied.current || !cartItems.length || couponApplied || couponRequestLock.current) return;
+        autoApplied.current = true;
         let cancelled = false;
-        async function run() {
-            if (!debouncedCoupon || cartItems.length < 2) return;
+        let retryTimer: number | undefined;
+        void (async () => {
             try {
-                const res = await validateBulkCoupon.mutateAsync({
-                    couponCode: debouncedCoupon,
-                    cartItemIds: availableItems.map((c) => c.cartItemId),
-                });
+                const res = await validateCouponOnce(() => couponsApi.validateBulk({ couponCode: carriedCoupon, cartItemIds: cartItems.map((c) => c.cartItemId) }));
                 if (cancelled) return;
-                if (couponApplied && couponApplied === debouncedCoupon.toUpperCase() && res.valid) {
-                    setBulkDiscountAmount(Number(res.totals.discountAmount));
-                    setBulkCouponMeta({
-                        appliedCount: res.appliedCount,
-                        totalItems: res.totalItems,
-                    });
-                }
+                if (!res.valid) { toast.message(`Offer ${carriedCoupon} could not be applied: ${res.message}`); return; }
+                setCouponApplied(res.couponCode);
+                setCouponEndsAt(res.endsAt ?? null);
+                setBulkDiscountAmount(Number(res.totals.discountAmount));
+                setBulkCouponMeta({ discountType: res.discountType, discountValue: res.discountValue, appliedCount: res.appliedCount, totalItems: res.totalItems });
+                toast.success(`Offer ${res.couponCode} applied automatically`);
             } catch {
-                // Validation failures surface through the explicit Apply action.
+                if (cancelled) return;
+                autoApplied.current = false;
+                if (autoRetry < 2) retryTimer = window.setTimeout(() => setAutoRetry(attempt => attempt + 1), 1000 * (autoRetry + 1));
+                else { setCouponInput(carriedCoupon); toast.message("The offer could not be checked. Use Apply to try again."); }
             }
-        }
-        run();
-        return () => {
-            cancelled = true;
-        };
-    }, [cartItems, couponApplied, debouncedCoupon, validateBulkCoupon]);
+        })();
+        return () => { cancelled = true; if (retryTimer) window.clearTimeout(retryTimer); };
+    }, [carriedCoupon, cartRevision, couponApplied, autoRetry]);
 
-    const getItemTitle = (item: any) => {
+    const getItemTitle = (item: CartItem) => {
         if (item.itemType === "COURSE") {
-            return item.course?.title || "Course";
+            return item.course?.title || "Module";
         }
-        return item.section?.title || item.course?.title || "Section";
+        return item.section?.title || item.course?.title || "Submodule";
     };
-    const getItemThumbnail = (item: any) => {
+    const getItemThumbnail = (item: CartItem) => {
         if (item.itemType === "COURSE") {
             return item.course?.thumbnail;
         }
-        return item.section?.course?.thumbnail || item.course?.thumbnail;
+        return item.thumbnail || item.course?.thumbnail;
     };
 
     const handleRemove = async (itemId: string) => {
@@ -134,36 +157,64 @@ export default function CartPage() {
         }
     };
 
-    const handleCheckout = async (item: any) => {
-        setIsCheckingOut(item.cartItemId);
+    const checkoutLock = useRef(false);
+    /**
+     * Asks the server whether the applied coupon still works for this cart.
+     * Ended, used up or no longer applicable: it is removed, with the reason.
+     */
+    const recheckCoupon = useCallback(async (): Promise<boolean> => {
+        const code = couponApplied;
+        if (!code || !cartItems.length) return true;
         try {
-            const applied = itemCoupons[item.cartItemId];
-            const couponCode = applied?.valid ? applied.couponCode : undefined;
-            const payment = await createPayment.mutateAsync({
-                itemType: "COURSE",
-                courseId: item.courseId,
-                couponCode,
-                successUrl: `${window.location.origin}/learner/payment/success`,
-                cancelUrl: `${window.location.origin}/learner/payment/failure`,
-            });
-            if ((await continueToPayment(payment)) === "cancelled") {
-                toast.info("Payment cancelled. You have not been charged.");
+            const res = await couponsApi.validateBulk({ couponCode: code, cartItemIds: cartItems.map((c) => c.cartItemId) });
+            if (res.valid) {
+                setBulkDiscountAmount(Number(res.totals.discountAmount));
+                setCouponEndsAt(res.endsAt ?? null);
+                return true;
             }
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || error.message || "Failed to initiate checkout");
-        } finally {
-            setIsCheckingOut(null);
+            setCouponApplied(null);
+            setBulkDiscountAmount(0);
+            setBulkCouponMeta(null);
+            setCouponEndsAt(null);
+            toast.error(`${code}: ${res.message} It has been removed from your order.`);
+            return false;
+        } catch {
+            // Could not reach the server: the payment itself is checked again on the server.
+            return true;
         }
-    };
+    }, [couponApplied, cartItems]);
+
+    // Re-check at the moment the applied coupon ends, and whenever the learner comes back to this tab.
+    useEffect(() => {
+        if (!couponApplied || !couponEndsAt) return;
+        const wait = new Date(couponEndsAt).getTime() - Date.now();
+        if (!(wait < 24 * 60 * 60 * 1000)) return;
+        const timer = window.setTimeout(() => void recheckCoupon(), Math.max(0, wait) + 500);
+        return () => window.clearTimeout(timer);
+    }, [couponApplied, couponEndsAt, recheckCoupon]);
+    useEffect(() => {
+        if (!couponApplied) return;
+        const onFocus = () => void recheckCoupon();
+        window.addEventListener("focus", onFocus);
+        return () => window.removeEventListener("focus", onFocus);
+    }, [couponApplied, recheckCoupon]);
 
     const handleBulkCheckout = async () => {
-        if (cartItems.length === 0) return;
+        if (!cartItems.length || availableItems.length !== cartItems.length || couponRequestLock.current || checkoutLock.current) return;
+        checkoutLock.current = true;
         setIsBulkCheckingOut(true);
+        // Final check right before paying: never start a payment with a coupon that has just ended.
+        if (couponApplied && !(await recheckCoupon())) {
+            setIsBulkCheckingOut(false);
+            checkoutLock.current = false;
+            return;
+        }
         try {
             const cartItemIds = availableItems.map((item) => item.cartItemId);
             if (cartItemIds.length === 0) {
                 toast.error("None of these modules are on sale in your country.");
                 setIsBulkCheckingOut(false);
+                checkoutLock.current = false;
                 return;
             }
             const payment = await createBulkPayment.mutateAsync({
@@ -175,10 +226,27 @@ export default function CartPage() {
             if ((await continueToPayment(payment)) === "cancelled") {
                 toast.info("Payment cancelled. You have not been charged.");
                 setIsBulkCheckingOut(false);
+                checkoutLock.current = false;
+            } else {
+                // Normally the page unloads now. If the browser blocked it, free the pay button again.
+                whenRedirectStalls(() => {
+                    toast.error("The payment page did not open. Please try again.");
+                    setIsBulkCheckingOut(false);
+                    checkoutLock.current = false;
+                });
             }
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || error.message || "Failed to initiate checkout");
+        } catch (error: unknown) {
+            const message = apiErrorMessage(error, "Failed to initiate checkout");
+            toast.error(message);
+            // The server refused the coupon (it ended a moment ago): take it off the order.
+            if (couponApplied && /coupon/i.test(message)) {
+                setCouponApplied(null);
+                setBulkDiscountAmount(0);
+                setBulkCouponMeta(null);
+                setCouponEndsAt(null);
+            }
             setIsBulkCheckingOut(false);
+            checkoutLock.current = false;
         }
     };
 
@@ -198,17 +266,21 @@ export default function CartPage() {
         );
     }
 
+    if (isError && !cartData) {
+        return <LearningSurface><LearningPageHeader title="Review your order" /><Panel className="space-y-3 p-6"><p role="alert" className="font-medium">Your cart could not be loaded.</p><p className="text-sm text-[var(--ls-ink-quiet)]">Try again to see your modules and the correct cart count.</p><Button variant="outline" onClick={() => void refetch()}>Try again</Button></Panel></LearningSurface>;
+    }
+
     if (cartItems.length === 0) {
         return (
             <LearningSurface>
-                <LearningPageHeader title="Your bag" />
+                <LearningPageHeader title="Review your order" />
                 <Panel>
                     <EmptyState
-                        title="Your bag is empty"
-                        description="Start adding courses to your cart to begin your learning journey."
+                        title="Your cart is empty"
+                        description="Choose a module to see its curriculum and price before buying."
                         icon={<ShoppingCart className="h-12 w-12" />}
                         action={{
-                            label: "Browse Courses",
+                            label: "Browse modules",
                             onClick: () => router.push("/learner/courses"),
                         }}
                     />
@@ -220,7 +292,7 @@ export default function CartPage() {
     return (
         <LearningSurface width="wide">
             <LearningPageHeader
-                title="Your bag"
+                title="Review your order"
                 description={`${cartItems.length} ${cartItems.length === 1 ? "item" : "items"}`}
             />
 
@@ -236,7 +308,6 @@ export default function CartPage() {
                             <h2 className="text-base font-semibold text-[var(--ls-ink)]">
                                 Order summary
                             </h2>
-                            <MarketSelector />
                         </div>
 
                         <dl className="mt-3 space-y-2 text-sm">
@@ -249,45 +320,36 @@ export default function CartPage() {
                             {couponApplied && bulkDiscountAmount > 0 ? (
                                 <div className="flex justify-between">
                                     <dt className="text-[var(--ls-ink-quiet)]">
-                                        Discount ({couponApplied})
+                                        Coupon discount{bulkCouponMeta?.discountType === "PERCENTAGE" ? ` (${Number(bulkCouponMeta.discountValue)}%)` : ""}
                                     </dt>
                                     <dd className="ls-nums font-medium text-[var(--ls-ok)]">
                                         -{formatMoney(bulkDiscountAmount, currency)}
                                     </dd>
                                 </div>
                             ) : null}
-                            {!couponApplied && perItemDiscountAmount > 0 ? (
-                                <div className="flex justify-between">
-                                    <dt className="text-[var(--ls-ink-quiet)]">
-                                        Discount (item coupons)
-                                    </dt>
-                                    <dd className="ls-nums font-medium text-[var(--ls-ok)]">
-                                        -{formatMoney(perItemDiscountAmount, currency)}
-                                    </dd>
-                                </div>
-                            ) : null}
                             <div className="flex justify-between border-t border-[var(--ls-divider)] pt-2">
-                                <dt className="font-semibold text-[var(--ls-ink)]">Total</dt>
+                                <dt className="font-semibold text-[var(--ls-ink)]">Total payable</dt>
                                 <dd className="ls-nums text-lg font-semibold text-[var(--ls-ink)]">
                                     {formatMoney(total, currency)}
                                 </dd>
                             </div>
+                            {isGstMarket(currency) && (
+                                <p className="text-right text-xs text-[var(--ls-ink-quiet)]">{GST_INCLUSIVE_NOTE}. GST is shown on your invoice.</p>
+                            )}
                         </dl>
 
-                        {cartItems.length > 1 ? (
+                        {cartItems.length > 0 ? (
                             <div className="mt-4 space-y-2 border-t border-[var(--ls-divider)] pt-3">
                                 <label
                                     htmlFor="bulk-coupon"
                                     className="text-sm font-medium text-[var(--ls-ink)]"
                                 >
-                                    Coupon code (bulk)
+                                    Have a coupon?
                                 </label>
                                 {couponApplied ? (
                                     <>
-                                        <div className="flex items-center justify-between rounded-md border border-[var(--ls-divider)] p-2">
-                                            <span className="text-sm font-medium text-[var(--ls-ink)]">
-                                                {couponApplied}
-                                            </span>
+                                        <div className="space-y-2">
+                                            <CouponApplied key={couponApplied} code={couponApplied} discountType={bulkCouponMeta?.discountType} discountValue={bulkCouponMeta?.discountValue} savings={bulkDiscountAmount} currency={currency} />
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
@@ -316,66 +378,60 @@ export default function CartPage() {
                                             value={couponInput}
                                             onChange={(e) => setCouponInput(e.target.value)}
                                             className="text-sm"
-                                            disabled={Object.keys(itemCoupons).length > 0}
+                                            disabled={isApplyingCoupon || isBulkCheckingOut}
                                         />
                                         <Button
                                             size="sm"
                                             variant="outline"
                                             disabled={
-                                                !couponInput.trim() || validateBulkCoupon.isPending
+                                                !couponInput.trim() || isApplyingCoupon || isBulkCheckingOut
                                             }
                                             onClick={async () => {
                                                 try {
-                                                    if (Object.keys(itemCoupons).length > 0) {
-                                                        toast.error(
-                                                            "Remove item coupons before applying a bulk coupon",
-                                                        );
-                                                        return;
-                                                    }
                                                     const res: BulkCouponValidationResult =
-                                                        await validateBulkCoupon.mutateAsync({
-                                                            couponCode: couponInput,
+                                                        await validateCouponOnce(() => couponsApi.validateBulk({
+                                                            couponCode: couponInput.trim(),
                                                             cartItemIds: cartItems.map(
                                                                 (c) => c.cartItemId,
                                                             ),
-                                                        });
+                                                        }));
                                                     if (!res.valid) {
                                                         toast.error(res.message);
                                                         return;
                                                     }
-                                                    setItemCoupons({});
                                                     setCouponApplied(res.couponCode);
+                setCouponEndsAt(res.endsAt ?? null);
                                                     setBulkDiscountAmount(
                                                         Number(res.totals.discountAmount),
                                                     );
                                                     setBulkCouponMeta({
+                                                        discountType: res.discountType,
+                                                        discountValue: res.discountValue,
                                                         appliedCount: res.appliedCount,
                                                         totalItems: res.totalItems,
                                                     });
                                                     toast.success(res.message);
                                                     setCouponInput("");
-                                                } catch (e: any) {
-                                                    toast.error(
-                                                        e?.response?.data?.message ||
-                                                            "Failed to validate coupon",
-                                                    );
+                                                } catch (e: unknown) {
+                                                    const code = (e as { code?: string } | null)?.code;
+                                                    const offline = code === "ECONNABORTED" || code === "ERR_NETWORK";
+                                                    toast.error(offline ? "Coupon verification is unavailable. Please try again." : errorMessage(e, "Could not check this coupon. Please try again."));
                                                 }
                                             }}
                                         >
-                                            Apply
+                                            {isApplyingCoupon ? "Checking…" : "Apply"}
                                         </Button>
                                     </div>
                                 )}
                             </div>
                         ) : null}
 
-                        {cartItems.length > 1 ? (
+                        {cartItems.length > 0 ? (
                             <Button
                                 onClick={handleBulkCheckout}
                                 disabled={
                                     isBulkCheckingOut ||
-                                    createBulkPayment.isPending ||
-                                    Object.keys(itemCoupons).length > 0
+                                    createBulkPayment.isPending || isApplyingCoupon || availableItems.length !== cartItems.length
                                 }
                                 className="mt-4 w-full"
                                 size="lg"
@@ -390,33 +446,28 @@ export default function CartPage() {
                                     </>
                                 ) : (
                                     <>
-                                        Checkout All ({cartItems.length} items)
+                                        Continue to payment — {formatMoney(total, currency)}
                                         <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
                                     </>
                                 )}
                             </Button>
                         ) : null}
-                        {cartItems.length > 1 && Object.keys(itemCoupons).length > 0 ? (
-                            <p className="mt-2 text-xs text-[var(--ls-ink-quiet)]">
-                                Bulk checkout is disabled while item coupons are applied (checkout
-                                items individually).
-                            </p>
-                        ) : null}
+
 
                         <ul className="mt-4 space-y-1.5 border-t border-[var(--ls-divider)] pt-3 text-xs text-[var(--ls-ink-quiet)]">
                             <li className="flex items-start gap-2">
                                 <Shield aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-                                Secure checkout
+                                Secure checkout · One-time payment
                             </li>
                             <li className="flex items-start gap-2">
                                 <Gift aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-                                Instant access
+                                Access after payment confirmation
                             </li>
                         </ul>
 
                         <Link href="/learner/courses" className="mt-4 block">
                             <Button variant="outline" className="w-full" size="sm">
-                                Continue Shopping
+                                Browse more modules
                             </Button>
                         </Link>
                     </Panel>
@@ -428,7 +479,6 @@ export default function CartPage() {
                             const itemTitle = getItemTitle(item);
                             const itemThumbnail = getItemThumbnail(item);
                             const isRemoving = removingIds.has(item.cartItemId);
-                            const isCheckingOutItem = isCheckingOut === item.cartItemId;
                             return (
                                 <li
                                     key={item.cartItemId}
@@ -440,7 +490,7 @@ export default function CartPage() {
                                                 type="button"
                                                 className="h-32 w-full shrink-0 overflow-hidden rounded-md border border-[var(--ls-divider)] bg-[var(--ls-paper-quiet)] sm:h-24 sm:w-36"
                                                 onClick={() => {
-                                                    if (item.itemType === "COURSE" && item.courseId) {
+                                                    if (item.courseId) {
                                                         router.push(
                                                             `/learner/courses/${item.courseId}`,
                                                         );
@@ -478,8 +528,8 @@ export default function CartPage() {
                                                         ) : null}
                                                         <p className="text-sm text-[var(--ls-ink-quiet)]">
                                                             {item.itemType === "SECTION"
-                                                                ? "Course Section"
-                                                                : "Full Course"}
+                                                                ? "Submodule"
+                                                                : "Full module"}
                                                         </p>
                                                     </div>
                                                     <Button
@@ -506,176 +556,7 @@ export default function CartPage() {
                                                     </div>
                                                 )}
 
-                                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                                    {cartItems.length > 1 && couponApplied ? (
-                                                        <p className="text-xs text-[var(--ls-ink-quiet)]">
-                                                            Bulk coupon applied (per-item coupons
-                                                            disabled)
-                                                        </p>
-                                                    ) : itemCoupons[item.cartItemId]?.valid ? (
-                                                        <div className="flex items-center gap-2">
-                                                            <span className="ls-nums text-xs text-[var(--ls-ink-quiet)]">
-                                                                Coupon:{" "}
-                                                                <span className="font-medium">
-                                                                    {
-                                                                        itemCoupons[item.cartItemId]
-                                                                            .couponCode
-                                                                    }
-                                                                </span>{" "}
-                                                                (-{formatMoney(itemCoupons[item.cartItemId].discountAmount || 0, item.currency)})
-                                                            </span>
-                                                            <Button
-                                                                size="sm"
-                                                                variant="ghost"
-                                                                onClick={() => {
-                                                                    setItemCoupons((prev) => {
-                                                                        const next = { ...prev };
-                                                                        delete next[item.cartItemId];
-                                                                        return next;
-                                                                    });
-                                                                    toast.success("Coupon removed");
-                                                                }}
-                                                            >
-                                                                Remove
-                                                            </Button>
-                                                        </div>
-                                                    ) : (
-                                                        <div className="flex w-full gap-2 sm:w-auto">
-                                                            <Input
-                                                                aria-label={`Coupon code for ${itemTitle}`}
-                                                                placeholder="Coupon"
-                                                                value={
-                                                                    itemCouponInputs[
-                                                                        item.cartItemId
-                                                                    ] || ""
-                                                                }
-                                                                onChange={(e) =>
-                                                                    setItemCouponInputs((prev) => ({
-                                                                        ...prev,
-                                                                        [item.cartItemId]:
-                                                                            e.target.value,
-                                                                    }))
-                                                                }
-                                                                className="h-9 w-full text-sm sm:w-40"
-                                                                disabled={
-                                                                    cartItems.length > 1 &&
-                                                                    !!couponApplied
-                                                                }
-                                                            />
-                                                            <Button
-                                                                size="sm"
-                                                                variant="outline"
-                                                                className="h-9"
-                                                                disabled={
-                                                                    !(
-                                                                        itemCouponInputs[
-                                                                            item.cartItemId
-                                                                        ] || ""
-                                                                    ).trim() ||
-                                                                    validateCoupon.isPending ||
-                                                                    (cartItems.length > 1 &&
-                                                                        !!couponApplied)
-                                                                }
-                                                                onClick={async () => {
-                                                                    try {
-                                                                        if (couponApplied) {
-                                                                            setCouponApplied(null);
-                                                                            setBulkDiscountAmount(0);
-                                                                            setBulkCouponMeta(null);
-                                                                        }
-                                                                        const couponCode = (
-                                                                            itemCouponInputs[
-                                                                                item.cartItemId
-                                                                            ] || ""
-                                                                        ).trim();
-                                                                        const anyItem = item as any;
-                                                                        const courseIdForCoupon =
-                                                                            anyItem.courseId ||
-                                                                            anyItem.section
-                                                                                ?.courseId ||
-                                                                            anyItem.section?.course
-                                                                                ?.courseId ||
-                                                                            anyItem.course?.courseId;
-                                                                        if (!courseIdForCoupon) {
-                                                                            toast.error(
-                                                                                "Course not found for this item",
-                                                                            );
-                                                                            return;
-                                                                        }
-                                                                        const res =
-                                                                            await validateCoupon.mutateAsync(
-                                                                                {
-                                                                                    couponCode,
-                                                                                    courseId:
-                                                                                        courseIdForCoupon,
-                                                                                    sectionId:
-                                                                                        item.itemType ===
-                                                                                        "SECTION"
-                                                                                            ? item.sectionId
-                                                                                            : undefined,
-                                                                                    itemType:
-                                                                                        item.itemType,
-                                                                                },
-                                                                            );
-                                                                        if (!res.valid) {
-                                                                            toast.error(res.message);
-                                                                            return;
-                                                                        }
-                                                                        setItemCoupons((prev) => ({
-                                                                            ...prev,
-                                                                            [item.cartItemId]: res,
-                                                                        }));
-                                                                        toast.success(
-                                                                            "Coupon applied",
-                                                                        );
-                                                                    } catch (e: any) {
-                                                                        toast.error(
-                                                                            e?.response?.data
-                                                                                ?.message ||
-                                                                                "Failed to validate coupon",
-                                                                        );
-                                                                    }
-                                                                }}
-                                                            >
-                                                                Apply
-                                                            </Button>
-                                                        </div>
-                                                    )}
 
-                                                    <Button
-                                                        onClick={() => handleCheckout(item)}
-                                                        disabled={
-                                                            item.purchasable === false ||
-                                                            item.price === null ||
-                                                            isCheckingOutItem ||
-                                                            isRemoving ||
-                                                            isBulkCheckingOut
-                                                        }
-                                                        className="gap-2"
-                                                    >
-                                                        {isCheckingOutItem ? (
-                                                            <>
-                                                                <Loader2
-                                                                    aria-hidden="true"
-                                                                    className="h-4 w-4 animate-spin"
-                                                                />
-                                                                Processing
-                                                            </>
-                                                        ) : (
-                                                            <>
-                                                                Checkout
-                                                                <ArrowRight
-                                                                    aria-hidden="true"
-                                                                    className="h-4 w-4"
-                                                                />
-                                                                <span className="sr-only">
-                                                                    {" "}
-                                                                    {itemTitle}
-                                                                </span>
-                                                            </>
-                                                        )}
-                                                    </Button>
-                                                </div>
                                             </div>
                                         </div>
                                     </Panel>
@@ -684,7 +565,7 @@ export default function CartPage() {
                         })}
                     </ul>
 
-                    {cartItems.length > 1 ? (
+                    {cartItems.length > 0 ? (
                         <Button
                             variant="outline"
                             size="lg"

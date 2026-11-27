@@ -1,49 +1,62 @@
 "use client";
-import { ReactNode } from "react";
-import { motion } from "framer-motion";
+
+import { ReactNode, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Pause, Play } from "lucide-react";
+import { BrandLogo } from "@/components/brand/brand-logo";
+import styles from "./auth-split-layout.module.css";
+
 interface AuthSplitLayoutProps {
     children: ReactNode;
     title: string;
     subtitle: string;
-    image?: ReactNode;
 }
-export function AuthSplitLayout({ children, title, subtitle, image }: AuthSplitLayoutProps) {
-    return (<div className="min-h-screen min-h-[100dvh] grid grid-cols-1 lg:grid-cols-2 bg-background">
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} className="relative hidden lg:flex flex-col items-center justify-center p-8 xl:p-12 bg-[#1b1a17] text-white overflow-hidden">
-        <div className="absolute inset-0 opacity-15" style={{
-            backgroundImage: `linear-gradient(#3a362e 1px, transparent 1px), linear-gradient(90deg, #3a362e 1px, transparent 1px)`,
-            backgroundSize: '50px 50px'
-        }}/>
-        
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[#cda851]/10 blur-[100px] rounded-full"/>
 
-        <div className="relative z-10 max-w-lg text-center space-y-8">
-          <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="space-y-4">
-            <h1 className="text-3xl xl:text-4xl 2xl:text-5xl font-bold tracking-tight">
-              {title}
-            </h1>
-            <p className="text-base xl:text-lg text-gray-400 max-w-sm mx-auto">
-              {subtitle}
-            </p>
-          </motion.div>
-          
-          {image && (<motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.4 }} className="mt-8 xl:mt-12 flex justify-center">
-              {image}
-            </motion.div>)}
+export function AuthSplitLayout({ children, title, subtitle }: AuthSplitLayoutProps) {
+    const [paused, setPaused] = useState(false);
+    return (
+        <div className={styles.layout}>
+            <aside className={`${styles.brandPane} ${paused ? styles.paused : ""}`} aria-label={`${title} academy`}>
+                <div className={styles.scene} aria-hidden="true">
+                    <div className={styles.light} />
+                    {/* Vector artwork stays crisp at 4K and Retina sizes without a video download. */}
+                    <svg className={styles.ribbons} viewBox="0 0 3840 2160" preserveAspectRatio="xMidYMid slice" fill="none">
+                        <defs>
+                            <linearGradient id="auth-gold-silk" x1="320" y1="300" x2="3220" y2="1990" gradientUnits="userSpaceOnUse">
+                                <stop stopColor="#352719" /><stop offset=".24" stopColor="#a67b35" /><stop offset=".41" stopColor="#f4de9c" /><stop offset=".49" stopColor="#8d632e" /><stop offset=".62" stopColor="#e3bd68" /><stop offset=".8" stopColor="#795225" /><stop offset="1" stopColor="#201b15" />
+                            </linearGradient>
+                            <linearGradient id="auth-silk-edge" x1="0" y1="1000" x2="3500" y2="1400" gradientUnits="userSpaceOnUse">
+                                <stop stopColor="#d2ad64" stopOpacity="0" /><stop offset=".48" stopColor="#ffe9b2" /><stop offset="1" stopColor="#d2ad64" stopOpacity="0" />
+                            </linearGradient>
+                        </defs>
+                        <g className={styles.flowBack}>
+                            <path d="M-600 2080C500 2360 1120 420 1940 940S3100 2270 4440 720" stroke="url(#auth-gold-silk)" strokeWidth="210" opacity=".28" />
+                            <path d="M-600 2020C500 2300 1120 360 1940 880S3100 2210 4440 660" stroke="url(#auth-silk-edge)" strokeWidth="3" opacity=".5" />
+                        </g>
+                        <g className={styles.flowFront}>
+                            <path d="M-700 1680C400 510 1430 2570 2460 1300S3680 490 4440 860" stroke="url(#auth-gold-silk)" strokeWidth="280" />
+                            <path d="M-700 1540C400 370 1430 2430 2460 1160S3680 350 4440 720" stroke="url(#auth-silk-edge)" strokeWidth="5" opacity=".8" />
+                            <path d="M-700 1820C400 650 1430 2710 2460 1440S3680 630 4440 1000" stroke="url(#auth-silk-edge)" strokeWidth="2" opacity=".4" />
+                        </g>
+                    </svg>
+                    <div className={styles.veil} />
+                </div>
+                <Link href="/" className={styles.home}><ArrowLeft size={16} aria-hidden="true" />Back to home</Link>
+                <div className={styles.identity}>
+                    <Link href="/" aria-label="Phantom King home" className={styles.logo}><BrandLogo size="lg" priority /></Link>
+                    <p className={styles.headline}>Learn the markets.<br /><em>Build your own conviction.</em></p>
+                    <p className={styles.subtitle}>{subtitle}</p>
+                </div>
+                <div className={styles.bottom}>
+                    <p>Structured modules<span aria-hidden="true"> · </span>Lifetime access</p>
+                    <button type="button" className={styles.motionToggle} onClick={() => setPaused(value => !value)} aria-pressed={paused} aria-label={paused ? "Play background animation" : "Pause background animation"} title={paused ? "Play background animation" : "Pause background animation"}>
+                        {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
+                    </button>
+                </div>
+            </aside>
+            <main className={styles.formPane}>
+                <div className={styles.form}>{children}</div>
+            </main>
         </div>
-      </motion.div>
-
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.4 }} className="flex flex-col justify-center min-h-screen min-h-[100dvh] px-4 py-8 sm:px-8 md:px-12 lg:px-16 xl:px-24 bg-card">
-        <div className="w-full max-w-md mx-auto space-y-6 sm:space-y-8">
-          <Link href="/" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors font-semibold">
-            <ArrowLeft className="h-4 w-4 mr-2"/>
-            Back to Home
-          </Link>
-
-          {children}
-        </div>
-      </motion.div>
-    </div>);
+    );
 }

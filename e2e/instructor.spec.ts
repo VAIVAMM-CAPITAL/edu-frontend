@@ -162,10 +162,14 @@ test.describe("instructor", () => {
         await mockApi(page);
         await page.goto("/instructor/profile");
 
+        // The profile lives in the shared account settings page.
+        await expect(page).toHaveURL(/\/instructor\/settings$/);
         await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
-        await expect(page.getByRole("textbox", { name: "Email" })).toBeDisabled();
-        await expect(page.getByRole("textbox", { name: "Role" })).toBeDisabled();
-        await expect(page.getByRole("textbox", { name: "First Name" })).toBeEnabled();
+        // Email and account type are shown read-only (locked text, no input to edit).
+        await expect(page.getByText("Used to sign in. Contact support to change it.")).toBeVisible();
+        await expect(page.getByRole("textbox", { name: /^Email/ })).toHaveCount(0);
+        await expect(page.getByRole("textbox", { name: /Account type|Role/ })).toHaveCount(0);
+        await expect(page.getByRole("textbox", { name: /^First name/ })).toBeEnabled();
     });
 
     test("fits a 320px viewport without horizontal scroll", async ({ page }) => {

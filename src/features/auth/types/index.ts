@@ -1,7 +1,15 @@
 export interface User {
     id: string;
+    /** Account ID shown to people, e.g. PHNTM-001 (the internal id stays hidden). */
+    publicId?: string;
+    /** Current (highest) membership plan, where the API includes it (admin user lists). */
+    plan?: { planId: string; name: string; tier: number; since: string; upgrades: number } | null;
     email: string;
     role: 'LEARNER' | 'INSTRUCTOR' | 'CORPORATE_ADMIN' | 'PLATFORM_ADMIN' | 'CONTENT_ADMIN';
+    country?: string | null;
+    state?: string | null;
+    phone?: string | null;
+    address?: string | null;
     firstName?: string | null;
     lastName?: string | null;
     emailVerified: boolean;
@@ -9,15 +17,25 @@ export interface User {
     createdAt?: string;
     updatedAt?: string;
 }
+/** Tokens are set as HTTP-only cookies; the body carries only the profile. */
 export interface LoginResponse {
-    access_token: string;
+    sessionId?: string;
+    idleExpiresAt?: string;
     user: User;
+    accessExpiresAt: string;
+    sessionExpiresAt: string;
 }
 export interface RegisterResponse {
+    verificationRequired?: boolean;
     message: string;
     email: string;
 }
 export interface RegisterDto {
+    verificationProof?: string;
+    state?: string;
+    phone: string;
+    address: string;
+    country: string;
     email: string;
     password: string;
     firstName?: string;

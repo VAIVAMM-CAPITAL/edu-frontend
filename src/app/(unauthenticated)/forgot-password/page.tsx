@@ -8,7 +8,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
-import { CheckCircle, AlertCircle } from "lucide-react";
+import { CheckCircle, AlertCircle, ExternalLink } from "lucide-react";
 import { useEffect } from "react";
 import { toast } from "sonner";
 const forgotPasswordSchema = z.object({
@@ -28,9 +28,8 @@ export default function ForgotPasswordPage() {
             toast.error(errorMessage);
         }
     }, [forgotPassword.isError, forgotPassword.error]);
-    const onSubmit = (data: ForgotPasswordFormData) => {
-        forgotPassword.mutate(data);
-    };
+    const onSubmit = (data: ForgotPasswordFormData) => { forgotPassword.mutate(data); };
+
     if (isSubmitSuccessful && forgotPassword.isSuccess) {
         return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-md">
@@ -40,13 +39,14 @@ export default function ForgotPasswordPage() {
             </div>
             <CardTitle className="text-2xl font-bold">Check your email</CardTitle>
             <CardDescription>
-              We've sent a password reset link to your email address.
+              If an account exists for this address, a password reset link will be sent. The link is valid for 15 minutes.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="text-center text-sm text-muted-foreground">
               <p>Didn't receive the email? Check your spam folder or try again.</p>
             </div>
+
             <Link href="/login">
               <Button variant="outline" className="w-full">
                 Back to Login

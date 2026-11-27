@@ -16,7 +16,8 @@ import {
     SectionHeading,
 } from "@/components/learning/learning-surface";
 import { StatusPill } from "@/components/learning/status-pill";
-import { presentEnrolmentStatus } from "@/components/learning/enrolment-status";
+import { useEnrolmentLearningState, EnrolmentProgressMeter } from "@/components/learning/enrolment-progress";
+import { isVisibleLearningCourse } from "@/features/courses/catalogue-visibility";
 import { useEnrollments } from "@/features/enrollments/hooks/use-enrollments";
 import { useAuthStore } from "@/lib/store/auth-store";
 import type { Enrollment } from "@/features/enrollments/types";
@@ -39,11 +40,11 @@ interface RecordAction {
  * Revoked access has no player to resume, so it links to the course page
  * instead — the same place the player sends a learner who cannot open it.
  */
-function recordAction(enrolment: Enrollment): RecordAction {
+function recordAction(enrolment: Enrollment, complete = false): RecordAction {
     const watch = `/learner/courses/${enrolment.courseId}/watch`;
-    if (enrolment.status === "REVOKED") {
+    if (enrolment.status === "REVOKED" || enrolment.course?.availableVideoCount === 0) {
         return {
-            label: "View course",
+            label: enrolment.course?.availableVideoCount === 0 ? "View curriculum" : "View course",
             href: `/learner/courses/${enrolment.courseId}`,
             variant: "outline",
         };
@@ -51,7 +52,7 @@ function recordAction(enrolment: Enrollment): RecordAction {
     if (enrolment.accessType === "SECTION") {
         return { label: "Watch section", href: watch, variant: "default" };
     }
-    if (enrolment.status === "COMPLETED") {
+    if (complete) {
         return { label: "Review course", href: watch, variant: "outline" };
     }
     return { label: "Resume course", href: watch, variant: "default" };
@@ -76,8 +77,8 @@ function CourseThumbnail({ enrolment }: { enrolment: Enrollment }) {
 
 /** Compact enrolment record: one scannable row per course. */
 function EnrolmentRecord({ enrolment }: { enrolment: Enrollment }) {
-    const status = presentEnrolmentStatus(enrolment);
-    const action = recordAction(enrolment);
+    const status = useEnrolmentLearningState(enrolment);
+    const action = recordAction(enrolment, status.complete);
     const title = enrolment.course?.title || "Unknown Course";
     const sections = enrolment.accessedSections ?? [];
 
@@ -102,6 +103,7 @@ function EnrolmentRecord({ enrolment }: { enrolment: Enrollment }) {
                     >
                         {status.label}
                     </StatusPill>
+                    {enrolment.accessType === "SECTION" && enrolment.status !== "REVOKED" && <StatusPill tone="warn" icon={<Layers className="h-3 w-3" />}>Submodule access</StatusPill>}
                 </div>
 
                 <p className="ls-nums text-sm text-[var(--ls-ink-quiet)]">
@@ -113,10 +115,11 @@ function EnrolmentRecord({ enrolment }: { enrolment: Enrollment }) {
                     {enrolment.course?.category?.name}
                 </p>
 
+                <EnrolmentProgressMeter state={status} title={title} />
                 {enrolment.accessType === "SECTION" && sections.length > 0 ? (
                     <div className="rounded-md border border-[var(--ls-divider)] bg-[var(--ls-paper-quiet)] p-2.5">
                         <p className="text-xs font-medium text-[var(--ls-ink)]">
-                            Access to {sections.length} section{sections.length > 1 ? "s" : ""}
+                            Access to {sections.length} submodule{sections.length > 1 ? "s" : ""}
                         </p>
                         <ul className="mt-1 space-y-0.5 text-xs text-[var(--ls-ink-quiet)]">
                             {sections.slice(0, 3).map((section) => (
@@ -150,9 +153,27 @@ function EnrolmentRecord({ enrolment }: { enrolment: Enrollment }) {
     );
 }
 
+function RecentEnrolment({ enrolment }: { enrolment: Enrollment }) {
+    const state = useEnrolmentLearningState(enrolment);
+    const title = enrolment.course?.title || "Unknown Course";
+    const action = recordAction(enrolment, state.complete);
+    return <section aria-label="Most recent enrolment"><Panel className="mb-6 overflow-hidden">
+        <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
+            <div className="h-24 w-full shrink-0 overflow-hidden rounded-md border border-[var(--ls-divider)] bg-[var(--ls-paper-quiet)] sm:h-20 sm:w-32"><CourseThumbnail enrolment={enrolment} /></div>
+            <div className="min-w-0 flex-1 space-y-2">
+                <p className="text-xs font-medium text-[var(--ls-ink-quiet)]">Most recent enrolment</p>
+                <div className="flex flex-wrap items-center gap-3"><h2 className="text-lg font-semibold text-[var(--ls-ink)]">{title}</h2><StatusPill tone={state.tone}>{state.label}</StatusPill></div>
+                <p className="ls-nums text-sm text-[var(--ls-ink-quiet)]">Enrolled on {formatDate(enrolment.enrolledAt)}</p>
+                <EnrolmentProgressMeter state={state} title={title} />
+            </div>
+            <Link href={action.href} className="block sm:shrink-0"><Button className="w-full sm:w-auto" variant={action.variant}>{action.label}<span className="sr-only"> — {title}</span></Button></Link>
+        </div>
+    </Panel></section>;
+}
+
 export default function MyCoursesPage() {
     const [mounted, setMounted] = useState(false);
-    const { user } = useAuthStore();
+    const { user, isHydrated } = useAuthStore();
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const [page, setPage] = useState(1);
@@ -162,7 +183,7 @@ export default function MyCoursesPage() {
     }, []);
 
     const { data: enrollmentsData, isLoading } = useEnrollments({
-        enabled: true,
+        enabled: isHydrated && !!user?.id,
         refetchOnMount: true,
         filters: {
             userId: user?.id,
@@ -173,7 +194,7 @@ export default function MyCoursesPage() {
     });
 
     const pagination = enrollmentsData?.pagination;
-    const enrolments = useMemo(() => enrollmentsData?.data ?? [], [enrollmentsData]);
+    const enrolments = useMemo(() => (enrollmentsData?.data ?? []).filter(isVisibleLearningCourse), [enrollmentsData]);
 
     const visible = useMemo(() => {
         if (!search) return enrolments;
@@ -187,7 +208,7 @@ export default function MyCoursesPage() {
     // from the enrolments already on screen: no extra request, no invented data.
     const resumeNext = useMemo(() => {
         if (page !== 1 || search) return null;
-        const active = enrolments.filter((enrolment) => enrolment.status === "ACTIVE");
+        const active = enrolments.filter((enrolment) => enrolment.status === "ACTIVE" && enrolment.course?.availableVideoCount !== 0);
         if (active.length === 0) return null;
         return [...active].sort(
             (a, b) => new Date(b.enrolledAt).getTime() - new Date(a.enrolledAt).getTime(),
@@ -198,45 +219,9 @@ export default function MyCoursesPage() {
         <LearningSurface>
             <LearningPageHeader
                 title="My courses"
-                description="Continue your learning journey with your enrolled courses."
             />
 
-            {resumeNext ? (
-                <section aria-label="Most recent enrolment">
-                <Panel className="mb-6 overflow-hidden">
-                    <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
-                        <div className="h-24 w-full shrink-0 overflow-hidden rounded-md border border-[var(--ls-divider)] bg-[var(--ls-paper-quiet)] sm:h-20 sm:w-32">
-                            <CourseThumbnail enrolment={resumeNext} />
-                        </div>
-                        <div className="min-w-0 flex-1 space-y-1">
-                            <p className="text-xs font-medium text-[var(--ls-ink-quiet)]">
-                                Most recent enrolment
-                            </p>
-                            <h2 className="truncate text-lg font-semibold text-[var(--ls-ink)]">
-                                {resumeNext.course?.title || "Unknown Course"}
-                            </h2>
-                            <p className="ls-nums text-sm text-[var(--ls-ink-quiet)]">
-                                Enrolled on {formatDate(resumeNext.enrolledAt)}
-                            </p>
-                        </div>
-                        <div className="sm:shrink-0">
-                            <Link
-                                href={`/learner/courses/${resumeNext.courseId}/watch`}
-                                className="block"
-                            >
-                                <Button className="w-full sm:w-auto">
-                                    <span>Resume course</span>
-                                    <span className="sr-only">
-                                        {" "}
-                                        — {resumeNext.course?.title || "Unknown Course"}
-                                    </span>
-                                </Button>
-                            </Link>
-                        </div>
-                    </div>
-                </Panel>
-                </section>
-            ) : null}
+            {resumeNext ? <RecentEnrolment enrolment={resumeNext} /> : null}
 
             <div className="space-y-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">

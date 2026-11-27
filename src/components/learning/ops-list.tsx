@@ -27,6 +27,8 @@ export interface OpsColumn<T> {
     badge?: boolean;
     /** Kept in the table but dropped from the narrow-screen field list. */
     hideOnNarrow?: boolean;
+    /** Keep the cell on one line (ids, pills, dates) so badges never squash onto two lines. */
+    nowrap?: boolean;
     headerClassName?: string;
 }
 
@@ -42,7 +44,12 @@ interface OpsListProps<T> {
     /** Dim and freeze the list while a background refetch is in flight. */
     isFetching?: boolean;
     /** Width at which the dense table replaces the record list. */
-    breakpoint?: "md" | "lg";
+    breakpoint?: "md" | "lg" | "xl";
+    /**
+     * Fit the table to the page with no sideways scrolling: full width, columns
+     * sized to their content, uniform cell padding and middle alignment.
+     */
+    fit?: boolean;
     footer?: ReactNode;
 }
 
@@ -61,10 +68,14 @@ export function OpsList<T>({
     actionsHeader = "Actions",
     isFetching,
     breakpoint = "md",
+    fit = false,
     footer,
 }: OpsListProps<T>) {
-    const tableOnly = breakpoint === "lg" ? "hidden lg:block" : "hidden md:block";
-    const recordsOnly = breakpoint === "lg" ? "lg:hidden" : "md:hidden";
+    /** Shared padding and alignment for header and body cells in fit mode. */
+    const fitCell = fit ? "px-4 py-3.5 sm:px-4 sm:py-3.5 align-middle" : undefined;
+    // Written out in full so Tailwind generates each class.
+    const tableOnly = { md: "hidden md:block", lg: "hidden lg:block", xl: "hidden xl:block" }[breakpoint];
+    const recordsOnly = { md: "md:hidden", lg: "lg:hidden", xl: "xl:hidden" }[breakpoint];
 
     const primary = columns.find((c) => c.primary) ?? columns[0];
     const secondaries = columns.filter((c) => c.secondary);
@@ -75,18 +86,20 @@ export function OpsList<T>({
 
     return (
         <Panel className="overflow-hidden">
-            <div className={cn(isFetching && "pointer-events-none opacity-50")}>
+            <div aria-busy={isFetching || undefined} className={cn(isFetching && "pointer-events-none opacity-50")}>
                 <div className={tableOnly}>
-                    <Table>
+                    <Table className={cn(fit && "w-full table-auto")}>
                         <TableCaption className="sr-only">{caption}</TableCaption>
-                        <TableHeader>
+                        <TableHeader className="bg-[var(--ls-paper-quiet)]">
                             <TableRow className="border-[var(--ls-divider)]">
                                 {columns.map((column) => (
                                     <TableHead
                                         key={column.key}
                                         className={cn(
-                                            "text-[var(--ls-ink-quiet)]",
+                                            "text-xs font-semibold tracking-wide text-[var(--ls-ink-quiet)]",
                                             column.numeric && "text-right",
+                                            fit && "h-auto whitespace-nowrap",
+                                            fitCell,
                                             column.headerClassName,
                                         )}
                                     >
@@ -94,7 +107,7 @@ export function OpsList<T>({
                                     </TableHead>
                                 ))}
                                 {renderActions ? (
-                                    <TableHead className="text-right text-[var(--ls-ink-quiet)]">
+                                    <TableHead className={cn("text-right text-[var(--ls-ink-quiet)]", fit && "h-auto whitespace-nowrap", fitCell)}>
                                         {actionsHeader}
                                     </TableHead>
                                 ) : null}
@@ -114,14 +127,16 @@ export function OpsList<T>({
                                                     ? "font-medium text-[var(--ls-ink)]"
                                                     : "text-[var(--ls-ink-quiet)]",
                                                 column.numeric && "ls-nums text-right",
+                                                column.nowrap && "whitespace-nowrap",
+                                                fit ? fitCell : "align-top leading-relaxed",
                                             )}
                                         >
                                             {column.cell(row)}
                                         </TableCell>
                                     ))}
                                     {renderActions ? (
-                                        <TableCell className="text-right">
-                                            <div className="flex flex-wrap justify-end gap-2">
+                                        <TableCell className={cn("text-right", fitCell)}>
+                                            <div className={cn("flex justify-end gap-2", fit ? "flex-nowrap" : "flex-wrap")}>
                                                 {renderActions(row)}
                                             </div>
                                         </TableCell>
@@ -137,9 +152,10 @@ export function OpsList<T>({
                         <li key={getRowKey(row)} className="space-y-3 p-4">
                             <div className="space-y-1.5">
                                 <div className="flex items-start justify-between gap-3">
-                                    <p className="min-w-0 font-medium text-[var(--ls-ink)]">
+                                    {/* A div, not a p: cells may contain block elements (badges, stacked lines). */}
+                                    <div className="min-w-0 font-medium text-[var(--ls-ink)]">
                                         {primary.cell(row)}
-                                    </p>
+                                    </div>
                                     {badges.length > 0 ? (
                                         <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
                                             {badges.map((column) => (
@@ -151,12 +167,12 @@ export function OpsList<T>({
                                     ) : null}
                                 </div>
                                 {secondaries.map((column) => (
-                                    <p
+                                    <div
                                         key={column.key}
                                         className="truncate text-sm text-[var(--ls-ink-quiet)]"
                                     >
                                         {column.cell(row)}
-                                    </p>
+                                    </div>
                                 ))}
                             </div>
 

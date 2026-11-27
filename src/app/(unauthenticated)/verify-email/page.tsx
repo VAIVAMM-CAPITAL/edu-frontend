@@ -1,4 +1,6 @@
 "use client";
+import { PageLoader } from "@/components/ui/page-loader";
+import { safeReturnPath, readAuthReturn, authReturnHref } from "@/lib/auth-return";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useVerifyEmail } from "@/features/auth/hooks/use-auth";
@@ -8,15 +10,18 @@ import { CheckCircle, XCircle, Loader2 } from "lucide-react";
 import Link from "next/link";
 function EmailVerificationContent() {
     const searchParams = useSearchParams();
+    const [returnPath, setReturnPath] = useState<string | null>(null);
+    useEffect(() => { setReturnPath(safeReturnPath(searchParams.get("redirect")) ?? readAuthReturn()); }, [searchParams]);
     const token = searchParams.get("token");
     const verifyEmail = useVerifyEmail();
-    const verifyStarted = useRef(false);
+    const verifyStarted = useRef<string | null>(null);
+    const verify = verifyEmail.mutate;
     useEffect(() => {
-        if (token && !verifyStarted.current) {
-            verifyStarted.current = true;
-            verifyEmail.mutate(token);
+        if (token && verifyStarted.current !== token) {
+            verifyStarted.current = token;
+            verify(token);
         }
-    }, [token, verifyEmail]);
+    }, [token, verify]);
     if (!token) {
         return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-md">
@@ -33,7 +38,7 @@ function EmailVerificationContent() {
             <p className="text-sm text-muted-foreground text-center">
               Please check your email for a valid verification link.
             </p>
-            <Link href="/login">
+            <Link href={authReturnHref("/login", returnPath)}>
               <Button className="w-full">Go to Login</Button>
             </Link>
           </CardContent>
@@ -64,11 +69,11 @@ function EmailVerificationContent() {
             </div>
             <CardTitle className="text-2xl font-bold">Email Verified</CardTitle>
             <CardDescription>
-              Your email has been successfully verified. You can now access all features.
+              Your email is verified. Sign in to continue to your selected module or My learning. Paid content opens after payment confirmation.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Link href="/login">
+            <Link href={authReturnHref("/login", returnPath)}>
               <Button className="w-full">Go to Login</Button>
             </Link>
           </CardContent>
@@ -92,7 +97,7 @@ function EmailVerificationContent() {
               Please request a new verification email or contact support.
             </p>
             <div className="space-y-2">
-              <Link href="/login">
+              <Link href={authReturnHref("/login", returnPath)}>
                 <Button variant="outline" className="w-full">
                   Go to Login
                 </Button>
@@ -105,16 +110,7 @@ function EmailVerificationContent() {
     return null;
 }
 export default function EmailVerificationPage() {
-    return (<Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="space-y-1 text-center">
-            <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <Loader2 className="h-6 w-6 text-primary animate-spin"/>
-            </div>
-            <CardTitle className="text-2xl font-bold">Loading...</CardTitle>
-          </CardHeader>
-        </Card>
-      </div>}>
+    return (<Suspense fallback={<PageLoader variant="screen" label="Checking your verification link" />}>
       <EmailVerificationContent />
     </Suspense>);
 }

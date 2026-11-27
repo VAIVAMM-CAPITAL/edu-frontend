@@ -40,22 +40,18 @@ test.describe("learner dashboard decoration", () => {
         expect(await snapshot()).toBe(first);
     });
 
-    test("orders the new-course row by when courses were actually added", async ({ page }) => {
+    test("the new-course row shows only modules learners can open", async ({ page }) => {
         await mockApi(page);
         await page.goto("/learner/dashboard");
 
         const row = page.getByRole("region", { name: "Recently added" });
         await expect(row).toBeVisible();
 
-        // Fixture createdAt: Forecasting 2026-06-22, Applied SQL 2026-01-05,
-        // Legacy Reporting 2025-11-02. Newest must lead.
-        const text = await row.innerText();
-        const forecasting = text.indexOf("Forecasting in Practice");
-        const sql = text.indexOf("Applied SQL for Analysts");
-        const legacy = text.indexOf("Legacy Reporting Tools");
-        expect(forecasting).toBeGreaterThanOrEqual(0);
-        expect(forecasting).toBeLessThan(sql);
-        expect(sql).toBeLessThan(legacy);
+        // Fixtures: Applied SQL is published; Forecasting is a draft and Legacy
+        // Reporting is archived, so neither may be offered to a learner.
+        await expect(row).toContainText("Applied SQL for Analysts");
+        await expect(row).not.toContainText("Forecasting in Practice");
+        await expect(row).not.toContainText("Legacy Reporting Tools");
     });
 
     test("drops the labels the data could not support", async ({ page }) => {

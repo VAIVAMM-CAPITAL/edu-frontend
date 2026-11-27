@@ -21,6 +21,7 @@ export interface CartItem {
     };
     section?: {
         title?: string;
+        course?: { thumbnail?: string };
     };
 }
 export interface AddToCartDto {

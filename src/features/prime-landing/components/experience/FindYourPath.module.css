@@ -1,0 +1,31 @@
+.section { padding: var(--section-space,56px) var(--page-gutter,24px); border-bottom: 1px solid var(--fog); background: var(--paper); scroll-margin-top: 80px; }
+.layout { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: 64px; max-width: 1216px; margin: auto; align-items: start; }
+.eyebrow { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-bright); }
+.layout h2 { font-family: var(--font-sans,sans-serif); font-size: var(--section-heading-size,30px); font-weight: 500; line-height: 1.25; letter-spacing: -.03em; margin-top: 12px; max-width: 18ch; }
+.intro { margin-top: 12px; max-width: 40ch; font-size: 13px; line-height: 1.8; color: var(--text-secondary); }
+.choices { margin-top: 22px; display: grid; gap: 8px; }
+.choices button { display: flex; align-items: center; gap: 12px; min-height: 62px; width: 100%; border: 1px solid var(--fog); border-radius: 9px; padding: 12px 14px; background: var(--paper-card); text-align: left; color: var(--text-secondary); transition: border-color 160ms, background 160ms, box-shadow 160ms; }
+.choices button[aria-pressed="true"] { border-color: var(--gold-bright); background: var(--surface-ink); box-shadow: inset 3px 0 0 var(--gold-bright); color: var(--gold-bright); }
+.choices button:hover { border-color: var(--gold-bright); }
+.choices button span { flex: 1; }
+.choices button > svg { flex-shrink: 0; }
+.choices strong { display: block; color: var(--text-primary); font-weight: 500; font-size: 13px; }
+.choices small { display: block; margin-top: 3px; color: var(--text-secondary); font-size: 11px; line-height: 1.5; }
+.recommendations { border-left: 1px solid var(--fog); padding-left: 32px; min-width: 0; }
+.listHeading { padding-bottom: 14px; border-bottom: 1px solid var(--fog); }
+.listHeading > span { font-size: 9px; letter-spacing: .14em; color: var(--gold-bright); }
+.listHeading > p { font-size: 14px; margin-top: 6px; font-weight: 500; }
+.recommendations li { display: flex; align-items: start; gap: 16px; padding: 15px 0; border-bottom: 1px solid var(--fog); }
+.number { flex-shrink: 0; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--gold-bright); padding-top: 3px; }
+.module { flex: 1; min-width: 0; }
+.focus { font-size: 10px; color: var(--text-secondary); }
+.module h3 { font-size: 15px; line-height: 1.5; font-weight: 500; margin-top: 4px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 6px; }
+.row a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--gold-bright); font-size: 11px; font-weight: 500; }
+.row a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.note { padding-top: 14px; color: var(--text-secondary); font-size: 11px; line-height: 1.7; }
+.note a, .message a, .message button { text-decoration: underline; text-underline-offset: 3px; }
+.message { padding: 24px 0; font-size: 13px; line-height: 1.7; color: var(--text-secondary); }
+@media (max-width: 900px) { .layout { gap: 30px; } .recommendations { padding-left: 24px; } }
+@media (max-width: 767px) { .layout { grid-template-columns: 1fr; gap: 26px; } .recommendations { border-left: 0; padding-left: 0; } .layout h2 { max-width: none; } .row a { min-height: 44px; } .choices button { min-height: 66px; } }
+@media (prefers-reduced-motion: reduce) { .choices button { transition: none; } }

@@ -4,17 +4,16 @@ import "@/features/prime-landing/PrimeLandingStyles.module.css";
 
 import { LenisProvider } from "@/features/prime-landing/components/providers/LenisProvider";
 import { DebugFlags } from "@/features/prime-landing/components/providers/DebugFlags";
-import { GrainOverlay } from "@/features/prime-landing/components/ui/GrainOverlay";
 import { ScrollDebug } from "@/features/prime-landing/components/ui/ScrollDebug";
 import { BackgroundCanvas } from "@/features/prime-landing/components/ui/BackgroundCanvas";
-import { Loader } from "@/features/prime-landing/components/ui/Loader";
-import { CustomCursor } from "@/features/prime-landing/components/ui/CustomCursor";
 import { TopNav } from "@/features/prime-landing/components/ui/TopNav";
 import { HashScrollHandler } from "@/features/prime-landing/components/ui/HashScrollHandler";
 import { Footer } from "@/features/prime-landing/components/ui/Footer";
+import { ForexTicker } from "@/features/prime-landing/components/ui/ForexTicker";
 
+import { PurchaseFaq } from "@/features/commerce/components/purchase-faq";
+import { FindYourPath } from "./components/experience/FindYourPath";
 import { Chapter1Gate } from "@/features/prime-landing/components/chapters/Chapter1Gate";
-import { Chapter2Manifesto } from "@/features/prime-landing/components/chapters/Chapter2Manifesto";
 import { Chapter3Stats } from "@/features/prime-landing/components/chapters/Chapter3Stats";
 import { Chapter5Courses } from "@/features/prime-landing/components/chapters/Chapter5Courses";
 import { Chapter6HowItWorks } from "@/features/prime-landing/components/chapters/Chapter6HowItWorks";
@@ -29,20 +28,20 @@ export function PrimeLandingPage() {
       <LenisProvider>
         <HashScrollHandler />
         <TopNav />
-        <main id="main" className="relative">
+        <main id="main" className="pk-has-ticker relative">
+          {/* Live forex strip directly under the fixed header. */}
+          <ForexTicker className="mt-16" />
           <Chapter1Gate />
-          <Chapter2Manifesto />
           <Chapter3Stats />
           <Chapter5Courses />
+          <FindYourPath />
           <Chapter6HowItWorks />
           <Chapter7Plans />
+          <PurchaseFaq />
           <Chapter8Graduation />
         </main>
         <Footer />
       </LenisProvider>
-      <GrainOverlay />
-      <CustomCursor />
-      <Loader />
       <ScrollDebug />
     </div>
   );

@@ -1,4 +1,6 @@
 "use client";
+import { toLocalDateTime } from "../coupon-dates";
+import { toast } from "sonner";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,7 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from "
 import { Switch } from "@/components/ui/switch";
 import { useCreateCoupon, useUpdateCoupon } from "../hooks";
 import type { Coupon, DiscountType } from "../types";
-import { useCategories } from "@/features/categories/hooks/use-categories";
+import { CouponPlanPicker } from "./coupon-plan-picker";
+import { MARKETS } from "@/lib/market";
 const couponFormSchema = z.object({
     couponCode: z
         .string()
@@ -26,8 +29,11 @@ const couponFormSchema = z.object({
     validTill: z.string().min(1, "Valid till date is required"),
     usageLimit: z.coerce.number().min(1).optional().nullable(),
     usageLimitPerUser: z.coerce.number().min(1).default(1),
-    categoryIds: z.array(z.string()).optional(),
-    isActive: z.boolean().default(true),
+    audiences: z.array(z.enum(["PUBLIC", "INTERNAL"])).min(1, "Choose at least one audience"),
+    planIds: z.array(z.string()).min(1, "Choose at least one plan"),
+    /** Empty = every country. */
+    markets: z.array(z.string()).default([]),
+    isActive: z.boolean().default(false),
 });
 type CouponFormValues = z.infer<typeof couponFormSchema>;
 interface CouponFormDialogProps {
@@ -39,8 +45,6 @@ export function CouponFormDialog({ open, onOpenChange, coupon, }: CouponFormDial
     const isEditing = !!coupon;
     const createCoupon = useCreateCoupon();
     const updateCoupon = useUpdateCoupon();
-    const { data: categoriesData } = useCategories();
-    const categories = categoriesData || [];
     const form = useForm<CouponFormValues>({
         resolver: zodResolver(couponFormSchema),
         defaultValues: {
@@ -49,14 +53,14 @@ export function CouponFormDialog({ open, onOpenChange, coupon, }: CouponFormDial
             discountValue: 10,
             maxDiscountAmount: null,
             minPurchaseAmount: null,
-            validFrom: new Date().toISOString().slice(0, 16),
-            validTill: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-                .toISOString()
-                .slice(0, 16),
+            validFrom: toLocalDateTime(new Date()),
+            validTill: toLocalDateTime(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)),
             usageLimit: null,
             usageLimitPerUser: 1,
-            categoryIds: [],
-            isActive: true,
+            audiences: ["PUBLIC", "INTERNAL"],
+            planIds: [],
+            markets: [],
+            isActive: false,
         },
     });
     useEffect(() => {
@@ -71,12 +75,14 @@ export function CouponFormDialog({ open, onOpenChange, coupon, }: CouponFormDial
                 minPurchaseAmount: coupon.minPurchaseAmount
                     ? parseFloat(coupon.minPurchaseAmount)
                     : null,
-                validFrom: new Date(coupon.validFrom).toISOString().slice(0, 16),
-                validTill: new Date(coupon.validTill).toISOString().slice(0, 16),
+                validFrom: toLocalDateTime(coupon.validFrom),
+                validTill: toLocalDateTime(coupon.validTill),
                 usageLimit: coupon.usageLimit,
                 usageLimitPerUser: coupon.usageLimitPerUser,
-                categoryIds: coupon.categories.map((c) => c.categoryId),
-                isActive: coupon.isActive,
+                audiences: coupon.audiences ?? ["PUBLIC", "INTERNAL"],
+                planIds: (coupon.targetPlans ?? []).map((plan) => plan.planId),
+                markets: coupon.markets ?? [],
+                isActive: coupon.isScheduled ?? coupon.isActive,
             });
         }
         else {
@@ -86,23 +92,25 @@ export function CouponFormDialog({ open, onOpenChange, coupon, }: CouponFormDial
                 discountValue: 10,
                 maxDiscountAmount: null,
                 minPurchaseAmount: null,
-                validFrom: new Date().toISOString().slice(0, 16),
-                validTill: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-                    .toISOString()
-                    .slice(0, 16),
+                validFrom: toLocalDateTime(new Date()),
+                validTill: toLocalDateTime(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)),
                 usageLimit: null,
                 usageLimitPerUser: 1,
-                categoryIds: [],
-                isActive: true,
+                audiences: ["PUBLIC", "INTERNAL"],
+                planIds: [],
+                markets: [],
+                isActive: false,
             });
         }
     }, [coupon, form]);
     const onSubmit = async (values: CouponFormValues) => {
+        if (new Date(values.validTill) <= new Date(values.validFrom)) { toast.error("End date must be after the start date"); return; }
         const payload = {
             ...values,
             maxDiscountAmount: values.maxDiscountAmount || undefined,
             minPurchaseAmount: values.minPurchaseAmount || undefined,
             usageLimit: values.usageLimit || undefined,
+            markets: values.markets.length ? values.markets : null,
             validFrom: new Date(values.validFrom).toISOString(),
             validTill: new Date(values.validTill).toISOString(),
         };
@@ -119,6 +127,9 @@ export function CouponFormDialog({ open, onOpenChange, coupon, }: CouponFormDial
             onOpenChange(false);
         }
         catch {
+            // The mutation hook displays the API failure; keep the editor open
+            // with all input intact so the administrator can correct or retry it.
+            return;
         }
     };
     const isPending = createCoupon.isPending || updateCoupon.isPending;
@@ -223,38 +234,48 @@ export function CouponFormDialog({ open, onOpenChange, coupon, }: CouponFormDial
                   </FormItem>)}/>
             </div>
 
-            <FormField control={form.control} name="categoryIds" render={({ field }) => (<FormItem>
-                  <FormLabel>Applicable Categories (Optional)</FormLabel>
-                  <div className="flex flex-wrap gap-2 p-3 border rounded-md min-h-[60px]">
-                    {categories.map((cat) => {
-                const isSelected = field.value?.includes(cat.categoryId);
-                return (<Button key={cat.categoryId} type="button" variant={isSelected ? "default" : "outline"} size="sm" onClick={() => {
-                        const current = field.value || [];
-                        if (isSelected) {
-                            field.onChange(current.filter((id) => id !== cat.categoryId));
-                        }
-                        else {
-                            field.onChange([...current, cat.categoryId]);
-                        }
-                    }}>
-                          {cat.name}
+            <FormField control={form.control} name="audiences" render={({ field }) => (<FormItem>
+                  <FormLabel>Who is this coupon for?</FormLabel>
+                  <div role="group" aria-label="Coupon audience" className="flex flex-wrap gap-2" data-testid="coupon-audiences">
+                    {([['PUBLIC', 'Public site'], ['INTERNAL', 'Internal users']] as const).map(([value, label]) => (
+                      <Button key={value} type="button" variant={field.value.includes(value) ? "default" : "outline"} aria-pressed={field.value.includes(value)} onClick={() => field.onChange(field.value.includes(value) ? field.value.filter((item) => item !== value) : [...field.value, value])}>{label}</Button>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground">Select either or both. Public offers remain applied when a visitor signs in to pay. Activate the schedule and use “Advertise on website” to show an offer.</p>
+                  {!field.value.length ? <p role="alert" className="text-sm font-medium text-destructive">Choose at least one audience</p> : <FormMessage />}
+                </FormItem>)}/>
+
+            <FormField control={form.control} name="markets" render={({ field }) => (<FormItem>
+                  <FormLabel>Which countries can use it?</FormLabel>
+                  <div role="group" aria-label="Coupon countries" className="flex flex-wrap gap-2" data-testid="coupon-countries">
+                    <Button type="button" variant={!field.value.length ? "default" : "outline"} aria-pressed={!field.value.length} onClick={() => field.onChange([])}>All countries</Button>
+                    {MARKETS.map((market) => {
+                        const on = field.value.includes(market.code);
+                        return (<Button key={market.code} type="button" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => field.onChange(on ? field.value.filter((code) => code !== market.code) : [...field.value, market.code])}>
+                          <span aria-hidden="true" className="mr-1.5">{market.flag}</span>{market.name}
                         </Button>);
-            })}
-                    {categories.length === 0 && (<span className="text-muted-foreground text-sm">
-                        No categories available
-                      </span>)}
+                    })}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Leave empty to apply to all courses
+                    {field.value.length ? `Only buyers in ${MARKETS.filter((market) => field.value.includes(market.code)).map((market) => market.name).join(", ")} see and can use it.` : "Buyers in every country see and can use it."}
+                  </p>
+                  <FormMessage />
+                </FormItem>)}/>
+
+            <FormField control={form.control} name="planIds" render={({ field }) => (<FormItem>
+                  <FormLabel>Which plans is it for?</FormLabel>
+                  <CouponPlanPicker value={field.value ?? []} onChange={field.onChange}/>
+                  <p className="text-xs text-muted-foreground">
+                    Choose one plan or several. When you advertise the coupon, it shows in the plan pop-up and is applied automatically on every plan chosen here. Coupons are for membership plans only.
                   </p>
                   <FormMessage />
                 </FormItem>)}/>
 
             <FormField control={form.control} name="isActive" render={({ field }) => (<FormItem className="flex items-center justify-between rounded-lg border p-4">
                   <div className="space-y-0.5">
-                    <FormLabel className="text-base">Active</FormLabel>
+                    <FormLabel className="text-base">Enable schedule</FormLabel>
                     <p className="text-sm text-muted-foreground">
-                      Enable this coupon for use
+                      Activate at the start time and stop at the end time. Dates use your browser’s local time.
                     </p>
                   </div>
                   <FormControl>

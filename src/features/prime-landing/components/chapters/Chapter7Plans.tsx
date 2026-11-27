@@ -1,163 +1,109 @@
 "use client";
+import { PageLoader } from "@/components/ui/page-loader";
 
-import { useEffect, useRef } from "react";
-import { gsap, ScrollTrigger, registerGsap } from "@/features/prime-landing/lib/gsap";
+import { useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { MEMBERSHIP_NOTE, MEMBERSHIP_TIERS } from "@/config/phantom-content";
+import { MEMBERSHIP_NOTE } from "@/config/phantom-content";
+import { usePlans, planPaymentHref, type Plan } from "@/features/plans/plans.api";
+import { useAuthStore } from "@/lib/store/auth-store";
+import { PlanOfferComparison } from "@/features/plans/components/plan-offer-comparison";
+import { PlanCard } from "@/features/plans/components/plan-card";
 import { useScrollStore } from "@/features/prime-landing/components/providers/ScrollStore";
 import { Eyebrow } from "@/features/prime-landing/components/ui/Eyebrow";
-import { Button } from "@/features/prime-landing/components/ui/Button";
 
 export function Chapter7Plans() {
-  const rootRef = useRef<HTMLElement>(null);
-  const cardsRef = useRef<(HTMLDivElement | null)[]>([]);
+  const reduceMotion = useReducedMotion();
   const router = useRouter();
   const setChapter = useScrollStore((s) => s.setChapter);
+  const plans = usePlans();
+  const signedIn = useAuthStore((state) => !!state.user);
+  const [view, setView] = useState<"overview" | "compare">("overview");
+  const [busyPlan, setBusyPlan] = useState<string | null>(null);
+  const errors: Record<string, string> = {};
+  const [chosen, setChosen] = useState<string | null>(null);
+  const firstBuyable = plans.data?.data.find((plan) => plan.canBuy && plan.purchasable)?.planId ?? null;
+  const selectedPlanId = chosen ?? firstBuyable;
 
-  useEffect(() => {
-    registerGsap();
-    const root = rootRef.current;
-    if (!root) return;
-
-    const cards = cardsRef.current.filter(Boolean) as HTMLDivElement[];
-    // Keep cards readable at all times; animate position only.
-    gsap.set(cards, { y: 18, opacity: 1 });
-
-    const enter = gsap.to(cards, {
-      y: 0,
-      duration: 0.9,
-      stagger: 0.1,
-      ease: "expo.out",
-      scrollTrigger: {
-        trigger: root,
-        start: "top 75%",
-        toggleActions: "play none none reverse",
-      },
-    });
-
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: root,
-        start: "center 70%",
-        end: "bottom top",
-        scrub: 1,
-      },
-    });
-    // Keep side cards readable on light background.
-    tl.to(cards[0], { x: -20, duration: 1, ease: "none" }, 0);
-    tl.to(cards[cards.length - 1], { x: 20, duration: 1, ease: "none" }, 0);
-
-    const chapterTrigger = ScrollTrigger.create({
-      trigger: root,
-      start: "top center",
-      end: "bottom center",
-      onEnter: () => setChapter("plans"),
-      onEnterBack: () => setChapter("plans"),
-    });
-
-    return () => {
-      enter.scrollTrigger?.kill();
-      enter.kill();
-      tl.scrollTrigger?.kill();
-      tl.kill();
-      chapterTrigger.kill();
-    };
-  }, [setChapter]);
+  /**
+   * Every plan is bought on the plan payment page (price, GST, coupon field).
+   * Signed out: sign in first, preserving this plan’s offer on the payment page.
+   */
+  function buy(plan: Plan) {
+    if (busyPlan !== null) return;
+    const href = planPaymentHref(plan.planId, plan.offer?.couponCode);
+    setBusyPlan(plan.planId);
+    router.push(signedIn ? href : `/login?redirect=${encodeURIComponent(href)}`);
+  }
 
   return (
-    <section
-      ref={rootRef}
+    <motion.section
       id="chapter-plans"
-      className="relative w-full px-6 py-36 lg:px-16"
-      style={{ backgroundColor: "var(--paper)" }}
-      aria-label="Membership"
+      className="relative w-full border-t border-[var(--fog)] py-12 sm:py-16"
+      style={{ backgroundColor: "var(--paper)", scrollMarginTop: 72 }}
+      aria-labelledby="plans-heading"
+      onViewportEnter={() => setChapter("plans")}
     >
-      <div className="mx-auto max-w-7xl">
-        <div className="text-center">
-          <Eyebrow onPaper>Membership</Eyebrow>
-          <h2
-            className="display mt-3"
-            style={{
-              fontSize: "clamp(2rem, 5.5vw, 4.25rem)",
-              color: "var(--text-primary-ink)",
-            }}
-          >
-            Choose your{" "}
-            <em className="italic" style={{ color: "var(--gold-dark)" }}>
-              tier
-            </em>
-            .
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-2xl text-center">
+          <Eyebrow onPaper>Membership plans</Eyebrow>
+          <h2 id="plans-heading" className="pk-section-title mt-3 text-[var(--text-primary)]" style={{ fontSize: "var(--section-heading-size)", lineHeight: 1.15 }}>
+            Choose your learning plan.
           </h2>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
-          {MEMBERSHIP_TIERS.map((plan, i) => (
-            <div
-              key={plan.name}
-              ref={(el) => {
-                cardsRef.current[i] = el;
-              }}
-              className={`relative flex flex-col rounded-2xl border p-8 ${
-                plan.highlighted
-                  ? "border-[var(--gold)] bg-[var(--ink)] text-[var(--text-primary)] shadow-[0_24px_60px_-20px_rgba(212,165,116,0.35)]"
-                  : "border-[rgba(10,10,15,0.24)] bg-white/95 text-[var(--text-primary-ink)] shadow-[0_18px_50px_rgba(27,26,23,0.12)]"
-              }`}
-            >
-              <p
-                className="text-xs uppercase tracking-[0.22em]"
-                style={{ color: plan.highlighted ? "var(--gold-bright)" : "var(--gold-dark)" }}
+        {plans.isSuccess && !!plans.data?.data.length && <div role="group" aria-label="Membership view" className="mx-auto mt-6 flex w-fit flex-wrap justify-center gap-1 rounded-xl border border-[var(--fog)] p-1">
+          <button type="button" onClick={() => setView("overview")} aria-pressed={view === "overview"} className={`min-h-11 rounded-lg px-5 text-sm ${view === "overview" ? "bg-[var(--paper-card)] font-medium" : "text-[var(--text-secondary)]"}`}>Plan overview</button>
+          <button type="button" onClick={() => setView("compare")} aria-pressed={view === "compare"} className={`min-h-11 rounded-lg px-5 text-sm ${view === "compare" ? "bg-[var(--paper-card)] font-medium" : "text-[var(--text-secondary)]"}`}>Compare plans</button>
+        </div>}
+
+        {plans.isLoading ? (
+          <PageLoader variant="section" label="Loading plans" className="mt-6" />
+        ) : plans.isError ? (
+          <p role="alert" className="mt-12 text-center text-sm" style={{ color: "var(--text-secondary)" }}>
+            Plans could not be loaded.{" "}
+            <button type="button" className="underline" onClick={() => void plans.refetch()}>
+              Try again
+            </button>
+          </p>
+        ) : !plans.data?.data.length ? (
+          <p role="status" className="mt-8 text-center text-sm text-[var(--text-secondary)]">Membership plans are not available yet. You can still explore individual modules.</p>
+        ) : view === "compare" ? (
+          <div id="plan-comparison" className="mt-8 rounded-3xl border border-border bg-card p-5 text-card-foreground shadow-sm sm:p-8" data-testid="plan-comparison">
+            <PlanOfferComparison plans={plans.data.data} selectedPlanId={selectedPlanId} onSelect={setChosen} onClaim={buy} busy={busyPlan !== null} headingId="plan-comparison-heading" />
+          </div>
+        ) : (
+          <div className="mt-8 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {(plans.data?.data ?? []).map((plan, i) => (
+              <motion.div
+                key={plan.planId}
+                initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.45, delay: i * 0.07 }}
+                data-testid="plan-card"
+                className="h-full"
               >
-                {plan.tier}
-              </p>
-              <h3
-                className="display mt-3"
-                style={{ fontSize: "clamp(1.5rem, 2.4vw, 2rem)", lineHeight: 1.05 }}
-              >
-                {plan.name}
-              </h3>
-              <p
-                className="mt-3 text-sm"
-                style={{
-                  color: plan.highlighted ? "var(--text-secondary)" : "var(--text-secondary-ink)",
-                }}
-              >
-                {plan.available ? "Open now" : "Opening soon"}
-              </p>
-              <ul className="mt-8 flex-1 space-y-3 text-sm">
-                {plan.features.map((f) => (
-                  <li key={f} className="flex items-center gap-3">
-                    <span className="inline-block h-1 w-1 shrink-0 rounded-full bg-[var(--gold)]" />
-                    <span
-                      style={{
-                        color: plan.highlighted ? "var(--text-primary)" : "var(--text-primary-ink)",
-                      }}
-                    >
-                      {f}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-10">
-                <Button
-                  type="button"
-                  variant={plan.highlighted ? "primary" : "gold"}
-                  className="w-full"
-                  onClick={() => router.push(plan.available ? "/signup" : "/contact")}
-                >
-                  {plan.available ? "Start learning" : "Contact our team"}
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
+                <PlanCard
+                  plan={plan}
+                  highlighted={plan.tier === 2}
+                  busy={busyPlan === plan.planId}
+                  checkoutBusy={busyPlan !== null}
+                  error={errors[plan.planId] ?? null}
+                  onBuy={() => buy(plan)}
+                />
+              </motion.div>
+            ))}
+          </div>
+        )}
 
         <p
-          className="mx-auto mt-10 max-w-3xl text-center text-sm"
-          style={{ color: "var(--text-secondary-ink)" }}
+          className="mx-auto mt-10 max-w-3xl text-center text-xs leading-relaxed"
+          style={{ color: "var(--text-tertiary)" }}
         >
           {MEMBERSHIP_NOTE}
         </p>
       </div>
-    </section>
+    </motion.section>
   );
 }

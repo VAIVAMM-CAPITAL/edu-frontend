@@ -1,0 +1,14 @@
+{
+  "seller": { "name": "Phantom King", "tagline": "Global Trading Intelligence", "website": "https://phantomking.in", "gstin": null },
+  "documentTitle": "PAID INVOICE",
+  "placeOfSupply": "Supplier location (no buyer state on record)",
+  "invoiceNumber": "PK-QA-001",
+  "paidAt": "2026-11-23T08:00:00.000Z",
+  "billedToName": "QA Learner",
+  "email": "learner@example.com",
+  "accountId": "PHNTM-QA",
+  "currency": "INR",
+  "items": [{ "name": "Upgrade from Phantom Trader: King's Circle plan", "kind": "PLAN_UPGRADE", "modules": ["Basic Risk Management", "Introduction to Forex", "Liquidity Concepts", "Order Blocks and Gold Today", "Psychology and Risk Deep Dive", "Support & Resistance + Market Structure"], "originalAmount": "50000.00", "discountAmount": "0.00", "upgradeCredit": "37600.00", "couponCode": null, "amount": "12400.00", "gst": { "applies": true, "ratePercent": 18, "sac": "999293", "taxableValue": "10508.47", "cgst": "945.77", "sgst": "945.76", "igst": "0.00", "totalGst": "1891.53", "total": "12400.00" } }],
+  "originalAmount": "50000.00", "discountAmount": "0.00", "upgradeCredit": "37600.00", "amount": "12400.00", "paymentMethod": "Razorpay", "transactionReference": "pay_QAFixture", "accessTerm": "LIFETIME",
+  "gst": { "applies": true, "ratePercent": 18, "sac": "999293", "taxableValue": "10508.47", "cgst": "945.77", "sgst": "945.76", "igst": "0.00", "totalGst": "1891.53", "total": "12400.00" }
+}

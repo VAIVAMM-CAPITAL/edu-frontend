@@ -14,7 +14,7 @@ test.describe("learner course detail", () => {
         const api = await mockApi(page, { course: COURSE_CATALOGUE });
         await page.goto(URL);
 
-        const panel = page.getByRole("complementary", { name: "Enrolment" });
+        const panel = page.getByRole("complementary", { name: "Module summary" });
         await expect(panel).toContainText("AED 249.00");
         await expect(panel).toContainText("AED 399.00");
         // 249 off 399 rounds to 38%.
@@ -26,22 +26,24 @@ test.describe("learner course detail", () => {
         await mockApi(page, { course: COURSE_CATALOGUE });
         await page.goto(URL);
 
-        const panel = page.getByRole("complementary", { name: "Enrolment" });
+        const panel = page.getByRole("complementary", { name: "Module summary" });
         await expect(panel.getByRole("button", { name: "Add to cart" })).toBeVisible();
-        await expect(panel.getByRole("button", { name: "Buy now" })).toBeVisible();
+        await expect(panel.getByRole("button", { name: /^Buy module — / })).toBeVisible();
         await expect(panel.getByRole("button", { name: "Go to Course" })).toHaveCount(0);
     });
 
-    test("switches to the player action once enrolled", async ({ page }) => {
+    test("shows ownership instead of a price once enrolled", async ({ page }) => {
         await mockApi(page, {
             course: COURSE_CATALOGUE,
             checkAccess: { isEnrolled: true, enrollmentId: "enr-1" },
         });
         await page.goto(URL);
 
-        const panel = page.getByRole("complementary", { name: "Enrolment" });
-        await expect(panel.getByRole("button", { name: "Go to Course" })).toBeVisible();
+        const panel = page.getByRole("complementary", { name: "Module summary" });
+        await expect(panel).toContainText("You have this module");
+        await expect(panel.getByRole("button", { name: /Start module|Continue learning/ })).toBeVisible();
         await expect(panel.getByRole("button", { name: "Add to cart" })).toHaveCount(0);
+        await expect(panel).not.toContainText("AED 249.00");
     });
 
     test("locks lessons the learner has not bought, in text as well as colour", async ({ page }) => {

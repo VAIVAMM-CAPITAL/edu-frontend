@@ -1,0 +1,118 @@
+import { expect, test } from '@playwright/test';
+import { testToken } from './support/session';
+
+for (const width of [1440, 390]) {
+    test(`signup validates and preserves all five steps at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        let payload: Record<string, unknown> | null = null;
+        await page.route('**/api/**', route => {
+            const path = new URL(route.request().url()).pathname;
+            if (path === '/api/auth/register') {
+                payload = route.request().postDataJSON();
+                return route.fulfill({ status: 201, json: { email: 'qa@example.com', message: 'Account created. You can sign in now.', verificationRequired: false } });
+            }
+            if (path === '/api/auth/providers') return route.fulfill({ json: { google: false } });
+            if (path === '/api/plans/suggestion') return route.fulfill({ json: { suggestion: null } });
+            return route.fulfill({ json: [] });
+        });
+        await page.goto('/signup?redirect=%2Flearner%2Fplan-payment%2Felite%3Fcoupon%3DELITE12');
+        const step = page.getByTestId('signup-step');
+        const branding = await page.locator('aside').innerHTML();
+        await expect(step).toHaveAttribute('data-step', '1');
+        await expect(page.getByRole('textbox', { name: 'Full Name' })).toBeVisible();
+        await expect(page.getByRole('textbox', { name: 'Email Address' })).toHaveCount(0);
+        await page.getByRole('button', { name: 'Continue', exact: true }).click();
+        await expect(step).toHaveAttribute('data-step', '1');
+        await expect(step.getByRole('alert')).toContainText('Full name must be at least 2 characters');
+        await page.getByLabel('Full Name', { exact: true }).fill('QA Learner');
+        await page.getByLabel('Full Name', { exact: true }).press('Tab');
+        await expect(step).toHaveAttribute('data-step', '2');
+        await page.getByRole('button', { name: 'Back', exact: true }).click();
+        await expect(step).toHaveAttribute('data-step', '1');
+        await expect(page.getByLabel('Full Name', { exact: true })).toHaveValue('QA Learner');
+        await page.getByRole('button', { name: 'Continue', exact: true }).click();
+        await expect(step).toHaveAttribute('data-step', '2');
+        await page.getByLabel('Email Address', { exact: true }).fill('invalid-email');
+        await page.getByRole('button', { name: 'Continue', exact: true }).click();
+        await expect(step).toHaveAttribute('data-step', '2');
+        await expect(step.getByRole('alert')).toContainText('valid email');
+        await page.getByLabel('Email Address', { exact: true }).fill('QA@EXAMPLE.COM');
+        await page.getByLabel('Email Address', { exact: true }).press('Enter');
+        await expect(step).toHaveAttribute('data-step', '3');
+        await page.getByLabel('Password', { exact: true }).fill('weak');
+        await page.getByRole('button', { name: 'Show password' }).click();
+        await expect(step).toHaveAttribute('data-step', '3');
+        await page.getByRole('button', { name: 'Continue', exact: true }).click();
+        await expect(step).toHaveAttribute('data-step', '3');
+        await page.getByLabel('Password', { exact: true }).fill('StrongPass1!');
+        await page.getByLabel('Password', { exact: true }).press('Enter');
+        await expect(step).toHaveAttribute('data-step', '4');
+        await page.getByRole('combobox', { name: 'Phone country code' }).click();
+        await expect(page.getByRole('option')).toHaveCount(6);
+        await page.getByLabel('Search country or dial code').fill('India');
+        await expect(page.getByRole('option')).toHaveCount(1);
+        await page.getByRole('option', { name: /India/ }).click();
+        await expect(step).toHaveAttribute('data-step', '4');
+        await expect(page.getByRole('combobox', { name: 'Phone country code' })).toContainText('+91');
+        await page.getByLabel('Phone Number', { exact: true }).fill('98765 43210');
+        await page.getByLabel('Phone Number', { exact: true }).press('Enter');
+        await expect(step).toHaveAttribute('data-step', '5');
+        await page.getByLabel('Billing Country').selectOption('GB');
+        await expect(page.getByText(/locked after signup/)).toBeVisible();
+        await page.getByLabel('Billing Country').selectOption('IN');
+        await expect(page.getByLabel('State / Union Territory', { exact: true })).toBeVisible();
+        await expect(page.getByLabel('State / Union Territory', { exact: true }).locator('option')).toHaveCount(37);
+        await page.getByLabel('Address', { exact: true }).fill('12 Example Road, Hyderabad');
+        await page.getByRole('button', { name: 'Create Account', exact: true }).click();
+        await expect(step.getByRole('alert')).toContainText('Select your State');
+        await page.getByLabel('State / Union Territory', { exact: true }).selectOption('Telangana');
+        await page.getByRole('button', { name: 'Back', exact: true }).click();
+        await expect(step).toHaveAttribute('data-step', '4');
+        await page.getByRole('button', { name: 'Continue', exact: true }).click();
+        await expect(page.getByLabel('State / Union Territory', { exact: true })).toHaveValue('Telangana');
+        await page.getByLabel('Billing Country').selectOption('GB');
+        await expect(page.getByLabel('State / Union Territory', { exact: true })).toHaveCount(0);
+        await page.getByLabel('Address', { exact: true }).fill('A');
+        await page.getByRole('button', { name: 'Create Account', exact: true }).click();
+        await expect(step.getByRole('alert')).toContainText('Address must be at least 5 characters');
+        await expect(step).toHaveAttribute('data-step', '5');
+        await page.getByRole('button', { name: 'Back', exact: true }).click();
+        await expect(step).toHaveAttribute('data-step', '4');
+        await expect(page.getByLabel('Phone Number', { exact: true })).toHaveValue('98765 43210');
+        await page.getByRole('button', { name: 'Continue', exact: true }).click();
+        await expect(step).toHaveAttribute('data-step', '5');
+        await expect(page.getByLabel('Billing Country')).toHaveValue('GB');
+        await page.getByLabel('Address', { exact: true }).fill('12 Example Road, London SW1A 1AA');
+        expect(await page.locator('aside').innerHTML()).toBe(branding);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        await page.screenshot({ path: test.info().outputPath(`phantom-signup-${width}.png`), animations: 'disabled' });
+        await page.getByRole('button', { name: 'Create Account', exact: true }).click();
+        await expect(page).toHaveURL(/\/login\?/);
+        expect(decodeURIComponent(page.url())).toContain('/learner/plan-payment/elite?coupon=ELITE12');
+        expect(payload).toMatchObject({ email: 'qa@example.com', firstName: 'QA', lastName: 'Learner', phone: '+919876543210', address: '12 Example Road, London SW1A 1AA', country: 'GB' });
+        expect(payload).not.toHaveProperty('phoneCountry');
+        expect(payload).not.toHaveProperty('state');
+        expect(page.url()).not.toContain('verify-email');
+    });
+}
+
+test('admin User Details shows contact information without SMS verification claims', async ({ context, page, baseURL }) => {
+    const admin = { id: 'admin-contact-qa', role: 'PLATFORM_ADMIN', email: 'admin@example.com', country: 'IN' };
+    await context.addCookies([{ name: 'pk_at', value: testToken('PLATFORM_ADMIN', admin.id), url: baseURL! }]);
+    await context.addInitScript(user => localStorage.setItem('auth-storage', JSON.stringify({ state: { user }, version: 0 })), admin);
+    await page.route('**/api/**', route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path === '/api/users') return route.fulfill({ json: { data: [{ id: 'contact-qa', firstName: 'QA', lastName: 'Learner', email: 'qa@example.com', phone: '+919876543210', address: '12 Example Road, London', country: 'GB', emailVerified: false, role: 'LEARNER' }], pagination: { page: 1, total: 1, totalPages: 1 } } });
+        if (path.endsWith('/auth/me') || path.endsWith('/auth/refresh')) return route.fulfill({ json: admin });
+        if (path === '/api/plans/suggestion') return route.fulfill({ json: { suggestion: null } });
+        return route.fulfill({ json: [] });
+    });
+    await page.goto('/admin/users');
+    await page.getByRole('button', { name: 'View details for QA Learner' }).click();
+    const dialog = page.getByRole('dialog', { name: 'User Details' });
+    await expect(dialog).toContainText('+919876543210');
+    await expect(dialog).toContainText('12 Example Road, London');
+    await expect(dialog).toContainText('United Kingdom');
+    await expect(dialog).toContainText('not SMS-verified');
+});

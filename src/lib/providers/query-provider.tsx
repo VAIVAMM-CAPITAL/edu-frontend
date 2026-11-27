@@ -1,6 +1,8 @@
 "use client";
 import { QueryClient, QueryClientProvider, type QueryClient as QueryClientType, } from "@tanstack/react-query";
 import React, { createContext, useContext, useState, type ReactNode } from "react";
+import { ignoreHandledApiAnswersInConsole } from "./handled-api-errors";
+ignoreHandledApiAnswersInConsole();
 const createQueryClient = (): QueryClientType => new QueryClient({
     defaultOptions: {
         queries: {

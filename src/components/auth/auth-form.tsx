@@ -3,6 +3,7 @@ import * as React from "react";
 import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 interface AuthFormProps {
@@ -45,7 +46,7 @@ export function AuthForm({ type }: AuthFormProps) {
 
         
         <div className="relative group">
-          <input type="password" id="password" required value={formData.password} onChange={handleChange} className={cn("peer w-full px-4 py-3 bg-background/50 border-2 rounded-lg outline-none transition-all duration-300", focusedField === "password" ? "border-primary-gold" : "border-white/10 group-hover:border-white/20")} onFocus={() => setFocusedField("password")} onBlur={() => setFocusedField(null)}/>
+          <PasswordInput id="password" required value={formData.password} onChange={handleChange} className={cn("peer w-full px-4 py-3 bg-background/50 border-2 rounded-lg outline-none transition-all duration-300", focusedField === "password" ? "border-primary-gold" : "border-white/10 group-hover:border-white/20")} onFocus={() => setFocusedField("password")} onBlur={() => setFocusedField(null)}/>
           <label htmlFor="password" className={cn("absolute left-4 transition-all duration-300 pointer-events-none text-muted-foreground", focusedField === "password" || formData.password
             ? "-top-2.5 bg-background px-2 text-xs text-primary-gold"
             : "top-3.5 text-sm")}>

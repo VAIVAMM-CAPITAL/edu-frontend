@@ -1,13 +1,45 @@
+import type { GstBreakdown } from "@/lib/gst";
 import { apiClient } from '@/lib/api/client';
 import { CreatePaymentDto, CreateBulkPaymentDto, PaymentResponse, VerifyPaymentDto, VerifyPaymentResponse } from '../types';
 export interface Payment {
     paymentId: string;
-    amount: number;
+    amount: number | string;
     currency: string;
     status: string;
     gateway: string;
     createdAt: string;
     userId?: string;
+    userEmail?: string | null;
+    /** The buyer's Account ID, e.g. PHNTM-001. */
+    userPublicId?: string | null;
+    userFirstName?: string | null;
+    userLastName?: string | null;
+    userCountry?: string | null;
+    courseTitle?: string | null;
+    market?: string | null;
+    gatewayId?: string | null;
+    gatewayPaymentId?: string | null;
+    updatedAt?: string;
+    originalAmount?: string | number | null;
+    discountAmount?: string | number | null;
+    upgradeCredit?: string | null;
+    /** Plan bought by this payment (item type PLAN). */
+    planId?: string | null;
+    planName?: string | null;
+    /** The plan the buyer had before this purchase, when it was an upgrade. */
+    upgradedFromPlanName?: string | null;
+    /** GST contained in this payment (all prices are GST inclusive). */
+    gst?: GstBreakdown;
+    /** The buyer's current (highest) plan. */
+    userCurrentPlan?: string | null;
+    itemType?: string;
+    invoiceNumber?: string | null;
+    invoiceEmailStatus?: string | null;
+    couponCode?: string | null;
+    couponDiscountType?: string | null;
+    couponDiscountValue?: string | null;
+    orderItems?: Array<{ paymentId: string; courseId: string | null; courseTitle: string | null; amount: string; originalAmount?: string | null; discountAmount?: string | null; couponCode?: string | null; couponDiscountType?: string | null; couponDiscountValue?: string | null; currency: string; status: string }>;
+
     courseId?: string;
     metadata?: Record<string, string>;
 }

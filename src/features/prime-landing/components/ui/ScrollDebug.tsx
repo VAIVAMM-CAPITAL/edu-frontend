@@ -24,26 +24,26 @@ export function ScrollDebug() {
   const progress = Math.min(1, Math.max(0, scrollY / Math.max(1, docHeight)));
 
   return (
-    <div className="fixed right-4 top-4 z-[100] rounded-md border border-[var(--fog)] bg-[var(--ink)]/80 px-3 py-2 font-mono text-[11px] text-white/90 backdrop-blur">
+    <div className="fixed right-4 top-4 z-[100] rounded-md border border-[var(--fog)] bg-[var(--surface-ink)]/80 px-3 py-2 font-mono text-[11px] text-white/90 backdrop-blur">
       <div>
-        chapter: <span className="text-[var(--gold)]">{chapter}</span>
+        chapter: <span className="text-[var(--gold-bright)]">{chapter}</span>
       </div>
       <div>
-        theme: <span className="text-[var(--gold)]">{theme}</span>
+        theme: <span className="text-[var(--gold-bright)]">{theme}</span>
       </div>
       <div>
         progress:{" "}
-        <span className="text-[var(--gold)]">{progress.toFixed(3)}</span>
+        <span className="text-[var(--gold-bright)]">{progress.toFixed(3)}</span>
       </div>
       <div>
         portal:{" "}
-        <span className="text-[var(--gold)]">{portalProgress.toFixed(3)}</span>
+        <span className="text-[var(--gold-bright)]">{portalProgress.toFixed(3)}</span>
       </div>
       <div>
-        morph: <span className="text-[var(--gold)]">{morph.toFixed(3)}</span>
+        morph: <span className="text-[var(--gold-bright)]">{morph.toFixed(3)}</span>
       </div>
       <div>
-        scrollY: <span className="text-[var(--gold)]">{Math.round(scrollY)}</span>
+        scrollY: <span className="text-[var(--gold-bright)]">{Math.round(scrollY)}</span>
       </div>
     </div>
   );

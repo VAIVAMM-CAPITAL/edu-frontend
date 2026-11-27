@@ -88,20 +88,25 @@ export const queryKeys = {
     },
     cart: {
         all: () => ["cart"] as const,
-        list: () => [...queryKeys.cart.all(), "list"] as const,
+        list: (userId?: string, country?: string | null) => [...queryKeys.cart.all(), "list", userId, country] as const,
     },
     progress: {
         all: () => ["progress"] as const,
-        courseProgress: (courseId?: string) => [...queryKeys.progress.all(), "getCourseProgress", courseId] as const,
+        courseProgress: (courseId?: string, userId?: string, role?: string) => [...queryKeys.progress.all(), "getCourseProgress", courseId, userId, role] as const,
     },
     users: {
         all: () => ["users"] as const,
         list: (filters?: any) => [...queryKeys.users.all(), "getAll", filters] as const,
         detail: (id?: string) => [...queryKeys.users.all(), "getById", id] as const,
     },
+    quizAttempts: {
+        all: () => ["quiz-attempts"] as const,
+        list: (lessonId: string) => [...queryKeys.quizAttempts.all(), lessonId] as const,
+    },
     lessons: {
         all: () => ["lessons"] as const,
         detail: (id?: string) => [...queryKeys.lessons.all(), "getById", id] as const,
+        quizAttempts: (lessonId?: string) => [...queryKeys.lessons.all(), "quizAttempts", lessonId] as const,
     },
     sections: {
         all: () => ["sections"] as const,

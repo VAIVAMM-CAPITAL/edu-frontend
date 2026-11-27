@@ -1,4 +1,5 @@
 "use client";
+import { formatDuration } from "@/lib/duration";
 import { useCourses } from "@/features/courses/hooks/use-courses";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -84,13 +85,6 @@ export default function InstructorVideosPage() {
                 {config.label}
             </StatusPill>
         );
-    };
-    const formatDuration = (seconds?: number) => {
-        if (!seconds)
-            return "N/A";
-        const minutes = Math.floor(seconds / 60);
-        const remainingSeconds = seconds % 60;
-        return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
     };
     return (<LearningSurface width="wide">
       <LearningPageHeader eyebrow="Video management" title="My videos" description="View and manage all your uploaded video lessons."/>

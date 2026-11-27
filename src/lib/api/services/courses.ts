@@ -2,6 +2,8 @@ import { apiClient } from "../client";
 import type { QuizQuestionEntity } from "./lessons";
 import { MARKET_HEADER, type MarketCode } from "@/lib/market";
 export interface Course {
+    isPurchased?: boolean;
+    hasAccess?: boolean;
     courseId: string;
     title: string;
     slug: string;
@@ -39,6 +41,20 @@ export interface Course {
     learningOutcomes?: string[];
     requirements?: string[];
     targetAudience?: string[];
+    /** Advisory: the module suggested before this one. Never locks access. */
+    recommendedFirstCourseId?: string | null;
+    /** The suggested module, its final quiz and the learner's standing on it (GET /courses/:id). */
+    recommendedFirst?: RecommendedFirstModule | null;
+    /** Advertised coupon shown as a badge on this module (not owned); applied in the cart from here. */
+    offer?: import("@/lib/market").MarketPrice["offer"];
+}
+export interface RecommendedFirstModule {
+    courseId: string;
+    title: string;
+    slug: string;
+    quiz: { lessonId: string; title: string; passingPercentage: number | null } | null;
+    owned: boolean;
+    quizPassed: boolean;
 }
 export interface SectionWithLessons {
     sectionId: string;
@@ -47,6 +63,9 @@ export interface SectionWithLessons {
     order: number;
     priceType?: "INCLUDED" | "INDIVIDUAL" | "BOTH";
     sectionPrice?: string | null;
+    sectionCurrency?: string;
+    sectionMarket?: string;
+    sectionPurchasable?: boolean;
     lessons: LessonInCourse[];
 }
 export interface LessonInCourse {
@@ -60,6 +79,7 @@ export interface LessonInCourse {
     textContent?: string;
     description?: string;
     questions?: QuizQuestionEntity[];
+    quizSettings?: { passingPercentage?: number; attemptsAllowed?: number; mandatory?: boolean; final?: boolean } | null;
     order: number;
     status?: "DRAFT" | "PENDING_APPROVAL" | "PROCESSING" | "READY";
     isFreePreview?: boolean;
@@ -83,6 +103,7 @@ export interface CreateCourseDto {
 }
 export interface UpdateCourseDto extends Partial<CreateCourseDto> {
     thumbnail?: string;
+    recommendedFirstCourseId?: string | null;
     status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
 }
 export interface CourseFilters {
@@ -92,6 +113,8 @@ export interface CourseFilters {
     instructorId?: string;
     page?: number;
     limit?: number;
+    /** true: only modules with playable videos; false: only modules without. */
+    hasVideos?: boolean;
 }
 export interface CoursesResponse {
     data: Course[];
