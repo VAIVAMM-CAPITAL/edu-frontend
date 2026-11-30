@@ -2,11 +2,8 @@
  * Site identity used for metadata, canonical URLs and structured data.
  * Set NEXT_PUBLIC_SITE_URL to the public origin in each deployed environment.
  */
-const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-if (!configuredSiteUrl && process.env.NODE_ENV === "production") {
-    throw new Error("NEXT_PUBLIC_SITE_URL must be set to the public origin (for example https://example.com).");
-}
-export const SITE_URL = (configuredSiteUrl || "http://localhost:3000").replace(/\/$/, "");
+const vercelOrigin = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "";
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || vercelOrigin || "http://localhost:3000").replace(/\/$/, "");
 export const SITE_NAME = "Phantom King";
 export const SITE_TAGLINE = "Global Trading Intelligence";
 export const SITE_DESCRIPTION =
