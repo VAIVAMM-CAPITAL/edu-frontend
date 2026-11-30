@@ -42,6 +42,7 @@ export interface ApiOverrides {
     adminCoupons?: unknown;
     checkAccess?: unknown;
     users?: unknown;
+    companyUsers?: unknown;
     payments?: unknown;
     companies?: unknown;
     courses?: unknown;
@@ -130,7 +131,15 @@ export async function mockApi(page: Page, overrides: ApiOverrides = {}): Promise
             );
         }
         if (path === "/enrollments") {
-            return json(route, has(overrides, "enrollments") ? overrides.enrollments : enrolmentsResponse());
+            const body = has(overrides, "enrollments") ? overrides.enrollments : enrolmentsResponse();
+            // Count probes (limit=1 with a status) read only pagination.total, like the real API.
+            const status = url.searchParams.get("status");
+            const { data, pagination } = body as { data?: Array<{ status?: string }>; pagination?: Record<string, unknown> };
+            if (status && url.searchParams.get("limit") === "1" && Array.isArray(data)) {
+                const matching = data.filter((enrolment) => enrolment.status === status);
+                return json(route, { data: matching.slice(0, 1), pagination: { ...pagination, page: 1, limit: 1, total: matching.length, totalPages: matching.length } });
+            }
+            return json(route, body);
         }
         if (path === "/courses") {
             return json(route, has(overrides, "courses") ? overrides.courses : coursesResponse());
@@ -167,6 +176,12 @@ export async function mockApi(page: Page, overrides: ApiOverrides = {}): Promise
                     ? overrides.coursePerformance
                     : COURSE_PERFORMANCE,
             );
+        }
+        if (path === "/companies/me/users") {
+            return json(route, has(overrides, "companyUsers") ? overrides.companyUsers : usersResponse());
+        }
+        if (path === "/companies/me") {
+            return json(route, has(overrides, "company") ? overrides.company : COMPANY_DETAIL);
         }
         if (/^\/companies\/[^/]+$/.test(path)) {
             return json(route, has(overrides, "company") ? overrides.company : COMPANY_DETAIL);

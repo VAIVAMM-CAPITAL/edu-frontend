@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     },
 };
 export default function NotFound() {
-    return (<main className="min-h-screen bg-background flex items-center justify-center px-4">
+    return (<main id="main-content" className="min-h-screen bg-background flex items-center justify-center px-4">
       <div className="text-center max-w-md mx-auto">
         <div className="mb-8">
           <span className="text-8xl font-bold text-primary-gold">404</span>

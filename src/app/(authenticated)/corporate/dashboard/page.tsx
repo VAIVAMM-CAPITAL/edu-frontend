@@ -1,5 +1,4 @@
 "use client";
-import { AlertCircle } from "lucide-react";
 import { SimpleBarChart } from "@/components/ui/simple-chart";
 import {
     LearningPageHeader,
@@ -9,48 +8,44 @@ import {
 } from "@/components/learning/learning-surface";
 import { MetricTile } from "@/components/learning/metric-tile";
 import { StatsCardSkeleton } from "@/components/cards/stats-card-skeleton";
-import { Button } from "@/components/ui/button";
-import { useMyCompany } from "@/features/companies/hooks/use-companies";
+import { getQueryGate, QueryStatusPanel, type QueryGate } from "@/components/ui/query-status-panel";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useMyCompanyUsers } from "@/features/companies/hooks/use-companies";
 import { useEnrollments } from "@/features/enrollments/hooks/use-enrollments";
-import type { Enrollment } from "@/features/enrollments/types";
+
+/** Worst state wins: a failure or offline pause is shown over a still-loading sibling. */
+function combineGates(gates: QueryGate[]): QueryGate {
+    if (gates.every((gate) => gate === "ready")) return "ready";
+    if (gates.includes("error")) return "error";
+    if (gates.includes("offline")) return "offline";
+    return "loading";
+}
 
 export default function CorporateDashboardPage() {
-    // Company info (user count, name) — scoped to the calling admin's company.
-    const {
-        data: company,
-        isLoading: companyLoading,
-        isError: companyError,
-        refetch: refetchCompany,
-    } = useMyCompany();
+    // Counts come from pagination totals; the backend scopes every query to the admin's company.
+    const users = useMyCompanyUsers({ filters: { limit: 1 } });
+    const active = useEnrollments({ filters: { status: "ACTIVE", limit: 1 } });
+    const completed = useEnrollments({ filters: { status: "COMPLETED", limit: 1 } });
+    // The backend caps a page at 50, so this is the distinct courses in the latest 50 enrolments.
+    const enrollments = useEnrollments({ filters: { limit: 50 } });
 
-    // Enrollments are company-scoped by the backend for CORPORATE_ADMIN.
-    const {
-        data: enrollmentsData,
-        isLoading: enrollmentsLoading,
-        isError: enrollmentsError,
-        refetch: refetchEnrollments,
-    } = useEnrollments({
-        enabled: true,
-        filters: { limit: 1000 },
-    });
+    const gateOf = (query: { status: "loading" | "error" | "success"; fetchStatus: "fetching" | "paused" | "idle"; data?: unknown }) =>
+        getQueryGate({ status: query.status, fetchStatus: query.fetchStatus, hasData: !!query.data });
+    const totalsGate = combineGates([gateOf(users), gateOf(active), gateOf(completed), gateOf(enrollments)]);
+    const breakdownGate = combineGates([gateOf(active), gateOf(completed)]);
+    const retry = (...queries: Array<{ refetch: () => Promise<unknown> }>) => () => {
+        queries.forEach((query) => void query.refetch());
+    };
 
-    const enrollmentsArray: Enrollment[] = Array.isArray(enrollmentsData)
-        ? enrollmentsData
-        : (enrollmentsData as any)?.data || [];
-
-    // User count comes from the company record (admins list length is indicative,
-    // but we also show enrollment-derived unique users as a fallback).
-    const totalUsers = (company as any)?.admins?.length ?? 0;
-    const activeEnrollments = enrollmentsArray.filter((e) => e.status === "ACTIVE").length;
-    const completedEnrollments = enrollmentsArray.filter((e) => e.status === "COMPLETED").length;
-    const totalCourses = new Set(enrollmentsArray.map((e) => e.courseId)).size;
+    const totalUsers: number = users.data?.pagination?.total ?? 0;
+    const activeEnrollments: number = active.data?.pagination?.total ?? 0;
+    const completedEnrollments: number = completed.data?.pagination?.total ?? 0;
+    const totalCourses = new Set((enrollments.data?.data ?? []).map((e) => e.courseId)).size;
 
     const enrollmentBreakdown = [
         { label: "Active", value: activeEnrollments, color: "bg-[var(--ls-accent)]" },
         { label: "Completed", value: completedEnrollments, color: "bg-[var(--ls-ok)]" },
     ];
-
-    const totalsLoading = companyLoading || enrollmentsLoading;
 
     return (
         <LearningSurface width="wide">
@@ -63,35 +58,19 @@ export default function CorporateDashboardPage() {
             <div className="space-y-6">
                 <section aria-labelledby="totals-heading" className="space-y-3">
                     <SectionHeading id="totals-heading" title="Company totals" />
-                    {totalsLoading ? (
+                    {totalsGate === "loading" ? (
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             <StatsCardSkeleton />
                             <StatsCardSkeleton />
                             <StatsCardSkeleton />
                             <StatsCardSkeleton />
                         </div>
-                    ) : (companyError || enrollmentsError) ? (
-                        <Panel className="p-6">
-                            <div role="alert" className="flex flex-col items-center gap-3 text-center">
-                                <AlertCircle className="h-8 w-8 text-[var(--ls-ink-quiet)]" aria-hidden="true" />
-                                <p className="text-sm font-medium text-[var(--ls-ink)]">
-                                    Could not load company data
-                                </p>
-                                <p className="text-sm text-[var(--ls-ink-quiet)]">
-                                    Check your connection and try again.
-                                </p>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => {
-                                        void refetchCompany();
-                                        void refetchEnrollments();
-                                    }}
-                                >
-                                    Retry
-                                </Button>
-                            </div>
-                        </Panel>
+                    ) : totalsGate === "offline" || totalsGate === "error" ? (
+                        <QueryStatusPanel
+                            gate={totalsGate}
+                            noun="company data"
+                            onRetry={retry(users, active, completed, enrollments)}
+                        />
                     ) : (
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             <MetricTile
@@ -124,19 +103,23 @@ export default function CorporateDashboardPage() {
                         title="Enrolment status breakdown"
                     />
                     <Panel className="p-4">
-                        {enrollmentsError ? (
+                        {breakdownGate === "loading" ? (
+                            <Skeleton className="h-[150px] w-full" />
+                        ) : breakdownGate === "ready" ? (
+                            <SimpleBarChart data={enrollmentBreakdown} height={150} noCard />
+                        ) : (
                             <p role="alert" className="text-sm text-[var(--ls-ink-quiet)]">
-                                Enrollment data unavailable.{" "}
+                                {breakdownGate === "offline"
+                                    ? "You're offline. Reconnect to load enrolment data."
+                                    : "Enrollment data unavailable."}{" "}
                                 <button
                                     type="button"
                                     className="underline"
-                                    onClick={() => void refetchEnrollments()}
+                                    onClick={retry(active, completed)}
                                 >
                                     Retry
                                 </button>
                             </p>
-                        ) : (
-                            <SimpleBarChart data={enrollmentBreakdown} height={150} noCard />
                         )}
                     </Panel>
                 </section>

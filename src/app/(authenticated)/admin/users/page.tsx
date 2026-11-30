@@ -106,7 +106,7 @@ export default function AdminUserManagementPage() {
             nowrap: true,
             cell: (user) => {
                 const tone = user.role === "PLATFORM_ADMIN" ? "accent"
-                    : user.role === "CONTENT_ADMIN" ? "warn"
+                    : user.role === "CONTENT_ADMIN" ? "neutral"
                     : user.role === "INSTRUCTOR" ? "ok"
                     : user.role === "CORPORATE_ADMIN" ? "neutral"
                     : "neutral";

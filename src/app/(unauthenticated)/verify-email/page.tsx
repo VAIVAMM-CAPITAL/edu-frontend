@@ -23,7 +23,7 @@ function EmailVerificationContent() {
         }
     }, [token, verify]);
     if (!token) {
-        return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
+        return (<main id="main-content" className="min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1 text-center">
             <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-muted flex items-center justify-center">
@@ -43,10 +43,10 @@ function EmailVerificationContent() {
             </Link>
           </CardContent>
         </Card>
-      </div>);
+      </main>);
     }
     if (verifyEmail.isPending) {
-        return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
+        return (<main id="main-content" className="min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1 text-center">
             <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
@@ -58,10 +58,10 @@ function EmailVerificationContent() {
             </CardDescription>
           </CardHeader>
         </Card>
-      </div>);
+      </main>);
     }
     if (verifyEmail.isSuccess) {
-        return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
+        return (<main id="main-content" className="min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1 text-center">
             <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center">
@@ -78,10 +78,10 @@ function EmailVerificationContent() {
             </Link>
           </CardContent>
         </Card>
-      </div>);
+      </main>);
     }
     if (verifyEmail.isError) {
-        return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
+        return (<main id="main-content" className="min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1 text-center">
             <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-red-100 dark:bg-red-900 flex items-center justify-center">
@@ -105,7 +105,7 @@ function EmailVerificationContent() {
             </div>
           </CardContent>
         </Card>
-      </div>);
+      </main>);
     }
     return null;
 }

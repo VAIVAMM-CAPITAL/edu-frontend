@@ -6,6 +6,18 @@ export const ROLE_OPTIONS = [
     { value: "PLATFORM_ADMIN", label: "Platform admin" },
 ] as const;
 
+/** Roles an admin may assign through the edit-user dialog (the API accepts only these). */
+export const ASSIGNABLE_ROLE_OPTIONS = [
+    { value: "LEARNER", label: "Learner" },
+    { value: "PLATFORM_ADMIN", label: "Platform admin" },
+] as const;
+
+export type AssignableRole = (typeof ASSIGNABLE_ROLE_OPTIONS)[number]["value"];
+
+export function isAssignableRole(role: string | null | undefined): role is AssignableRole {
+    return ASSIGNABLE_ROLE_OPTIONS.some((option) => option.value === role);
+}
+
 export type AppRole = (typeof ROLE_OPTIONS)[number]["value"];
 
 const ROLE_LABELS: Record<string, string> = {

@@ -39,7 +39,7 @@ export default function AdminBlogsPage() {
       search: search || undefined,
       status: status === "all" ? undefined : (status as BlogStatus),
       featured: featuredOnly === "featured" ? true : undefined,
-      limit: 50,
+      limit: 100,
     }),
     [search, status, featuredOnly],
   );

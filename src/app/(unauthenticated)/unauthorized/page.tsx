@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useAuthStore } from "@/lib/store/auth-store";
 export default function UnauthorizedPage() {
     const { user } = useAuthStore();
-    return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
+    return (<main id="main-content" className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">
           <div className="mx-auto mb-4 h-16 w-16 rounded-full bg-destructive/10 flex items-center justify-center">
@@ -48,5 +48,5 @@ export default function UnauthorizedPage() {
           </div>
         </CardContent>
       </Card>
-    </div>);
+    </main>);
 }
