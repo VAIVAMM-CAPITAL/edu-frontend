@@ -114,7 +114,7 @@ export function VideoLibrary({ place, search = "", categoryId, plan, className }
     if (!data?.data.length) return (
         <div role="status" className={cn("rounded-xl border p-6 text-sm space-y-3", t.frame, className)}>
             <p className={cn("font-semibold", t.muted)}>Courses launching soon</p>
-            <p className={t.muted}>Our first modules are in production. <a href="/contact" className="underline underline-offset-2 hover:opacity-80">Contact us</a> to be notified when they go live, or <a href="/#chapter-plans" className="underline underline-offset-2 hover:opacity-80">explore our plans</a> to see what&apos;s coming.</p>
+            <p className={t.muted}>Our first modules are in production. <Link href="/contact" className="underline underline-offset-2 hover:opacity-80">Contact us</Link> to be notified when they go live, or <Link href="/#chapter-plans" className="underline underline-offset-2 hover:opacity-80">explore our plans</Link> to see what&apos;s coming.</p>
         </div>
     );
 
