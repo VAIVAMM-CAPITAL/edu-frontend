@@ -43,9 +43,11 @@ export function AccountCountryGate({ children }: { children: React.ReactNode }) 
   });
   // Do not mount dashboards or their data hooks until cookies have been
   // checked on the backend and the display profile matches that identity.
+  /** Staff roles never need a country lock — the backend will stop blocking them. */
+  const staffRole = user?.role === "PLATFORM_ADMIN" || user?.role === "CONTENT_ADMIN" || user?.role === "INSTRUCTOR" || user?.role === "CORPORATE_ADMIN";
   if (authPage) return <>{children}</>;
   if (privatePage && (!mounted || !isHydrated || !verified)) return null;
-  if (!enabled || user?.country) return <>{children}</>;
+  if (!enabled || user?.country || staffRole) return <>{children}</>;
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
       <form className="w-full max-w-md space-y-5 rounded-2xl border border-border bg-card p-6 shadow-sm" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>

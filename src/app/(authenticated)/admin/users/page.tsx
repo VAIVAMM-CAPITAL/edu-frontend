@@ -104,7 +104,14 @@ export default function AdminUserManagementPage() {
             header: "Role",
             badge: true,
             nowrap: true,
-            cell: (user) => <StatusPill tone={user.role === "PLATFORM_ADMIN" ? "accent" : "neutral"}>{roleLabel(user.role)}</StatusPill>,
+            cell: (user) => {
+                const tone = user.role === "PLATFORM_ADMIN" ? "accent"
+                    : user.role === "CONTENT_ADMIN" ? "warn"
+                    : user.role === "INSTRUCTOR" ? "ok"
+                    : user.role === "CORPORATE_ADMIN" ? "neutral"
+                    : "neutral";
+                return <StatusPill tone={tone}>{roleLabel(user.role)}</StatusPill>;
+            },
         },
         {
             key: "created",

@@ -26,7 +26,7 @@ function DashboardLayoutContent({ children, showNavbar = true, customNavbar, cus
       {showNavbar && (customNavbar || <Navbar />)}
       <div className={cn("flex flex-1", showNavbar && "pt-16 sm:pt-20")}>
         {showSidebar && <ModernSidebar items={sidebarItems} belowNavbar={showNavbar}/>}
-        <main className={cn("min-w-0 flex-1 transition-all duration-300 overflow-x-clip", !showSidebar && "w-full max-w-full", showSidebar && (collapsed ? "lg:ml-20" : "lg:ml-64"), showSidebar && !showNavbar && "pt-14 sm:pt-16 lg:pt-0")}>
+        <main id="main-content" className={cn("min-w-0 flex-1 transition-all duration-300 overflow-x-clip", !showSidebar && "w-full max-w-full", showSidebar && (collapsed ? "lg:ml-20" : "lg:ml-64"), showSidebar && !showNavbar && "pt-14 sm:pt-16 lg:pt-0")}>
           <div className="w-full max-w-full">{children}</div>
         </main>
       </div>

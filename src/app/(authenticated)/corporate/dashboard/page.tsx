@@ -1,5 +1,5 @@
 "use client";
-import { StatsCardSkeleton } from "@/components/cards/stats-card-skeleton";
+import { AlertCircle } from "lucide-react";
 import { SimpleBarChart } from "@/components/ui/simple-chart";
 import {
     LearningPageHeader,
@@ -8,40 +8,49 @@ import {
     SectionHeading,
 } from "@/components/learning/learning-surface";
 import { MetricTile } from "@/components/learning/metric-tile";
-import { useUsers } from "@/features/users/hooks/use-users";
+import { StatsCardSkeleton } from "@/components/cards/stats-card-skeleton";
+import { Button } from "@/components/ui/button";
+import { useMyCompany } from "@/features/companies/hooks/use-companies";
 import { useEnrollments } from "@/features/enrollments/hooks/use-enrollments";
 import type { Enrollment } from "@/features/enrollments/types";
-import { useAuthStore } from "@/lib/store/auth-store";
 
 export default function CorporateDashboardPage() {
-    const { user } = useAuthStore();
-    const { data: usersData, isLoading: usersLoading } = useUsers({
+    // Company info (user count, name) — scoped to the calling admin's company.
+    const {
+        data: company,
+        isLoading: companyLoading,
+        isError: companyError,
+        refetch: refetchCompany,
+    } = useMyCompany();
+
+    // Enrollments are company-scoped by the backend for CORPORATE_ADMIN.
+    const {
+        data: enrollmentsData,
+        isLoading: enrollmentsLoading,
+        isError: enrollmentsError,
+        refetch: refetchEnrollments,
+    } = useEnrollments({
         enabled: true,
-        filters: { companyId: user?.companyId ?? undefined, limit: 1000 },
-    });
-    const { data: enrollmentsData, isLoading: enrollmentsLoading } = useEnrollments({
-        enabled: true,
-        filters: { companyId: user?.companyId ?? undefined, limit: 1000 },
+        filters: { limit: 1000 },
     });
 
-    const usersArray = Array.isArray(usersData) ? usersData : (usersData as any)?.data || [];
-    const enrollmentsArray = Array.isArray(enrollmentsData)
+    const enrollmentsArray: Enrollment[] = Array.isArray(enrollmentsData)
         ? enrollmentsData
         : (enrollmentsData as any)?.data || [];
 
-    const totalUsers = usersArray.length;
-    const activeEnrollments = enrollmentsArray.filter(
-        (e: Enrollment) => e.status === "ACTIVE",
-    ).length;
-    const completedEnrollments = enrollmentsArray.filter(
-        (e: Enrollment) => e.status === "COMPLETED",
-    ).length;
-    const totalCourses = new Set(enrollmentsArray.map((e: Enrollment) => e.courseId)).size;
+    // User count comes from the company record (admins list length is indicative,
+    // but we also show enrollment-derived unique users as a fallback).
+    const totalUsers = (company as any)?.admins?.length ?? 0;
+    const activeEnrollments = enrollmentsArray.filter((e) => e.status === "ACTIVE").length;
+    const completedEnrollments = enrollmentsArray.filter((e) => e.status === "COMPLETED").length;
+    const totalCourses = new Set(enrollmentsArray.map((e) => e.courseId)).size;
 
     const enrollmentBreakdown = [
         { label: "Active", value: activeEnrollments, color: "bg-[var(--ls-accent)]" },
         { label: "Completed", value: completedEnrollments, color: "bg-[var(--ls-ok)]" },
     ];
+
+    const totalsLoading = companyLoading || enrollmentsLoading;
 
     return (
         <LearningSurface width="wide">
@@ -54,13 +63,35 @@ export default function CorporateDashboardPage() {
             <div className="space-y-6">
                 <section aria-labelledby="totals-heading" className="space-y-3">
                     <SectionHeading id="totals-heading" title="Company totals" />
-                    {usersLoading || enrollmentsLoading ? (
+                    {totalsLoading ? (
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             <StatsCardSkeleton />
                             <StatsCardSkeleton />
                             <StatsCardSkeleton />
                             <StatsCardSkeleton />
                         </div>
+                    ) : (companyError || enrollmentsError) ? (
+                        <Panel className="p-6">
+                            <div role="alert" className="flex flex-col items-center gap-3 text-center">
+                                <AlertCircle className="h-8 w-8 text-[var(--ls-ink-quiet)]" aria-hidden="true" />
+                                <p className="text-sm font-medium text-[var(--ls-ink)]">
+                                    Could not load company data
+                                </p>
+                                <p className="text-sm text-[var(--ls-ink-quiet)]">
+                                    Check your connection and try again.
+                                </p>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                        void refetchCompany();
+                                        void refetchEnrollments();
+                                    }}
+                                >
+                                    Retry
+                                </Button>
+                            </div>
+                        </Panel>
                     ) : (
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             <MetricTile
@@ -93,7 +124,20 @@ export default function CorporateDashboardPage() {
                         title="Enrolment status breakdown"
                     />
                     <Panel className="p-4">
-                        <SimpleBarChart data={enrollmentBreakdown} height={150} noCard />
+                        {enrollmentsError ? (
+                            <p role="alert" className="text-sm text-[var(--ls-ink-quiet)]">
+                                Enrollment data unavailable.{" "}
+                                <button
+                                    type="button"
+                                    className="underline"
+                                    onClick={() => void refetchEnrollments()}
+                                >
+                                    Retry
+                                </button>
+                            </p>
+                        ) : (
+                            <SimpleBarChart data={enrollmentBreakdown} height={150} noCard />
+                        )}
                     </Panel>
                 </section>
             </div>

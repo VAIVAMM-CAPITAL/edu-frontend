@@ -21,7 +21,7 @@ const TONES = {
         hover: "hover:bg-black/[.03] dark:hover:bg-white/[.04]",
         folder: "text-[var(--gold-bright)]",
         muted: "text-[var(--text-secondary)]",
-        quiet: "text-[var(--text-tertiary)]",
+        quiet: "text-[var(--text-secondary)]",
         link: "border-[var(--gold)] text-[var(--text-primary)]",
     },
     signedIn: {
@@ -111,7 +111,12 @@ export function VideoLibrary({ place, search = "", categoryId, plan, className }
                 <button type="button" className="underline" onClick={() => void refetch()}>Try again</button>
             </div>
         );
-    if (!data?.data.length) return <p role="status" className={cn("rounded-xl border p-6 text-sm", t.frame, t.muted, className)}>No video modules are available yet.</p>;
+    if (!data?.data.length) return (
+        <div role="status" className={cn("rounded-xl border p-6 text-sm space-y-3", t.frame, className)}>
+            <p className={cn("font-semibold", t.muted)}>Courses launching soon</p>
+            <p className={t.muted}>Our first modules are in production. <a href="/contact" className="underline underline-offset-2 hover:opacity-80">Contact us</a> to be notified when they go live, or <a href="/#chapter-plans" className="underline underline-offset-2 hover:opacity-80">explore our plans</a> to see what&apos;s coming.</p>
+        </div>
+    );
 
     return (
         <div className={cn("space-y-3", className)} data-testid="video-library">

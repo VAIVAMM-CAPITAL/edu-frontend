@@ -1,5 +1,5 @@
 "use client";
-import { PageLoader } from "@/components/ui/page-loader";
+import { AlertCircle } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -13,8 +13,8 @@ import {
     Panel,
     SectionHeading,
 } from "@/components/learning/learning-surface";
-import { useCompany, useUpdateCompany } from "@/features/companies/hooks/use-companies";
-import { useAuthStore } from "@/lib/store/auth-store";
+import { PageLoader } from "@/components/ui/page-loader";
+import { useMyCompany, useUpdateMyCompany } from "@/features/companies/hooks/use-companies";
 
 const companySchema = z.object({
     name: z.string().min(1, "Company name is required"),
@@ -25,12 +25,13 @@ const companySchema = z.object({
 type CompanyFormData = z.infer<typeof companySchema>;
 
 export default function CorporateSettingsPage() {
-    const { user } = useAuthStore();
-    const { data: company, isLoading } = useCompany({
-        enabled: true,
-        id: user?.companyId ?? undefined,
-    });
-    const updateCompany = useUpdateCompany();
+    const {
+        data: company,
+        isLoading,
+        isError,
+        refetch,
+    } = useMyCompany();
+    const updateCompany = useUpdateMyCompany();
     const {
         register,
         handleSubmit,
@@ -39,28 +40,50 @@ export default function CorporateSettingsPage() {
     } = useForm<CompanyFormData>({ resolver: zodResolver(companySchema) });
 
     useEffect(() => {
-        const companyData = company;
-        if (companyData) {
+        if (company) {
             reset({
-                name: (companyData as any).name || "",
-                email: (companyData as any).email || "",
-                phone: (companyData as any).phone || "",
-                address: (companyData as any).address || "",
+                name: (company as any).name || "",
+                email: (company as any).email || "",
+                phone: (company as any).phone || "",
+                address: (company as any).address || "",
             });
         }
     }, [company, reset]);
 
     const onSubmit = (data: CompanyFormData) => {
-        const companyId = user?.companyId ?? undefined;
-        if (companyId) {
-            updateCompany.mutate({ id: companyId, data });
-        }
+        updateCompany.mutate(data);
     };
 
     if (isLoading) {
         return (
             <LearningSurface>
                 <PageLoader label="Loading settings" />
+            </LearningSurface>
+        );
+    }
+
+    if (isError) {
+        return (
+            <LearningSurface>
+                <LearningPageHeader
+                    eyebrow="Company"
+                    title="Corporate settings"
+                    description="Manage your company account information and preferences."
+                />
+                <Panel className="p-8">
+                    <div role="alert" className="flex flex-col items-center gap-3 text-center">
+                        <AlertCircle className="h-8 w-8 text-[var(--ls-ink-quiet)]" aria-hidden="true" />
+                        <p className="text-sm font-medium text-[var(--ls-ink)]">
+                            Company settings could not be loaded
+                        </p>
+                        <p className="text-sm text-[var(--ls-ink-quiet)]">
+                            Check your connection and try again.
+                        </p>
+                        <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                            Retry
+                        </Button>
+                    </div>
+                </Panel>
             </LearningSurface>
         );
     }
@@ -119,6 +142,11 @@ export default function CorporateSettingsPage() {
                                 placeholder="Company address"
                             />
                         </FormField>
+                        {updateCompany.isError && (
+                            <p role="alert" className="text-sm text-destructive">
+                                Could not save changes. Please try again.
+                            </p>
+                        )}
                         <Button type="submit" disabled={updateCompany.isPending}>
                             {updateCompany.isPending ? "Saving..." : "Save Changes"}
                         </Button>

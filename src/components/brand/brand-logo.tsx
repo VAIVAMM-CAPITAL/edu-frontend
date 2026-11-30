@@ -48,7 +48,7 @@ export function BrandLogo({
           <strong className={cn("font-sans font-extrabold tracking-[0.125em]", s.name)}>
             PHANTOM KING
           </strong>
-          <small className={cn("mt-[3px] font-sans font-semibold tracking-[0.11em] opacity-70", s.tag, compactTagline && "hidden min-[1440px]:block")}>
+          <small aria-hidden="true" className={cn("mt-[3px] font-sans font-semibold tracking-[0.11em] opacity-70", s.tag, compactTagline && "hidden min-[1440px]:block")}>
             GLOBAL TRADING INTELLIGENCE
           </small>
         </span>

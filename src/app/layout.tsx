@@ -137,6 +137,10 @@ export default function RootLayout({ children, }: Readonly<{
         }}/>
       </head>
       <body className={`${manrope.variable} ${inter.variable} ${poppins.variable} font-sans antialiased`}>
+        {/* Skip link — first focusable element so keyboard users can jump past navigation */}
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[9999] focus:rounded focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-lg focus:outline focus:outline-2 focus:outline-ring">
+          Skip to main content
+        </a>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
           <Providers>{children}</Providers>
           {/* Page-to-page loader (links, Back/Forward, code navigation). Suspense keeps search-param reads client-only. */}

@@ -28,7 +28,7 @@ export function PrimeLandingPage() {
       <LenisProvider>
         <HashScrollHandler />
         <TopNav />
-        <main id="main" className="pk-has-ticker relative">
+        <main id="main-content" className="pk-has-ticker relative">
           {/* Live forex strip directly under the fixed header. */}
           <ForexTicker className="mt-16" />
           <Chapter1Gate />

@@ -21,7 +21,7 @@ export function PublicCourseDetail({ courseId }: { courseId: string }) {
 
 
   return (
-    <main id="main" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+    <main id="main-content" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <Link href="/courses" className="inline-flex min-h-11 items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"><ArrowLeft size={16} aria-hidden="true" />All modules</Link>
       {isLoading ? (
         <PageLoader label="Loading module" />

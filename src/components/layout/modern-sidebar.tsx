@@ -126,8 +126,8 @@ export function ModernSidebar({ items, className, belowNavbar = true }: ModernSi
                     <Link href="/" className="flex items-center text-foreground" aria-label="Phantom King home" onClick={() => setMobileOpen(false)}>
                       <BrandLogo size="sm"/>
                     </Link>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setMobileOpen(false)}>
-                      <X className="h-5 w-5"/>
+                    <Button variant="ghost" size="icon" aria-label="Close menu" className="h-8 w-8" onClick={() => setMobileOpen(false)}>
+                      <X className="h-5 w-5" aria-hidden="true"/>
                     </Button>
                   </div>
                 </div>
@@ -170,8 +170,8 @@ export function ModernSidebar({ items, className, belowNavbar = true }: ModernSi
 
       
       <motion.aside variants={sidebarVariants} animate={collapsed ? "collapsed" : "expanded"} transition={{ duration: 0.3, ease: "easeInOut" }} className={cn("hidden lg:block fixed left-0 top-0 h-screen border-r border-border bg-card z-40", className)}>
-        <Button variant="ghost" size="icon" className="absolute -right-3 top-24 h-6 w-6 rounded-full border border-border bg-background shadow-md" onClick={toggleCollapsed}>
-          {collapsed ? <ChevronRight className="h-4 w-4"/> : <ChevronLeft className="h-4 w-4"/>}
+        <Button variant="ghost" size="icon" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} className="absolute -right-3 top-24 h-6 w-6 rounded-full border border-border bg-background shadow-md" onClick={toggleCollapsed}>
+          {collapsed ? <ChevronRight className="h-4 w-4" aria-hidden="true"/> : <ChevronLeft className="h-4 w-4" aria-hidden="true"/>}
         </Button>
         <SidebarContent />
       </motion.aside>
