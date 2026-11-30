@@ -182,7 +182,7 @@ export default function MyCoursesPage() {
         setMounted(true);
     }, []);
 
-    const { data: enrollmentsData, isLoading } = useEnrollments({
+    const { data: enrollmentsData, isLoading, isError, refetch } = useEnrollments({
         enabled: isHydrated && !!user?.id,
         refetchOnMount: true,
         filters: {
@@ -283,6 +283,24 @@ export default function MyCoursesPage() {
                                 </li>
                             ))}
                         </ul>
+                    </Panel>
+                ) : isError ? (
+                    <Panel className="p-6">
+                        <div role="alert" className="flex flex-col items-center gap-3 text-center">
+                            <p className="text-sm font-medium text-[var(--ls-ink)]">
+                                Couldn't load your courses
+                            </p>
+                            <p className="text-sm text-[var(--ls-ink-quiet)]">
+                                Check your connection and try again.
+                            </p>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => void refetch()}
+                            >
+                                Retry
+                            </Button>
+                        </div>
                     </Panel>
                 ) : visible.length === 0 ? (
                     <Panel>

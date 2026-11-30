@@ -62,7 +62,7 @@ export function WelcomeHero() {
                     <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base">
                         In a few minutes: find modules, choose a module or a plan, pay securely, and see your payment confirmed and your lessons unlocked.
                     </p>
-                    <p className="mt-3 text-xs text-white/60">
+                    <p className="mt-3 text-xs text-white/80">
                         About {minutes} minutes · Browse <span aria-hidden="true">→</span> Buy <span aria-hidden="true">→</span> Payment confirmed <span aria-hidden="true">→</span> Start learning
                     </p>
                     <div className="mt-6 flex flex-wrap gap-3">
@@ -88,9 +88,9 @@ export function WelcomeHero() {
                                     <Icon className="h-4 w-4" aria-hidden="true" />
                                 </span>
                                 <span className="min-w-0">
-                                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-white/50">Step {index + 1}</span>
+                                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-white/75">Step {index + 1}</span>
                                     <span className="block text-sm font-semibold">{title}</span>
-                                    <span className="mt-0.5 block text-xs leading-relaxed text-white/65">{text}</span>
+                                    <span className="mt-0.5 block text-xs leading-relaxed text-white/80">{text}</span>
                                 </span>
                             </Link>
                         </li>

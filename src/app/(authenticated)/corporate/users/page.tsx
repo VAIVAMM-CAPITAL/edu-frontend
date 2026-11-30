@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Search, UserPlus, Users } from "lucide-react";
+import { AlertCircle, Search, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -14,11 +14,17 @@ import {
 import { OpsList, ResultCount, type OpsColumn } from "@/components/learning/ops-list";
 import { StatusPill } from "@/components/learning/status-pill";
 import { sentenceCaseEnum } from "@/components/learning/format";
-import { useUsers } from "@/features/users/hooks/use-users";
-import { useAuthStore } from "@/lib/store/auth-store";
+import { useMyCompanyUsers } from "@/features/companies/hooks/use-companies";
 
-/** The row shape this list actually receives, taken from the hook. */
-type UserRow = NonNullable<ReturnType<typeof useUsers>["data"]>["data"][number];
+type UserRow = {
+    id: string;
+    email: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    role: string;
+    emailVerified?: boolean;
+    createdAt?: string;
+};
 
 function displayName(user: UserRow) {
     if (!user.firstName && !user.lastName) return "N/A";
@@ -26,20 +32,17 @@ function displayName(user: UserRow) {
 }
 
 export default function CorporateUserManagementPage() {
-    const { user } = useAuthStore();
     const [search, setSearch] = useState("");
 
-    const { data: usersData, isLoading } = useUsers({
-        enabled: true,
+    const { data: usersData, isLoading, isError, refetch } = useMyCompanyUsers({
         filters: {
             search: search || undefined,
-            companyId: user?.companyId ?? undefined,
             page: 1,
-            limit: 100,
+            limit: 50,
         },
     });
 
-    const rows = usersData?.data ?? [];
+    const rows: UserRow[] = usersData?.data ?? [];
 
     const columns: OpsColumn<UserRow>[] = [
         { key: "name", header: "Name", primary: true, cell: displayName },
@@ -49,17 +52,6 @@ export default function CorporateUserManagementPage() {
             header: "Role",
             badge: true,
             cell: (u) => <StatusPill tone="neutral">{sentenceCaseEnum(u.role)}</StatusPill>,
-        },
-        {
-            key: "status",
-            header: "Status",
-            badge: true,
-            cell: (u) =>
-                u.emailVerified ? (
-                    <StatusPill tone="ok">Active</StatusPill>
-                ) : (
-                    <StatusPill tone="neutral">Pending</StatusPill>
-                ),
         },
     ];
 
@@ -91,8 +83,8 @@ export default function CorporateUserManagementPage() {
                             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ls-ink-quiet)]"
                         />
                         <Input
-                            aria-label="Search users by email"
-                            placeholder="Search by email..."
+                            aria-label="Search users by name or email"
+                            placeholder="Search users..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             className="pl-9"
@@ -100,46 +92,64 @@ export default function CorporateUserManagementPage() {
                     </div>
                 </Panel>
 
-                <ResultCount
-                    isLoading={isLoading}
-                    total={rows.length}
-                    shown={rows.length}
-                    noun="user"
-                />
-
                 {isLoading ? (
-                    <DataTableSkeleton columnCount={5} rowCount={10} />
-                ) : rows.length === 0 ? (
-                    <Panel>
-                        <EmptyState
-                            title="No users found"
-                            description="Add users to your company account to get started."
-                            icon={<Users className="h-12 w-12" />}
-                            action={{ label: "Add Users", onClick: () => {} }}
-                        />
+                    <DataTableSkeleton columnCount={3} rowCount={10} />
+                ) : isError ? (
+                    <Panel className="p-8">
+                        <div role="alert" className="flex flex-col items-center gap-3 text-center">
+                            <AlertCircle className="h-8 w-8 text-[var(--ls-ink-quiet)]" aria-hidden="true" />
+                            <p className="text-sm font-medium text-[var(--ls-ink)]">
+                                Could not load company users
+                            </p>
+                            <p className="text-sm text-[var(--ls-ink-quiet)]">
+                                Check your connection and try again.
+                            </p>
+                            <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                                Retry
+                            </Button>
+                        </div>
                     </Panel>
                 ) : (
-                    <OpsList
-                        caption="Company users"
-                        columns={columns}
-                        rows={rows}
-                        getRowKey={(u) => u.id}
-                        renderActions={(u) => (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="w-full sm:w-auto"
-                                onClick={() => {
-                                    toast.info(
-                                        `User management for ${u.email}: feature coming soon`,
-                                    );
-                                }}
-                            >
-                                Manage
-                                <span className="sr-only"> {displayName(u)}</span>
-                            </Button>
+                    <>
+                        <ResultCount
+                            isLoading={false}
+                            total={rows.length}
+                            shown={rows.length}
+                            noun="user"
+                        />
+                        {rows.length === 0 ? (
+                            <Panel>
+                                <EmptyState
+                                    title="No users found"
+                                    description="Add users to your company account to get started."
+                                    icon={<Users className="h-12 w-12" />}
+                                    action={{ label: "Add Users", onClick: () => {} }}
+                                />
+                            </Panel>
+                        ) : (
+                            <OpsList
+                                caption="Company users"
+                                columns={columns}
+                                rows={rows}
+                                getRowKey={(u) => u.id}
+                                renderActions={(u) => (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="w-full sm:w-auto"
+                                        onClick={() => {
+                                            toast.info(
+                                                `User management for ${u.email}: feature coming soon`,
+                                            );
+                                        }}
+                                    >
+                                        Manage
+                                        <span className="sr-only"> {displayName(u)}</span>
+                                    </Button>
+                                )}
+                            />
                         )}
-                    />
+                    </>
                 )}
             </div>
         </LearningSurface>

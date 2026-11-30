@@ -103,7 +103,7 @@ export function MarketNewsPage() {
 
     return (
         <MarketingPageShell>
-            <main className="relative pb-20 pt-28 md:pt-36 lg:pt-44">
+            <main id="main-content" className="relative pb-20 pt-28 md:pt-36 lg:pt-44">
                 <div className="mx-auto max-w-7xl px-6 lg:px-8">
                     <PageHeader
                         eyebrow="Market news"

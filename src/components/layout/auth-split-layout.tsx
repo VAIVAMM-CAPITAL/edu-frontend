@@ -54,7 +54,7 @@ export function AuthSplitLayout({ children, title, subtitle }: AuthSplitLayoutPr
                     </button>
                 </div>
             </aside>
-            <main className={styles.formPane}>
+            <main id="main-content" className={styles.formPane}>
                 <div className={styles.form}>{children}</div>
             </main>
         </div>

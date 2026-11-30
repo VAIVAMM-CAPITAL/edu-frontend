@@ -5,7 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { offerShortLabel } from "./plan-offer-comparison";
-import { formatMoney } from "@/lib/market";
+import { formatMoney, MARKETS } from "@/lib/market";
 import type { Plan } from "@/features/plans/plans.api";
 
 /** Price in the plan's currency, without decimals for whole amounts ("₹20,000"). */
@@ -45,6 +45,7 @@ export function PlanCard({ plan, highlighted, busy, checkoutBusy, error, onBuy }
     const compareAt = plan.compareAtPrice && plan.price && Number(plan.compareAtPrice) > Number(plan.price) ? plan.compareAtPrice : null;
     const credit = Number(plan.upgradeCredit || 0);
     const disabled = busy || checkoutBusy || plan.owned || !plan.canBuy || !plan.purchasable;
+    const marketName = MARKETS.find((m) => m.currency === plan.currency)?.name ?? null;
 
     return (
         <Card
@@ -74,8 +75,12 @@ export function PlanCard({ plan, highlighted, busy, checkoutBusy, error, onBuy }
                         </p>
                         <p className="mt-2 whitespace-nowrap font-sans font-medium tabular-nums tracking-tight" style={{ fontSize: "clamp(1.75rem, 2.8vw, 2.4rem)", lineHeight: 1, color: accent }} data-testid="plan-price">
                             {planPrice(plan.offer?.finalAmount ?? plan.amountDue ?? plan.price, plan.currency)}
-
                         </p>
+                        {marketName && (
+                            <p className="mt-1 text-xs" style={{ color: secondaryText }}>
+                                Prices for {marketName}
+                            </p>
+                        )}
                         {credit > 0 && (
                             <dl className="mt-3 space-y-1 text-xs" style={{ color: secondaryText }}>
                                 <div className="flex justify-between gap-3">
@@ -102,11 +107,7 @@ export function PlanCard({ plan, highlighted, busy, checkoutBusy, error, onBuy }
                             No monthly or recurring payments.
                         </p>
                     </>
-                ) : (
-                    <p className="text-sm" style={{ color: secondaryText }}>
-                        Not on sale in your country yet.
-                    </p>
-                )}
+                ) : null}
             </div>
 
             {plan.offer && plan.canBuy && plan.purchasable ? <button type="button" onClick={onBuy} disabled={!!busy || !!checkoutBusy} className="mt-4 rounded-lg border border-[#cda851]/50 bg-[#cda851]/10 p-3 text-left text-sm" aria-label={`Apply ${plan.offer.couponCode} to ${plan.name}`}>
@@ -123,9 +124,12 @@ export function PlanCard({ plan, highlighted, busy, checkoutBusy, error, onBuy }
                 ))}
             </ul>
 
-            <p className="mt-6 text-xs uppercase tracking-[0.18em]" style={{ color: accent }}>
-                {plan.includesAllModules ? "Every video module" : `${plan.modules.length} video modules`} · {plan.videoCount} videos
-            </p>
+            {(plan.includesAllModules || plan.modules.length > 0 || plan.videoCount > 0) && (
+                <p className="mt-6 text-xs uppercase tracking-[0.18em]" style={{ color: accent }}>
+                    {plan.includesAllModules ? "Every video module" : `${plan.modules.length} module${plan.modules.length === 1 ? "" : "s"}`}
+                    {plan.videoCount > 0 && ` · ${plan.videoCount} video${plan.videoCount === 1 ? "" : "s"}`}
+                </p>
+            )}
             <ul className="mt-3 space-y-2 border-t border-[var(--fog)] pt-4 text-sm" data-testid="plan-modules">
                 {plan.includesAllModules ? (
                     <li style={{ color: primaryText }}>Every module on the platform, including new ones</li>

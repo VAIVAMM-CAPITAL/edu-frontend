@@ -73,14 +73,14 @@ export function Footer() {
 
       <p
         className="mx-auto mt-12 max-w-7xl px-4 text-xs leading-relaxed sm:px-6 lg:px-8"
-        style={{ color: "var(--text-tertiary)" }}
+        style={{ color: "var(--text-secondary)" }}
       >
         <strong className="font-semibold">Risk disclosure.</strong> {RISK_DISCLAIMER}
       </p>
 
       <div
         className="mx-auto mt-8 flex max-w-7xl flex-col items-center justify-between gap-4 border-t border-[var(--fog)] px-4 pt-6 sm:px-6 lg:px-8 text-xs sm:text-sm md:flex-row"
-        style={{ color: "var(--text-tertiary)" }}
+        style={{ color: "var(--text-secondary)" }}
       >
         <span>© 2026 PHANTOM KING — Global Trading Intelligence. All Rights Reserved.</span>
       </div>

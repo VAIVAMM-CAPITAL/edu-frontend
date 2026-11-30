@@ -31,7 +31,7 @@ export default function ForgotPasswordPage() {
     const onSubmit = (data: ForgotPasswordFormData) => { forgotPassword.mutate(data); };
 
     if (isSubmitSuccessful && forgotPassword.isSuccess) {
-        return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
+        return (<main id="main-content" className="min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1 text-center">
             <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center">
@@ -54,12 +54,12 @@ export default function ForgotPasswordPage() {
             </Link>
           </CardContent>
         </Card>
-      </div>);
+      </main>);
     }
-    return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
+    return (<main id="main-content" className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-3xl font-bold text-center">Forgot Password</CardTitle>
+          <h1 className="text-3xl font-bold text-center">Forgot Password</h1>
           <CardDescription className="text-center">
             Enter your email address and we'll send you a reset link
           </CardDescription>
@@ -90,5 +90,5 @@ export default function ForgotPasswordPage() {
           </form>
         </CardContent>
       </Card>
-    </div>);
+    </main>);
 }

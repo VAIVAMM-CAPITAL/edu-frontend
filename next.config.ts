@@ -1,4 +1,23 @@
 import type { NextConfig } from "next";
+
+const ContentSecurityPolicy = [
+    "default-src 'self'",
+    // Next.js inlines React hydration scripts; unsafe-inline is required without nonces.
+    `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://accounts.google.com https://checkout.razorpay.com`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    // Google One Tap overlay, Razorpay checkout overlay, Bunny Stream video player.
+    "frame-src 'self' https://accounts.google.com https://checkout.razorpay.com https://iframe.mediadelivery.net https://player.mediadelivery.net https://www.tradingview-widget.com https://www.youtube.com https://www.youtube-nocookie.com https://js.stripe.com https://api.razorpay.com",
+    "frame-ancestors 'self'",
+    // /api/* is same-origin via Next.js rewrites; Razorpay/Google need direct connect.
+    "connect-src 'self' https://accounts.google.com https://*.razorpay.com https://*.amazonaws.com https://*.bunnycdn.com https://video.bunnycdn.com https://vitals.vercel-insights.com wss:",
+    "media-src 'self' blob: https:",
+    "worker-src 'self' blob:",
+    "form-action 'self' https://checkout.razorpay.com https://api.razorpay.com https://checkout.stripe.com",
+    "base-uri 'self'",
+].join("; ");
+
 const nextConfig: NextConfig = {
     experimental: {
         serverActions: {
@@ -44,8 +63,8 @@ const nextConfig: NextConfig = {
                         value: "SAMEORIGIN",
                     },
                     {
-                        key: "X-XSS-Protection",
-                        value: "1; mode=block",
+                        key: "Content-Security-Policy",
+                        value: ContentSecurityPolicy,
                     },
                     {
                         key: "Referrer-Policy",
