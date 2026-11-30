@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-30",
+  "scope": "Known dependency advisories; no claims of a complete application security audit",
+  "repository": "VAIVAMM-CAPITAL/edu-frontend",
+  "originalOpenDependabotAlerts": 124,
+  "originalAlertRangeMatchesInUpdatedLockfile": 0,
+  "pnpmAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0
+  },
+  "validation": {
+    "frozenLockfileInstall": "passed",
+    "build": "passed on Node 22.23.5 and Node 26.12.1",
+    "tests": {
+      "passed": 98,
+      "failed": 0,
+      "skipped": 0
+    },
+    "changedFilesEslint": "passed"
+  },
+  "overrides": {
+    "postcss@<8.5.23": "^8.5.23",
+    "@esbuild-kit/core-utils>esbuild": "^0.25.0",
+    "@tailwindcss/typography>postcss-selector-parser": "^6.1.5"
+  },
+  "notes": [
+    "No alerts dismissed or audit exclusions added.",
+    "Production database, credentials and deployment were not changed.",
+    "GitHub alerts update only after the default branch receives these changes and is rescanned.",
+    "Zod 4 form input/output types and numeric coercion preserve existing form validation."
+  ]
+}

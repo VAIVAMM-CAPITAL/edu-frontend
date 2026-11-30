@@ -28,7 +28,7 @@ const basicsSchema = z.object({
         .default("BEGINNER"),
     language: z
         .string({
-        required_error: "Language is required",
+        error: "Language is required",
     })
         .min(1, "Language is required")
         .default("English"),
@@ -43,7 +43,7 @@ export function StepBasics() {
     const createCourse = useCreateCourse();
     const updateCourse = useUpdateCourse();
     const { data: categories } = useCategories();
-    const { register, handleSubmit, control, setValue, watch, formState: { errors }, } = useForm<BasicsFormData>({
+    const { register, handleSubmit, control, setValue, watch, formState: { errors }, } = useForm<z.input<typeof basicsSchema>, unknown, z.output<typeof basicsSchema>>({
         resolver: zodResolver(basicsSchema),
         defaultValues: {
             language: "English",

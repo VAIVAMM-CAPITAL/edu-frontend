@@ -22,13 +22,13 @@ const couponFormSchema = z.object({
         .max(50)
         .transform((v) => v.toUpperCase()),
     discountType: z.enum(["PERCENTAGE", "FIXED_AMOUNT"]),
-    discountValue: z.coerce.number().min(0.01, "Discount value must be greater than 0"),
-    maxDiscountAmount: z.coerce.number().min(0).optional().nullable(),
-    minPurchaseAmount: z.coerce.number().min(0).optional().nullable(),
+    discountValue: z.coerce.number<number>().min(0.01, "Discount value must be greater than 0"),
+    maxDiscountAmount: z.coerce.number<number>().min(0).optional().nullable(),
+    minPurchaseAmount: z.coerce.number<number>().min(0).optional().nullable(),
     validFrom: z.string().min(1, "Valid from date is required"),
     validTill: z.string().min(1, "Valid till date is required"),
-    usageLimit: z.coerce.number().min(1).optional().nullable(),
-    usageLimitPerUser: z.coerce.number().min(1).default(1),
+    usageLimit: z.coerce.number<number>().min(1).optional().nullable(),
+    usageLimitPerUser: z.coerce.number<number>().min(1).default(1),
     audiences: z.array(z.enum(["PUBLIC", "INTERNAL"])).min(1, "Choose at least one audience"),
     planIds: z.array(z.string()).min(1, "Choose at least one plan"),
     /** Empty = every country. */
@@ -45,7 +45,7 @@ export function CouponFormDialog({ open, onOpenChange, coupon, }: CouponFormDial
     const isEditing = !!coupon;
     const createCoupon = useCreateCoupon();
     const updateCoupon = useUpdateCoupon();
-    const form = useForm<CouponFormValues>({
+    const form = useForm<z.input<typeof couponFormSchema>, unknown, z.output<typeof couponFormSchema>>({
         resolver: zodResolver(couponFormSchema),
         defaultValues: {
             couponCode: "",
@@ -248,16 +248,16 @@ export function CouponFormDialog({ open, onOpenChange, coupon, }: CouponFormDial
             <FormField control={form.control} name="markets" render={({ field }) => (<FormItem>
                   <FormLabel>Which countries can use it?</FormLabel>
                   <div role="group" aria-label="Coupon countries" className="flex flex-wrap gap-2" data-testid="coupon-countries">
-                    <Button type="button" variant={!field.value.length ? "default" : "outline"} aria-pressed={!field.value.length} onClick={() => field.onChange([])}>All countries</Button>
+                    <Button type="button" variant={!(field.value ?? []).length ? "default" : "outline"} aria-pressed={!(field.value ?? []).length} onClick={() => field.onChange([])}>All countries</Button>
                     {MARKETS.map((market) => {
-                        const on = field.value.includes(market.code);
-                        return (<Button key={market.code} type="button" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => field.onChange(on ? field.value.filter((code) => code !== market.code) : [...field.value, market.code])}>
+                        const on = (field.value ?? []).includes(market.code);
+                        return (<Button key={market.code} type="button" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => field.onChange(on ? (field.value ?? []).filter((code) => code !== market.code) : [...(field.value ?? []), market.code])}>
                           <span aria-hidden="true" className="mr-1.5">{market.flag}</span>{market.name}
                         </Button>);
                     })}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {field.value.length ? `Only buyers in ${MARKETS.filter((market) => field.value.includes(market.code)).map((market) => market.name).join(", ")} see and can use it.` : "Buyers in every country see and can use it."}
+                    {(field.value ?? []).length ? `Only buyers in ${MARKETS.filter((market) => (field.value ?? []).includes(market.code)).map((market) => market.name).join(", ")} see and can use it.` : "Buyers in every country see and can use it."}
                   </p>
                   <FormMessage />
                 </FormItem>)}/>
