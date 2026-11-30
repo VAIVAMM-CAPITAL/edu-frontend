@@ -72,7 +72,7 @@ export default function CourseEditPage({ params, }: {
     useEffect(() => {
         setMounted(true);
     }, []);
-    const { register, handleSubmit, formState: { errors }, reset, setValue, watch, } = useForm<z.infer<typeof formSchema>>({
+    const { register, handleSubmit, formState: { errors }, reset, setValue, watch, } = useForm<z.input<typeof formSchema>, unknown, z.output<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
             title: "",

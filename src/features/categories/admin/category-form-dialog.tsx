@@ -14,7 +14,7 @@ const schema = z.object({
     name: z.string().min(2, "Name is required").max(80),
     slug: z.string().min(2).max(80).optional().or(z.literal("")),
     description: z.string().max(500).optional().or(z.literal("")),
-    displayOrder: z.coerce.number().min(0).default(0),
+    displayOrder: z.coerce.number<number>().min(0).default(0),
     isActive: z.boolean().default(true),
 });
 type Values = z.infer<typeof schema>;
@@ -26,7 +26,7 @@ export function CategoryFormDialog(props: {
     const isEditing = !!props.category;
     const createCategory = useCreateCategory();
     const updateCategory = useUpdateCategory();
-    const form = useForm<Values>({
+    const form = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
         resolver: zodResolver(schema),
         defaultValues: {
             name: "",
