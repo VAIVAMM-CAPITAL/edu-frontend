@@ -1,6 +1,6 @@
 "use client";
 import { INDIAN_STATES, isIndianState } from "@/lib/indian-states";
-import { ROLE_OPTIONS } from "@/lib/roles";
+import { ASSIGNABLE_ROLE_OPTIONS, isAssignableRole, roleLabel } from "@/lib/roles";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -16,8 +16,8 @@ const formSchema = z.object({
     state: z.string(),
     firstName: z.string().min(1, "First name is required"),
     lastName: z.string().min(1, "Last name is required"),
-    // Two roles only: User (LEARNER) and Admin (PLATFORM_ADMIN).
-    role: z.enum(["LEARNER", "PLATFORM_ADMIN"]),
+    // Only assignable roles are editable; other roles are shown read-only and never sent.
+    role: z.string(),
 });
 interface EditUserDialogProps {
     user: User | null;
@@ -33,23 +33,26 @@ export function EditUserDialog({ user, open, onOpenChange }: EditUserDialogProps
             address: user?.address ?? "",
             firstName: user?.firstName || "",
             lastName: user?.lastName || "",
-            role: user?.role === "PLATFORM_ADMIN" ? "PLATFORM_ADMIN" : "LEARNER",
+            role: user?.role ?? "LEARNER",
         },
         values: {
             state: user?.state ?? "",
             address: user?.address ?? "",
             firstName: user?.firstName || "",
             lastName: user?.lastName || "",
-            role: user?.role === "PLATFORM_ADMIN" ? "PLATFORM_ADMIN" : "LEARNER",
+            role: user?.role ?? "LEARNER",
         }
     });
+    const roleEditable = isAssignableRole(user?.role);
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         if (!user)
             return;
+        const { role, ...profile } = values;
+        const roleChanged = roleEditable && isAssignableRole(role) && role !== user.role;
         try {
             await updateUser.mutateAsync({
                 id: user.id,
-                data: { ...values, state: user.country === "IN" ? values.state : undefined },
+                data: { ...profile, state: user.country === "IN" ? profile.state : undefined, ...(roleChanged ? { role } : {}) },
             });
             onOpenChange(false);
         }
@@ -82,20 +85,20 @@ export function EditUserDialog({ user, open, onOpenChange }: EditUserDialogProps
                 </FormItem>)}/>
             {user?.country === "IN" && <FormField control={form.control} name="state" render={({ field }) => <FormItem><FormLabel>State / Union Territory</FormLabel><FormControl><select {...field} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="" disabled>Select a State / Union Territory</option>{INDIAN_STATES.map(state => <option key={state} value={state}>{state}</option>)}</select></FormControl><FormMessage /></FormItem>} />}
             <FormField control={form.control} name="address" render={({ field }) => <FormItem><FormLabel>Address</FormLabel><FormControl><Input autoComplete="street-address" {...field} /></FormControl><FormMessage /></FormItem>} />
-            <FormField control={form.control} name="role" render={({ field }) => (<FormItem>
+            {user && !roleEditable ? <div className="space-y-2"><p className="text-sm font-medium">Role</p><p className="text-sm text-muted-foreground">{roleLabel(user.role)} — role can't be changed here</p></div> : <FormField control={form.control} name="role" render={({ field }) => (<FormItem>
                   <FormLabel>Role</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a role"/>
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {ROLE_OPTIONS.map((option) => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}
+                      {ASSIGNABLE_ROLE_OPTIONS.map((option) => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}
                     </SelectContent>
                   </Select>
                   <FormMessage />
-                </FormItem>)}/>
+                </FormItem>)}/>}
             <DialogFooter>
               <Button type="submit" disabled={updateUser.isPending}>
                 Save changes

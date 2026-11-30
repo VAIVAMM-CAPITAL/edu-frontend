@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { motion } from "framer-motion";
 export function LandingPageSkeleton() {
-    return (<main className="min-h-screen bg-background">
+    return (<main id="main-content" className="min-h-screen bg-background">
       
       <div className="border-b border-border">
         <div className="container mx-auto px-4 py-4">

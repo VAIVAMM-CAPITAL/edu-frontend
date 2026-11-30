@@ -1,5 +1,4 @@
 "use client";
-import { AlertCircle } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -14,6 +13,7 @@ import {
     SectionHeading,
 } from "@/components/learning/learning-surface";
 import { PageLoader } from "@/components/ui/page-loader";
+import { getQueryGate, QueryStatusPanel } from "@/components/ui/query-status-panel";
 import { useMyCompany, useUpdateMyCompany } from "@/features/companies/hooks/use-companies";
 
 const companySchema = z.object({
@@ -27,10 +27,11 @@ type CompanyFormData = z.infer<typeof companySchema>;
 export default function CorporateSettingsPage() {
     const {
         data: company,
-        isLoading,
-        isError,
+        status,
+        fetchStatus,
         refetch,
     } = useMyCompany();
+    const gate = getQueryGate({ status, fetchStatus, hasData: !!company });
     const updateCompany = useUpdateMyCompany();
     const {
         register,
@@ -54,7 +55,7 @@ export default function CorporateSettingsPage() {
         updateCompany.mutate(data);
     };
 
-    if (isLoading) {
+    if (gate === "loading") {
         return (
             <LearningSurface>
                 <PageLoader label="Loading settings" />
@@ -62,7 +63,7 @@ export default function CorporateSettingsPage() {
         );
     }
 
-    if (isError) {
+    if (gate === "offline" || gate === "error") {
         return (
             <LearningSurface>
                 <LearningPageHeader
@@ -70,20 +71,7 @@ export default function CorporateSettingsPage() {
                     title="Corporate settings"
                     description="Manage your company account information and preferences."
                 />
-                <Panel className="p-8">
-                    <div role="alert" className="flex flex-col items-center gap-3 text-center">
-                        <AlertCircle className="h-8 w-8 text-[var(--ls-ink-quiet)]" aria-hidden="true" />
-                        <p className="text-sm font-medium text-[var(--ls-ink)]">
-                            Company settings could not be loaded
-                        </p>
-                        <p className="text-sm text-[var(--ls-ink-quiet)]">
-                            Check your connection and try again.
-                        </p>
-                        <Button variant="outline" size="sm" onClick={() => void refetch()}>
-                            Retry
-                        </Button>
-                    </div>
-                </Panel>
+                <QueryStatusPanel gate={gate} noun="company settings" onRetry={() => void refetch()} />
             </LearningSurface>
         );
     }

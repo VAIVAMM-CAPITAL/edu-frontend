@@ -30,9 +30,9 @@ const resetPasswordSchema = z
 type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
 function Shell({ children }: { children: React.ReactNode }) {
-    return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
+    return (<main id="main-content" className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md"><div className="flex justify-center px-6 pt-6"><BrandLogo size="md" priority /></div>{children}</Card>
-    </div>);
+    </main>);
 }
 
 function InvalidLink() {

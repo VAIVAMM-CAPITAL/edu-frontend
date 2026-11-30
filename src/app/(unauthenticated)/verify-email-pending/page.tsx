@@ -13,7 +13,7 @@ function EmailVerificationPendingContent() {
     const [returnPath, setReturnPath] = useState<string | null>(null);
     useEffect(() => { setReturnPath(safeReturnPath(searchParams.get("redirect")) ?? readAuthReturn()); }, [searchParams]);
     const email = "your registered email address";
-    return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
+    return (<main id="main-content" className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">
           <div className="mx-auto mb-4 relative h-40 w-full flex items-center justify-center">
@@ -60,7 +60,7 @@ function EmailVerificationPendingContent() {
           </div>
         </CardContent>
       </Card>
-    </div>);
+    </main>);
 }
 export default function VerifyEmailPendingPage() {
     return (<Suspense fallback={<PageLoader variant="screen" label="Loading" />}>

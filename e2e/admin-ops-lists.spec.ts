@@ -28,7 +28,7 @@ test.describe("training operations — shared list shell", () => {
         await expect(table.getByRole("columnheader", { name: "Status", exact: true })).toHaveCount(0);
 
         const riya = table.getByRole("row", { name: /Riya Kapoor/ });
-        await expect(riya).toContainText("User"); // Only User and Admin exist; other stored roles read as User.
+        await expect(riya).toContainText("Instructor");
 
         // No first or last name keeps the existing N/A placeholder.
         const nameless = table.getByRole("row", { name: /nameless@example.test/ });
@@ -129,7 +129,7 @@ test.describe("training operations — shared list shell", () => {
         await expect(record).toHaveCount(1);
         // Every table field survives the switch to records.
         await expect(record).toContainText("riya@example.test");
-        await expect(record).toContainText("User"); // Only User and Admin exist; other stored roles read as User.
+        await expect(record).toContainText("Instructor");
         await expect(record).toContainText("Created");
         await expect(record.getByRole("button", { name: /Edit/ })).toBeVisible();
 

@@ -45,7 +45,7 @@ export function PlanCard({ plan, highlighted, busy, checkoutBusy, error, onBuy }
     const compareAt = plan.compareAtPrice && plan.price && Number(plan.compareAtPrice) > Number(plan.price) ? plan.compareAtPrice : null;
     const credit = Number(plan.upgradeCredit || 0);
     const disabled = busy || checkoutBusy || plan.owned || !plan.canBuy || !plan.purchasable;
-    const marketName = MARKETS.find((m) => m.currency === plan.currency)?.name ?? null;
+    const marketName = (MARKETS ?? []).find((m) => m.currency === plan.currency)?.name ?? null;
 
     return (
         <Card
@@ -107,7 +107,11 @@ export function PlanCard({ plan, highlighted, busy, checkoutBusy, error, onBuy }
                             No monthly or recurring payments.
                         </p>
                     </>
-                ) : null}
+                ) : (
+                    <p className="text-sm" style={{ color: secondaryText }}>
+                        Pricing for your country is coming soon.
+                    </p>
+                )}
             </div>
 
             {plan.offer && plan.canBuy && plan.purchasable ? <button type="button" onClick={onBuy} disabled={!!busy || !!checkoutBusy} className="mt-4 rounded-lg border border-[#cda851]/50 bg-[#cda851]/10 p-3 text-left text-sm" aria-label={`Apply ${plan.offer.couponCode} to ${plan.name}`}>

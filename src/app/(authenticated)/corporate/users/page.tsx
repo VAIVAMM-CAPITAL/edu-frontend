@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { AlertCircle, Search, UserPlus, Users } from "lucide-react";
+import { Search, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -14,6 +14,7 @@ import {
 import { OpsList, ResultCount, type OpsColumn } from "@/components/learning/ops-list";
 import { StatusPill } from "@/components/learning/status-pill";
 import { sentenceCaseEnum } from "@/components/learning/format";
+import { getQueryGate, QueryStatusPanel } from "@/components/ui/query-status-panel";
 import { useMyCompanyUsers } from "@/features/companies/hooks/use-companies";
 
 type UserRow = {
@@ -31,18 +32,24 @@ function displayName(user: UserRow) {
     return `${user.firstName || ""} ${user.lastName || ""}`.trim();
 }
 
+const PAGE_SIZE = 20;
+
 export default function CorporateUserManagementPage() {
     const [search, setSearch] = useState("");
+    const [page, setPage] = useState(1);
 
-    const { data: usersData, isLoading, isError, refetch } = useMyCompanyUsers({
+    const { data: usersData, status, fetchStatus, isFetching, refetch } = useMyCompanyUsers({
         filters: {
             search: search || undefined,
-            page: 1,
-            limit: 50,
+            page,
+            limit: PAGE_SIZE,
         },
     });
 
+    const gate = getQueryGate({ status, fetchStatus, hasData: !!usersData });
     const rows: UserRow[] = usersData?.data ?? [];
+    const total: number = usersData?.pagination?.total ?? rows.length;
+    const totalPages: number = Math.max(1, usersData?.pagination?.totalPages ?? 1);
 
     const columns: OpsColumn<UserRow>[] = [
         { key: "name", header: "Name", primary: true, cell: displayName },
@@ -86,34 +93,24 @@ export default function CorporateUserManagementPage() {
                             aria-label="Search users by name or email"
                             placeholder="Search users..."
                             value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setPage(1);
+                            }}
                             className="pl-9"
                         />
                     </div>
                 </Panel>
 
-                {isLoading ? (
+                {gate === "loading" ? (
                     <DataTableSkeleton columnCount={3} rowCount={10} />
-                ) : isError ? (
-                    <Panel className="p-8">
-                        <div role="alert" className="flex flex-col items-center gap-3 text-center">
-                            <AlertCircle className="h-8 w-8 text-[var(--ls-ink-quiet)]" aria-hidden="true" />
-                            <p className="text-sm font-medium text-[var(--ls-ink)]">
-                                Could not load company users
-                            </p>
-                            <p className="text-sm text-[var(--ls-ink-quiet)]">
-                                Check your connection and try again.
-                            </p>
-                            <Button variant="outline" size="sm" onClick={() => void refetch()}>
-                                Retry
-                            </Button>
-                        </div>
-                    </Panel>
+                ) : gate === "offline" || gate === "error" ? (
+                    <QueryStatusPanel gate={gate} noun="company users" onRetry={() => void refetch()} />
                 ) : (
                     <>
                         <ResultCount
                             isLoading={false}
-                            total={rows.length}
+                            total={total}
                             shown={rows.length}
                             noun="user"
                         />
@@ -149,6 +146,29 @@ export default function CorporateUserManagementPage() {
                                 )}
                             />
                         )}
+                        {totalPages > 1 ? (
+                            <nav aria-label="Company users pages" className="flex items-center justify-between gap-3">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={page <= 1 || isFetching}
+                                    onClick={() => setPage((current) => Math.max(1, current - 1))}
+                                >
+                                    Previous
+                                </Button>
+                                <span className="ls-nums text-sm text-[var(--ls-ink-quiet)]">
+                                    Page {page} of {totalPages}
+                                </span>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={page >= totalPages || isFetching}
+                                    onClick={() => setPage((current) => current + 1)}
+                                >
+                                    Next
+                                </Button>
+                            </nav>
+                        ) : null}
                     </>
                 )}
             </div>

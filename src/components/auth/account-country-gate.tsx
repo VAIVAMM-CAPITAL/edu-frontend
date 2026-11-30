@@ -49,7 +49,7 @@ export function AccountCountryGate({ children }: { children: React.ReactNode }) 
   if (privatePage && (!mounted || !isHydrated || !verified)) return null;
   if (!enabled || user?.country || staffRole) return <>{children}</>;
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
+    <main id="main-content" className="flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
       <form className="w-full max-w-md space-y-5 rounded-2xl border border-border bg-card p-6 shadow-sm" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
         <h1 className="text-2xl font-semibold">Choose your account country</h1>
         <p className="text-sm leading-relaxed text-muted-foreground">Your account was created before country selection was added. Choose once to set your prices and payment options. This country will be locked to your account.</p>

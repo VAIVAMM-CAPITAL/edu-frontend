@@ -22,12 +22,15 @@ test.describe("corporate", () => {
         ).toBeVisible();
 
         const totals = page.getByRole("region", { name: /Company totals/ });
-        await expect(totals).toContainText(String(ADMIN_USERS.length));
+        const tile = (label: string) => totals.locator("div").filter({ hasText: label }).last();
+        await expect(tile("Total users")).toContainText(String(ADMIN_USERS.length));
         // Fixture enrolments: one ACTIVE, one COMPLETED, one REVOKED.
-        await expect(totals).toContainText("Active enrolments");
-        await expect(totals).toContainText("Completed");
+        await expect(tile("Active enrolments")).toContainText("1");
+        await expect(tile("Completed")).toContainText("1");
         // Three distinct courses across those enrolments.
-        await expect(totals).toContainText("Courses assigned");
+        await expect(tile("Courses assigned")).toContainText(String(new Set(ADMIN_ENROLMENTS.map((e) => e.courseId)).size));
+        expect(api.requests.some((r) => r.startsWith("/companies/me/users") && r.includes("limit=1"))).toBe(true);
+        expect(api.requests.some((r) => r.startsWith("/enrollments?") && r.includes("status=ACTIVE") && r.includes("limit=1"))).toBe(true);
 
         expect(api.unmatched).toEqual([]);
     });
@@ -41,8 +44,8 @@ test.describe("corporate", () => {
         await expect(breakdown).toContainText("Completed");
     });
 
-    test("user list keeps roles, verification state and the manage action", async ({ page }) => {
-        await mockApi(page);
+    test("user list keeps roles and the manage action", async ({ page }) => {
+        const api = await mockApi(page);
         await page.goto("/corporate/users");
 
         await expect(
@@ -54,16 +57,15 @@ test.describe("corporate", () => {
 
         const verified = table.getByRole("row", { name: /Riya Kapoor/ });
         await expect(verified).toContainText("Instructor");
-        await expect(verified).toContainText("Active");
 
         const pending = table.getByRole("row", { name: /nameless@example.test/ });
         await expect(pending).toContainText("N/A");
-        await expect(pending).toContainText("Pending");
         await expect(pending.getByRole("button", { name: /Manage/ })).toBeVisible();
+        expect(api.requests.some((r) => r.startsWith("/companies/me/users") && r.includes("limit=20"))).toBe(true);
     });
 
     test("user list empty state keeps its add action", async ({ page }) => {
-        await mockApi(page, { users: usersResponse([]) });
+        await mockApi(page, { companyUsers: usersResponse([]) });
         await page.goto("/corporate/users");
 
         await expect(page.getByRole("heading", { name: "No users found" })).toBeVisible();

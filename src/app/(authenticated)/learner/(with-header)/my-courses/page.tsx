@@ -16,6 +16,7 @@ import {
     SectionHeading,
 } from "@/components/learning/learning-surface";
 import { StatusPill } from "@/components/learning/status-pill";
+import { getQueryGate, QueryStatusPanel } from "@/components/ui/query-status-panel";
 import { useEnrolmentLearningState, EnrolmentProgressMeter } from "@/components/learning/enrolment-progress";
 import { isVisibleLearningCourse } from "@/features/courses/catalogue-visibility";
 import { useEnrollments } from "@/features/enrollments/hooks/use-enrollments";
@@ -182,7 +183,7 @@ export default function MyCoursesPage() {
         setMounted(true);
     }, []);
 
-    const { data: enrollmentsData, isLoading, isError, refetch } = useEnrollments({
+    const { data: enrollmentsData, status, fetchStatus, refetch } = useEnrollments({
         enabled: isHydrated && !!user?.id,
         refetchOnMount: true,
         filters: {
@@ -193,6 +194,7 @@ export default function MyCoursesPage() {
         },
     });
 
+    const gate = getQueryGate({ status, fetchStatus, hasData: !!enrollmentsData });
     const pagination = enrollmentsData?.pagination;
     const enrolments = useMemo(() => (enrollmentsData?.data ?? []).filter(isVisibleLearningCourse), [enrollmentsData]);
 
@@ -269,7 +271,7 @@ export default function MyCoursesPage() {
                     )}
                 </div>
 
-                {isLoading ? (
+                {gate === "loading" ? (
                     <Panel>
                         <ul className="divide-y divide-[var(--ls-divider)]">
                             {Array.from({ length: 5 }).map((_, i) => (
@@ -284,24 +286,8 @@ export default function MyCoursesPage() {
                             ))}
                         </ul>
                     </Panel>
-                ) : isError ? (
-                    <Panel className="p-6">
-                        <div role="alert" className="flex flex-col items-center gap-3 text-center">
-                            <p className="text-sm font-medium text-[var(--ls-ink)]">
-                                Couldn't load your courses
-                            </p>
-                            <p className="text-sm text-[var(--ls-ink-quiet)]">
-                                Check your connection and try again.
-                            </p>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => void refetch()}
-                            >
-                                Retry
-                            </Button>
-                        </div>
-                    </Panel>
+                ) : gate === "offline" || gate === "error" ? (
+                    <QueryStatusPanel gate={gate} noun="your courses" onRetry={() => void refetch()} />
                 ) : visible.length === 0 ? (
                     <Panel>
                         <EmptyState

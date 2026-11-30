@@ -14,7 +14,7 @@ function load(file, modules = {}, globals = {}) {
         if (name === 'react/jsx-runtime') return require(name);
         if (name === '@/features/courses/module-story') return load('../src/features/courses/module-story.ts');
         if (name.endsWith('.module.css')) return { default: new Proxy({}, { get: (_, key) => String(key) }) };
-        if (name === '@/lib/market') return { formatMoney: (amount, currency) => `${currency} ${Number(amount).toFixed(2)}` };
+        if (name === '@/lib/market') return { MARKETS: [{ code: 'AE', currency: 'AED', name: 'United Arab Emirates' }], formatMoney: (amount, currency) => `${currency} ${Number(amount).toFixed(2)}` };
         if (name === '@/lib/utils') return { cn: (...values) => values.filter(Boolean).join(' ') };
         return new Proxy({}, { get: (_, key) => key === '__esModule' ? true : String(key) });
     } });
@@ -32,6 +32,12 @@ test('plan card itemises actual prior credit and the remaining one-time balance'
     assert.match(content, /AED 500\.00/);
     assert.match(content, /No monthly or recurring payments/);
     assert.match(content, /Upgrade now/);
+});
+test('a plan without a price for the market explains pricing is coming soon', () => {
+    const { PlanCard } = load('../src/features/plans/components/plan-card.tsx', { react: { useState: value => [value, () => {}] } });
+    const content = text(PlanCard({ plan: { ...upgrade, price: null, amountDue: null, upgradeCredit: null, purchasable: false }, highlighted: false, busy: false, error: null, onBuy() {} }));
+    assert.match(content, /Pricing for your country is coming soon\./);
+    assert.doesNotMatch(content, /One-time payment/);
 });
 test("King's Circle still gets an Elite upgrade action when no module cards remain", async () => {
     const requested = [], continued = [];
