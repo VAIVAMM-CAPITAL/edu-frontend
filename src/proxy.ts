@@ -53,6 +53,48 @@ const commonRoutes = [
     "/learner/courses",
     "/learner/plan-payment", // any authenticated role may purchase a plan
 ];
+/** The admin site is the "admin." host of the main site (admin.phantomking.in). */
+const ADMIN_HOST_PREFIX = "admin.";
+/** What the admin site serves; every other page belongs to the main site. */
+const adminSitePrefixes = ["/admin", "/instructor", ...publicRoutes, "/unauthorized", "/dashboard"];
+const isUnder = (pathname: string, prefixes: string[]) => prefixes.some((prefix) => pathname === prefix || pathname.startsWith(prefix + "/"));
+/** A host with a separate admin site: a real domain (not localhost, an IP or a vercel.app preview). */
+function hasAdminSite(hostname: string): boolean {
+    return hostname.includes(".") && !/^[\d.]+$/.test(hostname) && !hostname.endsWith(".vercel.app");
+}
+/**
+ * Admin pages live on admin.<site>, everything else on the main site. Returns the
+ * redirect to the right host, or null when the request is already on it.
+ */
+function hostRedirect(request: NextRequest): NextResponse | null {
+    const { pathname } = request.nextUrl;
+    const host = requestHost(request);
+    const hostname = host.replace(/:\d+$/, "");
+    if (!hasAdminSite(hostname)) return null;
+    const target = request.nextUrl.clone();
+    target.host = host;
+    if (hostname.startsWith(ADMIN_HOST_PREFIX)) {
+        if (pathname === "/") {
+            target.pathname = "/admin/dashboard";
+            return NextResponse.redirect(target);
+        }
+        if (isUnder(pathname, adminSitePrefixes)) return null;
+        target.host = host.slice(ADMIN_HOST_PREFIX.length);
+        return NextResponse.redirect(target);
+    }
+    if (!isUnder(pathname, ["/admin"])) return null;
+    target.host = ADMIN_HOST_PREFIX + host.replace(/^www\./, "");
+    return NextResponse.redirect(target);
+}
+/** The host the visitor asked for (Vercel passes it in x-forwarded-host). */
+function requestHost(request: NextRequest): string {
+    return (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? request.nextUrl.host).split(",")[0].trim();
+}
+/** The shared cookie domain the API uses for both sites (".phantomking.in"), if any. */
+function sharedCookieDomain(hostname: string): string | undefined {
+    if (!hasAdminSite(hostname)) return undefined;
+    return "." + hostname.replace(/^(admin|www)\./, "");
+}
 function decodeJwtPayload(token: string): {
     role?: string;
 } | null {
@@ -106,6 +148,10 @@ export function proxy(request: NextRequest) {
 }
 function route(request: NextRequest): NextResponse {
     const { pathname } = request.nextUrl;
+    if (!pathname.startsWith("/_next") && pathname !== "/manifest.json") {
+        const redirect = hostRedirect(request);
+        if (redirect) return redirect;
+    }
     // The sign-in form must always be reachable. Cookie presence or a decoded
     // JWT is not evidence that a database session is still active.
     if (authRoutes.some(path => pathname === path || pathname.startsWith(path + "/"))) {
@@ -116,7 +162,11 @@ function route(request: NextRequest): NextResponse {
         const fetchSite = request.headers.get("sec-fetch-site");
         const sameSite = !fetchSite || fetchSite === "same-origin" || fetchSite === "same-site" || fetchSite === "none";
         if (sameSite && ["session_revoked", "session_ended", "session_expired"].includes(request.nextUrl.searchParams.get("reason") ?? "")) {
-            for (const name of ["pk_at", "pk_rt", "pk_lock", "auth-token"]) response.cookies.set(name, "", { path: "/", maxAge: 0, httpOnly: name !== "auth-token", sameSite: "lax" });
+            const domain = sharedCookieDomain(requestHost(request).replace(/:\d+$/, ""));
+            for (const name of ["pk_at", "pk_rt", "pk_lock", "auth-token"]) {
+                response.cookies.set(name, "", { path: "/", maxAge: 0, httpOnly: name !== "auth-token", sameSite: "lax" });
+                if (domain && name !== "auth-token") response.headers.append("Set-Cookie", `${name}=; Path=/; Domain=${domain}; Max-Age=0; HttpOnly; SameSite=Lax; Secure`);
+            }
         }
         return response;
     }
