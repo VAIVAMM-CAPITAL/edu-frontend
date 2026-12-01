@@ -23,19 +23,24 @@ export function LessonEditorDialog({ open, onOpenChange, lessonId, courseId }: L
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [textContent, setTextContent] = useState("");
-    const [videoUrl, setVideoUrl] = useState("");
     const [duration, setDuration] = useState(0);
     const [questions, setQuestions] = useState<QuizQuestion[]>([]);
+    const [seededLessonId, setSeededLessonId] = useState<string | null>(null);
+    const [uploading, setUploading] = useState(false);
     const queryClient = useQueryClient();
     const { data: lesson, isLoading } = useLesson({ enabled: true, id: lessonId || undefined });
     const updateLessonMutation = useUpdateLesson();
     const updateQuizMutation = useUpdateQuizQuestions();
     useEffect(() => {
-        if (lesson) {
+        if (!lessonId)
+            setSeededLessonId(null);
+    }, [lessonId]);
+    useEffect(() => {
+        if (lesson && lesson.lessonId !== seededLessonId) {
+            setSeededLessonId(lesson.lessonId);
             setTitle(lesson.title);
             setDescription(lesson.description || "");
             setTextContent(lesson.textContent || "");
-            setVideoUrl(lesson.videoUrl || "");
             setDuration(lesson.duration || 0);
             if (lesson.questions) {
                 setQuestions(lesson.questions.map((q) => ({
@@ -50,7 +55,14 @@ export function LessonEditorDialog({ open, onOpenChange, lessonId, courseId }: L
                 setQuestions([]);
             }
         }
-    }, [lesson]);
+    }, [lesson, seededLessonId]);
+    const requestOpenChange = (next: boolean) => {
+        if (!next && uploading) {
+            toast.message("Wait for the video upload to finish before closing.");
+            return;
+        }
+        onOpenChange(next);
+    };
     const handleSave = async () => {
         if (!lessonId)
             return;
@@ -61,7 +73,6 @@ export function LessonEditorDialog({ open, onOpenChange, lessonId, courseId }: L
                     title,
                     description,
                     textContent: lesson?.type === "TEXT" ? textContent : undefined,
-                    videoUrl: lesson?.type === "VIDEO" ? videoUrl : undefined,
                     duration: lesson?.type === "VIDEO" ? duration : undefined,
                 },
             });
@@ -81,7 +92,7 @@ export function LessonEditorDialog({ open, onOpenChange, lessonId, courseId }: L
     };
     if (!lessonId)
         return null;
-    return (<Dialog open={open} onOpenChange={onOpenChange}>
+    return (<Dialog open={open} onOpenChange={requestOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col p-0 gap-0">
         <DialogHeader className="px-8 py-6 border-b bg-muted/40 backdrop-blur-md">
           <DialogTitle className="text-xl font-bold tracking-tight">Edit Lesson</DialogTitle>
@@ -113,16 +124,16 @@ export function LessonEditorDialog({ open, onOpenChange, lessonId, courseId }: L
                             <Label className="text-lg font-semibold">Video Content</Label>
                             <span className="text-xs uppercase tracking-wider text-muted-foreground font-medium">MP4 • MOV • WebM</span>
                          </div>
-                        <VideoUpload courseId={courseId} lessonId={lessonId} currentUrl={videoUrl} onUploadComplete={(url) => setVideoUrl(url)} onDurationChange={(d) => setDuration(d)}/>
+                        <VideoUpload lessonId={lessonId} hasVideo={!!lesson.bunnyVideoId} hasPendingVideo={!!lesson.pendingBunnyVideoId} status={lesson.status} onDurationChange={setDuration} onUploadingChange={setUploading}/>
                          <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-3">
                                  <Label className="text-muted-foreground">Duration (seconds)</Label>
                                  <Input type="number" value={duration} onChange={(e) => setDuration(parseInt(e.target.value) || 0)} className="h-11" placeholder="0"/>
                             </div>
                         </div>
-                        {lessonId && (lesson?.status === 'READY' || lesson?.status === 'PROCESSING') && (<div className="space-y-2 pt-4 border-t">
+                        {lesson.bunnyVideoId && lesson.status === "READY" && (<div className="space-y-2 pt-4 border-t">
                                 <Label className="text-base font-medium">Video Preview</Label>
-                                <SecureVideoPlayer lessonId={lessonId} showStatus={true} className="rounded-lg"/>
+                                <SecureVideoPlayer key={lesson.bunnyVideoId} lessonId={lessonId} className="rounded-lg"/>
                             </div>)}
                     </div>)}
 
@@ -142,8 +153,8 @@ export function LessonEditorDialog({ open, onOpenChange, lessonId, courseId }: L
             </div>)}
 
         <div className="p-6 border-t bg-muted/40 flex justify-end gap-3">
-            <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button onClick={handleSave} disabled={updateLessonMutation.isPending || updateQuizMutation.isPending}>
+            <Button variant="ghost" onClick={() => requestOpenChange(false)}>Cancel</Button>
+            <Button onClick={handleSave} disabled={uploading || updateLessonMutation.isPending || updateQuizMutation.isPending}>
                 {updateLessonMutation.isPending || updateQuizMutation.isPending ? "Saving..." : "Save Changes"}
             </Button>
         </div>

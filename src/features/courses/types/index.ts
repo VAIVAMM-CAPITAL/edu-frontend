@@ -54,7 +54,6 @@ export interface Lesson {
     title: string;
     description?: string | null;
     type?: "VIDEO" | "TEXT" | "QUIZ";
-    videoUrl?: string | null;
     resources?: {
         label: string;
         url: string;

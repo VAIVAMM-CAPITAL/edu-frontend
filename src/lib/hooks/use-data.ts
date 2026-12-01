@@ -6,7 +6,6 @@ import { Category } from '../api/services/categories';
 import { CourseProgress, UpdateProgressDto } from '../api/services/progress';
 import { CartItem, AddToCartDto } from '../api/services/cart';
 import { Enrollment, CreateEnrollmentDto } from '../api/services/enrollments';
-import { storageApi } from '../api/services/storage';
 interface UseCategoriesParams {
     enabled?: boolean;
 }
@@ -219,20 +218,3 @@ export const useCreateEnrollment = () => {
         },
     });
 };
-export function useGetUploadKey() {
-    return useMutation({
-        mutationFn: ({ type, fileName, courseId }: {
-            type: 'course' | 'profile' | 'lesson';
-            fileName?: string;
-            courseId?: string;
-        }) => storageApi.getUploadKey(type, fileName, courseId),
-    });
-}
-export function useUploadFile() {
-    return useMutation({
-        mutationFn: ({ file, key }: {
-            file: File;
-            key: string;
-        }) => storageApi.upload(file, key),
-    });
-}

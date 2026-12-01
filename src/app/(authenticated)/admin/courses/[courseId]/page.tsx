@@ -261,7 +261,7 @@ export default function AdminModulePage({ params }: { params: Promise<{ courseId
                         <DialogDescription>{previewVideo?.sectionTitle} · admin preview</DialogDescription>
                     </DialogHeader>
                     <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
-                        {previewVideo?.lessonId ? <SecureVideoPlayer lessonId={previewVideo.lessonId} showStatus /> : null}
+                        {previewVideo?.lessonId ? <SecureVideoPlayer lessonId={previewVideo.lessonId} /> : null}
                     </div>
                 </DialogContent>
             </Dialog>

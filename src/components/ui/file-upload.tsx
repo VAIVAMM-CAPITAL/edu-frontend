@@ -4,11 +4,11 @@ import { Loader2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { apiClient } from "@/lib/api/client";
-import axios from "axios";
+import { apiErrorMessage } from "@/lib/api/error-message";
 interface FileUploadProps {
     onUploadComplete: (key: string) => void;
     onFileSelect?: (file: File) => void;
-    folder?: string;
+    folder?: "courses" | "thumbnails";
     accept?: string;
     label?: string;
     className?: string;
@@ -25,94 +25,29 @@ export function FileUpload({ onUploadComplete, onFileSelect, folder = "courses",
         }
         setUploading(true);
         setProgress(0);
-        let progressInterval: NodeJS.Timeout | null = null;
-        let hasRealProgress = false;
-        let uploadUrl: string | undefined;
-        const cleanupInterval = () => {
-            if (progressInterval) {
-                clearInterval(progressInterval);
-                progressInterval = null;
-            }
-        };
         try {
+            const formData = new FormData();
+            formData.append("file", file);
+            formData.append("folder", folder);
             const { data } = await apiClient.post<{
-                url: string;
                 key: string;
-            }>("/files/storage/upload-url", {
-                contentType: file.type,
-                folder,
-            });
-            const { url, key } = data;
-            uploadUrl = url;
-            const fileSize = file.size;
-            const startProgressSimulation = () => {
-                if (progressInterval)
-                    return;
-                let simulatedProgress = 10;
-                progressInterval = setInterval(() => {
-                    if (!hasRealProgress && simulatedProgress < 90) {
-                        simulatedProgress += 5;
-                        setProgress(simulatedProgress);
-                    }
-                }, 200);
-            };
-            startProgressSimulation();
-            if (!url || !url.startsWith("http")) {
-                throw new Error("Invalid upload URL received from server");
-            }
-            await axios.put(url, file, {
-                headers: { "Content-Type": file.type },
+                url: string;
+            }>("/files/upload", formData, {
+                headers: { "Content-Type": "multipart/form-data" },
                 onUploadProgress: (progressEvent) => {
-                    hasRealProgress = true;
-                    cleanupInterval();
-                    let percentCompleted = 0;
-                    if (progressEvent.total && progressEvent.total > 0) {
-                        percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+                    const total = progressEvent.total || file.size;
+                    if (total > 0) {
+                        setProgress(Math.min(Math.round((progressEvent.loaded * 100) / total), 100));
                     }
-                    else if (fileSize > 0) {
-                        percentCompleted = Math.round((progressEvent.loaded * 100) / fileSize);
-                    }
-                    setProgress(Math.min(Math.max(percentCompleted, 0), 100));
                 },
-                timeout: 300000,
-                maxContentLength: Infinity,
-                maxBodyLength: Infinity,
-                validateStatus: (status) => status < 500,
             });
-            cleanupInterval();
             setProgress(100);
             toast.success("Upload successful");
-            onUploadComplete(key);
+            onUploadComplete(data.key);
         }
-        catch (error: any) {
-            cleanupInterval();
+        catch (error) {
             setProgress(0);
-            let errorMessage = "Upload failed";
-            if (error.code === "ERR_NETWORK" || error.message === "Network Error") {
-                errorMessage =
-                    "Network error. This is usually a CORS issue. Please check S3 bucket CORS configuration.";
-            }
-            else if (error.response) {
-                const status = error.response.status;
-                if (status === 403) {
-                    errorMessage =
-                        "Access denied. Presigned URL may have expired or S3 permissions are incorrect.";
-                }
-                else if (status === 400) {
-                    errorMessage =
-                        error.response.data?.message ||
-                            "Invalid request. Check file format and size.";
-                }
-                else {
-                    errorMessage =
-                        error.response.data?.message ||
-                            error.response.statusText ||
-                            error.message;
-                }
-            }
-            else
-                errorMessage = error.message || "Unknown error occurred";
-            toast.error(errorMessage);
+            toast.error(apiErrorMessage(error, "Upload failed"));
         }
         finally {
             setUploading(false);

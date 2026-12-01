@@ -8,6 +8,5 @@ export * from './services/users';
 export * from './services/enrollments';
 export * from './services/progress';
 export * from './services/analytics';
-export * from './services/storage';
 export * from './services/cart';
 export * from './services/companies';

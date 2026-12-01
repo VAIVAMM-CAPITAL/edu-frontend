@@ -11,7 +11,7 @@ const ContentSecurityPolicy = [
     "frame-src 'self' https://accounts.google.com https://checkout.razorpay.com https://iframe.mediadelivery.net https://player.mediadelivery.net https://www.tradingview-widget.com https://www.youtube.com https://www.youtube-nocookie.com https://js.stripe.com https://api.razorpay.com",
     "frame-ancestors 'self'",
     // /api/* is same-origin via Next.js rewrites; Razorpay/Google need direct connect.
-    "connect-src 'self' https://accounts.google.com https://*.razorpay.com https://*.amazonaws.com https://*.cloudfront.net https://*.bunnycdn.com https://video.bunnycdn.com https://vitals.vercel-insights.com wss:",
+    "connect-src 'self' https://accounts.google.com https://*.razorpay.com https://*.bunnycdn.com https://video.bunnycdn.com https://vitals.vercel-insights.com wss:",
     "media-src 'self' blob: https:",
     "worker-src 'self' blob:",
     "form-action 'self' https://checkout.razorpay.com https://api.razorpay.com https://checkout.stripe.com",
