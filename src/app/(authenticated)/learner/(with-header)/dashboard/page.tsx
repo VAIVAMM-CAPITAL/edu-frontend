@@ -46,7 +46,7 @@ export default function LearnerDashboardPage() {
     // labelled slices of the same unsorted list.
     const recentlyAdded = useMemo(() => {
         if (!allCourses?.data) return [];
-        return allCourses.data.filter(isVisibleLearningCourse)
+        return allCourses.data.filter(course => isVisibleLearningCourse(course))
             .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
             .slice(0, 10);
     }, [allCourses]);
