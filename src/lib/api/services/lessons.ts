@@ -52,7 +52,8 @@ export interface Lesson {
     title: string;
     description?: string;
     type: "VIDEO" | "TEXT" | "QUIZ";
-    videoUrl?: string;
+    bunnyVideoId?: string | null;
+    pendingBunnyVideoId?: string | null;
     textContent?: string;
     resources?: {
         label: string;
@@ -96,7 +97,6 @@ export interface CreateLessonDto {
 export interface UpdateLessonDto {
     title?: string;
     description?: string;
-    videoUrl?: string;
     textContent?: string;
     resources?: {
         label: string;

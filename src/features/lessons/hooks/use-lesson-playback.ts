@@ -4,10 +4,8 @@ import type { AxiosError } from "axios";
 import { apiClient } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/store/auth-store";
 interface PlaybackUrlResponse {
-    /** "bunny": play `embedUrl` in Bunny's player; "cloudfront": play the HLS `signedUrl`. */
-    provider?: "bunny" | "cloudfront";
-    embedUrl?: string | null;
-    signedUrl: string | null;
+    provider: "bunny";
+    embedUrl: string;
     expiresAt: string;
 }
 export interface PlaybackError {
@@ -32,7 +30,7 @@ export function useLessonPlaybackUrl(lessonId: string | null): UseLessonPlayback
                 throw { type: "unknown", message: "Lesson ID is required" } as PlaybackError;
             }
             try {
-                // Session cookie authorizes the request; the signed URL is short-lived.
+                // Session cookie authorizes the request; the embed URL is short-lived.
                 const { data } = await apiClient.get<PlaybackUrlResponse>(`/lessons/${lessonId}/play`);
                 return data;
             }

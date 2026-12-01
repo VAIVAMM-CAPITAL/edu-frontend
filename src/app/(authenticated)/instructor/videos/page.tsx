@@ -119,7 +119,7 @@ export default function InstructorVideosPage() {
             {videoLessons.map((video) => (<li key={video.lessonId}>
                 <Panel className="flex flex-col h-full overflow-hidden">
                   <div className="aspect-video w-full overflow-hidden border-b border-[var(--ls-divider)] relative bg-black">
-                    {video.status === "READY" ? (<SecureVideoPlayer lessonId={video.lessonId} className="w-full h-full" autoPlay={false} showStatus={true}/>) : (<div className="w-full h-full flex flex-col items-center justify-center text-white">
+                    {video.status === "READY" ? (<SecureVideoPlayer lessonId={video.lessonId} className="w-full h-full"/>) : (<div className="w-full h-full flex flex-col items-center justify-center text-white">
                         <Video aria-hidden="true" className="h-12 w-12 mb-2 text-zinc-400"/>
                         <p className="text-sm text-zinc-400">
                           {video.status === "PROCESSING"
@@ -199,7 +199,7 @@ export default function InstructorVideosPage() {
             </DialogDescription>
           </DialogHeader>
           {previewLessonId && (<div className="w-full aspect-video bg-black rounded-lg overflow-hidden">
-              <SecureVideoPlayer key={previewLessonId} lessonId={previewLessonId} autoPlay={true} showStatus={true}/>
+              <SecureVideoPlayer key={previewLessonId} lessonId={previewLessonId}/>
             </div>)}
         </DialogContent>
       </Dialog>

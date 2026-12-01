@@ -22,7 +22,6 @@ import { ModuleSuggestions } from "@/features/plans/components/module-suggestion
 import { certificateKeys, certificatesApi } from "@/features/certificates/certificates.api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
-import { EnhancedVideoPlayer } from "@/components/ui/enhanced-video-player";
 import { BunnyEmbedPlayer } from "@/components/ui/bunny-embed-player";
 import { PaidCourseResources } from "@/components/course/paid-course-resources";
 import { useLessonPlaybackUrl, usePinnedEmbedUrl } from "@/features/lessons/hooks/use-lesson-playback";
@@ -486,11 +485,7 @@ export default function CoursePlayerPage({ params, }: {
                           <span className="text-lg font-medium">{currentLesson.title}</span>
                         </button>) : isLoadingPlayback ? (<PageLoader variant="overlay" size="md" label="Loading video" delay={0} />) : embedUrl ? (<BunnyEmbedPlayer key={currentLesson.lessonId} src={withAutoplay(embedUrl)} className="w-full h-full" title={currentLesson.title} initialPosition={lessonProgress?.lastPosition || 0} onTimeUpdate={(currentTime, duration) => {
                         saveProgress(currentTime, duration);
-                    }} onPause={() => saveNow()} onEnded={() => { setEndedLessonId(currentLesson.lessonId); saveNow(); }}/>) : playbackData?.signedUrl ? (<EnhancedVideoPlayer protectedContent src={playbackData.signedUrl} className="w-full h-full" autoPlay={false} initialPosition={lessonProgress?.lastPosition || 0} title={currentLesson.title} onPause={() => saveNow()} onEnded={() => { setEndedLessonId(currentLesson.lessonId); saveNow(); }} onTimeUpdate={(currentTime, duration) => {
-                        saveProgress(currentTime, duration);
-                    }} onError={(error) => {
-                        toast.error(`Video playback error: ${error}`);
-                    }}/>) : playbackErrorType === "not_ready" ? (<div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-zinc-900"><Loader2 className="mb-4 h-10 w-10 animate-spin"/><h3 className="text-xl font-semibold">Video processing</h3><p className="mt-2 text-zinc-400">Bunny is preparing this video. Playback will refresh automatically.</p></div>) : playbackErrorType === "access_denied" ? (<div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-zinc-900">
+                    }} onPause={() => saveNow()} onEnded={() => { setEndedLessonId(currentLesson.lessonId); saveNow(); }}/>) : playbackErrorType === "not_ready" ? (<div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-zinc-900"><Loader2 className="mb-4 h-10 w-10 animate-spin"/><h3 className="text-xl font-semibold">Video processing</h3><p className="mt-2 text-zinc-400">Bunny is preparing this video. Playback will refresh automatically.</p></div>) : playbackErrorType === "access_denied" ? (<div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-zinc-900">
                           <Lock className="h-12 w-12 mb-4 text-yellow-500"/>
                           <h3 className="text-xl font-semibold">
                             Restricted Access

@@ -247,7 +247,6 @@ export default function AdminCourseReviewDetailPage() {
                                                             <div className="mt-2">
                                                                 <SecureVideoPlayer
                                                                     lessonId={lesson.lessonId}
-                                                                    showStatus
                                                                 />
                                                             </div>
                                                         ) : null}

@@ -75,7 +75,6 @@ export interface LessonInCourse {
     type: "VIDEO" | "TEXT" | "QUIZ";
     duration?: number;
     url?: string;
-    videoUrl?: string;
     textContent?: string;
     description?: string;
     questions?: QuizQuestionEntity[];
