@@ -17,6 +17,7 @@ const CREDENTIALS = {
     videoId: "vid-7",
     expires: 1893456000,
     signature: "sig-abc",
+    title: "Applied SQL for Analysts / Getting your bearings / Why SQL still wins",
 };
 const LESSON = {
     ...COURSE_SQL.sections[0].lessons[0],
@@ -91,6 +92,11 @@ test.describe("lesson video upload to Bunny", () => {
         expect(creation.headers["authorizationexpire"]).toBe(String(CREDENTIALS.expires));
         expect(creation.headers["videoid"]).toBe(CREDENTIALS.videoId);
         expect(creation.headers["libraryid"]).toBe(CREDENTIALS.libraryId);
+        const metadata = Object.fromEntries(creation.headers["upload-metadata"].split(",").map((pair) => {
+            const [key, value] = pair.trim().split(" ");
+            return [key, Buffer.from(value ?? "", "base64").toString("utf8")];
+        }));
+        expect(metadata.title).toBe(CREDENTIALS.title);
         expect(tus.some((request) => request.method === "PATCH")).toBe(true);
     });
 

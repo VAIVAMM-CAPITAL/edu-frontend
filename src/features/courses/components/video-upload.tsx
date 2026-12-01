@@ -15,6 +15,7 @@ interface BunnyUploadCredentials {
     videoId: string;
     expires: number;
     signature: string;
+    title: string;
 }
 interface BunnyUploadStatus {
     status: "NONE" | "UPLOADING" | "PROCESSING" | "READY" | "FAILED";
@@ -133,7 +134,7 @@ export function VideoUpload({ lessonId, hasVideo, hasPendingVideo, status, onDur
                     VideoId: data.videoId,
                     LibraryId: data.libraryId,
                 },
-                metadata: { filetype: file.type, title: file.name },
+                metadata: { filetype: file.type, title: data.title },
                 onProgress: (uploaded, total) => setUploadProgress(total > 0 ? Math.round((uploaded * 100) / total) : 0),
                 onSuccess: () => {
                     uploadRef.current = null;
