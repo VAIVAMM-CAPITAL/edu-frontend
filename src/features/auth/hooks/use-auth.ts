@@ -1,5 +1,5 @@
 "use client";
-import { startSecuritySession } from "@/lib/session-security";
+import { adoptIdleWindow, startSecuritySession } from "@/lib/session-security";
 import { safeReturnPath, readAuthReturn, clearAuthReturn } from "@/lib/auth-return";
 import { marketForCountry, writeMarketCookie } from "@/lib/market";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -25,6 +25,7 @@ export function useLogin() {
         onMutate: () => ({ returnPath: safeReturnPath(new URLSearchParams(window.location.search).get("redirect")) ?? readAuthReturn() }),
         onSuccess: (data, _variables, context) => {
             // The session cookies were set by the server (HTTP-only); keep only the profile.
+            adoptIdleWindow(data.idleTimeoutMs);
             startSecuritySession(data.user.id, data.user.email, data.sessionId, data.idleExpiresAt, true);
             setUser(data.user);
             if (data.user.country) writeMarketCookie(marketForCountry(data.user.country));

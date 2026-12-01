@@ -5,9 +5,9 @@ const FIRST = '11111111-1111-4111-8111-111111111111';
 const SECOND = '22222222-2222-4222-8222-222222222222';
 const KEY = 'pk-session-security:v1';
 const user = { id: 'strict-session-qa', firstName: 'QA', lastName: 'Learner', role: 'LEARNER', email: 'strict@example.com', country: 'GB', address: '12 Original Example Road', state: null, emailVerified: true };
-async function mockServer(context: BrowserContext, baseURL: string, now = Date.now()) {
-    const state = { profileUser: { ...user }, sid: FIRST, now, locked: false, revoked: false, failures: 0, reauth: 0, heartbeats: 0, locks: 0, failNextProfile: false, signedOut: false, profileGate: null as Promise<void> | null, writes: [] as Record<string, unknown>[] };
-    const profile = () => ({ ...state.profileUser, sessionId: state.sid, idleExpiresAt: new Date(state.now + 300000).toISOString() });
+async function mockServer(context: BrowserContext, baseURL: string, now = Date.now(), idleMs = 300000) {
+    const state = { profileUser: { ...user }, sid: FIRST, now, idleMs, locked: false, revoked: false, failures: 0, reauth: 0, heartbeats: 0, locks: 0, failNextProfile: false, signedOut: false, profileGate: null as Promise<void> | null, writes: [] as Record<string, unknown>[] };
+    const profile = () => ({ ...state.profileUser, sessionId: state.sid, idleExpiresAt: new Date(state.now + state.idleMs).toISOString(), idleTimeoutMs: state.idleMs });
     await context.addCookies([{ name: 'pk_at', value: testToken('LEARNER', user.id), url: baseURL }, { name: 'pk_lock', value: 'test-browser-proof', url: baseURL, httpOnly: true }]);
     await context.addInitScript(user => { if (!localStorage.getItem('auth-storage')) localStorage.setItem('auth-storage', JSON.stringify({ state: { user }, version: 0 })); }, user);
     await context.route('**/api/**', async route => {
@@ -18,7 +18,7 @@ async function mockServer(context: BrowserContext, baseURL: string, now = Date.n
         if (path === '/auth/login') {
             state.signedOut = false;
             state.sid = SECOND; state.locked = false; state.revoked = false;
-            return route.fulfill({ json: { user: state.profileUser, sessionId: state.sid, idleExpiresAt: new Date(state.now + 300000).toISOString() } });
+            return route.fulfill({ json: { user: state.profileUser, sessionId: state.sid, idleExpiresAt: new Date(state.now + state.idleMs).toISOString(), idleTimeoutMs: state.idleMs } });
         }
         if (path === '/auth/reauthenticate') {
             state.reauth++;
@@ -28,13 +28,13 @@ async function mockServer(context: BrowserContext, baseURL: string, now = Date.n
                 return route.fulfill({ status: 401, json: { code: 'SESSION_EXPIRED', message: 'Incorrect password.', attemptsRemaining: 5 - state.failures } });
             }
             state.sid = SECOND; state.locked = false;
-            return route.fulfill({ json: { user, sessionId: state.sid, idleExpiresAt: new Date(state.now + 300000).toISOString() } });
+            return route.fulfill({ json: { user, sessionId: state.sid, idleExpiresAt: new Date(state.now + state.idleMs).toISOString(), idleTimeoutMs: state.idleMs } });
         }
         if (path === '/auth/lock') { state.locks++; state.locked = true; return route.fulfill({ json: { locked: true, sessionId: state.sid } }); }
-        if (path === '/auth/lock-status') return route.fulfill({ json: { userId: user.id, email: user.email, sessionId: state.sid, locked: state.locked, idleExpiresAt: new Date(state.now + 300000).toISOString() } });
+        if (path === '/auth/lock-status') return route.fulfill({ json: { userId: user.id, email: user.email, sessionId: state.sid, locked: state.locked, idleExpiresAt: new Date(state.now + state.idleMs).toISOString(), idleTimeoutMs: state.idleMs } });
         if ((path === '/auth/me' || path === '/auth/refresh') && state.signedOut) return route.fulfill({ status: 401, json: { message: 'Unauthorized' } });
         if (path === '/auth/me' || path === '/auth/refresh') return state.locked ? expired() : route.fulfill({ json: profile() });
-        if (path === '/auth/heartbeat') { state.heartbeats++; return state.locked ? expired() : route.fulfill({ json: { sessionId: state.sid, idleExpiresAt: new Date(state.now + 300000).toISOString() } }); }
+        if (path === '/auth/heartbeat') { state.heartbeats++; return state.locked ? expired() : route.fulfill({ json: { sessionId: state.sid, idleExpiresAt: new Date(state.now + state.idleMs).toISOString(), idleTimeoutMs: state.idleMs } }); }
         // Like the real API: logging out ends the session until the next sign-in.
         if (path === '/auth/logout') { state.signedOut = true; return route.fulfill({ json: { success: true } }); }
         if (path === '/auth/profile') {
@@ -294,4 +294,36 @@ test('switching accounts in another tab redirects the old tab once without revok
     await expect(second).toHaveURL(/\/learner\/settings$/);
     await expect(second.getByRole('textbox', { name: 'Address', exact: true })).toHaveValue(server.profileUser.address);
     await expect(second.getByRole('alertdialog')).toHaveCount(0);
+});
+
+test('after a reload, an idle-locked session asks for the password instead of the sign-in form', async ({ context, baseURL }) => {
+    const server = await mockServer(context, baseURL!);
+    server.locked = true;
+    const page = await context.newPage();
+    await page.goto('/learner/settings');
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toBeVisible();
+    await expect(page).not.toHaveURL(/\/login/);
+    await dialog.getByLabel('Password', { exact: true }).fill('Correct-Pass1!');
+    await page.getByRole('button', { name: 'Reauthenticate' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('textbox', { name: 'Address', exact: true })).toHaveValue(user.address);
+    expect(server.reauth).toBe(1);
+});
+
+test('the idle lock follows the window the server sends (30 minutes here, not five)', async ({ context, baseURL }) => {
+    const epoch = new Date('2030-01-01T00:00:00Z');
+    const server = await mockServer(context, baseURL!, epoch.getTime(), 30 * 60_000);
+    const page = await context.newPage();
+    await page.clock.install({ time: epoch });
+    await page.goto('/learner/settings');
+    await expect(page.getByRole('textbox', { name: 'Address', exact: true })).toHaveValue(user.address);
+    await page.clock.setSystemTime(new Date(epoch.getTime() + 6 * 60_000));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    expect(server.locks).toBe(0);
+    server.now = epoch.getTime() + 30 * 60_000 + 1;
+    await page.clock.setSystemTime(new Date(server.now));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.getByRole('alertdialog')).toBeVisible();
 });
