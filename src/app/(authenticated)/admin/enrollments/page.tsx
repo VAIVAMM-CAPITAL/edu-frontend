@@ -28,6 +28,7 @@ import type { Enrollment } from "@/features/enrollments/types";
 import { useDebounce } from "@/hooks/use-debounce";
 import { cn } from "@/lib/utils";
 import { EditEnrollmentDialog } from "@/features/enrollments/components/edit-enrollment-dialog";
+import { BulkEnrollDialog } from "@/features/enrollments/components/bulk-enroll-dialog";
 
 function learnerName(enrollment: Enrollment) {
     if (!enrollment.user) return "N/A";
@@ -50,6 +51,7 @@ export default function EnrollmentManagementPage() {
     const limit = 20;
     const [editingEnrollment, setEditingEnrollment] = useState<Enrollment | null>(null);
     const [isEditOpen, setIsEditOpen] = useState(false);
+    const [bulkOpen, setBulkOpen] = useState(false);
 
     useEffect(() => {
         setMounted(true);
@@ -88,7 +90,9 @@ export default function EnrollmentManagementPage() {
             <LearningPageHeader
                 title="Enrolment management"
                 description="View and manage all course enrollments across the platform."
+                actions={<Button onClick={() => setBulkOpen(true)}>Enrol users</Button>}
             />
+            <BulkEnrollDialog open={bulkOpen} onOpenChange={setBulkOpen} />
 
             <div className="space-y-4">
                 <Panel className="p-4">

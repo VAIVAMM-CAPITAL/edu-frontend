@@ -53,7 +53,9 @@ test("home pop-up rolls through the plans, offers the coupon and expands to the 
     await expect(dialog.getByTestId("plan-choice-discount")).toHaveCSS("flex-shrink", "0");
     await expect(dialog.getByTestId("plan-benefits-table")).toContainText("Premium benefits");
     await expect(dialog.getByTestId("plan-benefits-table")).toContainText("Liquidity Concepts");
-    await expect(dialog).toContainText("Offer ends 4 December 2026.");
+    // The end date is shown in the visitor's own locale (as the browser formats it).
+    const ends = await page.evaluate(() => new Date("2026-12-04T00:00:00.000Z").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }));
+    await expect(dialog).toContainText(`Offer ends ${ends}.`);
     await expect(popup).toHaveCount(0); // the small card steps aside while the comparison is open
     await page.screenshot({ path: test.info().outputPath("phantom-plan-offer-dialog.png") });
 

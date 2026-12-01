@@ -254,7 +254,7 @@ export function PlanSuggestionPopup() {
                 <div className={styles.aura} aria-hidden="true" />
                 <div className="relative p-4">
                     <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#cda851]/40 bg-[#cda851]/10 px-2 py-0.5 text-[10.5px] font-medium text-[#8a6d2a] dark:text-[#e2c886]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#cda851]/40 bg-[#cda851]/10 px-2 py-0.5 text-[10.5px] font-medium text-[#79643f] dark:text-[#e2c886]">
                             <Sparkles className="h-3 w-3" aria-hidden="true" />
                             Picked for you
                         </span>

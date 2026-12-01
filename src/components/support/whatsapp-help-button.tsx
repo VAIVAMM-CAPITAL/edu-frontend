@@ -53,6 +53,8 @@ function WhatsAppGlyph() {
 /** Floating "chat with us on WhatsApp" button, bottom right, above the plan suggestion. */
 export function WhatsAppHelpButton() {
     const pathname = usePathname() ?? "";
+    const [origin, setOrigin] = useState(SITE_URL);
+    useEffect(() => setOrigin(window.location.origin), []);
     const hidden = isWhatsAppHelpHidden(pathname);
     const [bottom, setBottom] = useState(EDGE);
 
@@ -91,11 +93,11 @@ export function WhatsAppHelpButton() {
 
     if (hidden || !SUPPORT_WHATSAPP) return null;
 
-    // Same text on the server and in the browser, so hydration matches.
-    const href = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`Hi Phantom King, I need some help.\n(Page: ${SITE_URL}${pathname})`)}`;
+    // SITE_URL on the server and first render (hydration matches), then the address actually open in the browser.
+    const href = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`Hi Phantom King, I need some help.\n(Page: ${origin}${pathname})`)}`;
 
     return (
-        <div className="fixed right-4 z-40 transition-[bottom] duration-300 ease-out motion-reduce:transition-none print:hidden" style={{ bottom: `calc(${bottom}px + env(safe-area-inset-bottom, 0px))` }} data-testid="whatsapp-help">
+        <div role="region" aria-label="Help on WhatsApp" className="fixed right-4 z-40 transition-[bottom] duration-300 ease-out motion-reduce:transition-none print:hidden" style={{ bottom: `calc(${bottom}px + env(safe-area-inset-bottom, 0px))` }} data-testid="whatsapp-help">
             <InfoTooltip content="Questions about plans, payments or your access? Chat with our team on WhatsApp." side="left">
                 <a
                     href={href}

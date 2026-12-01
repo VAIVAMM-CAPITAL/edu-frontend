@@ -61,7 +61,7 @@ test("a coupon can be limited to chosen countries and one plan, and back to ever
     // The list says where it works: a short pill, the full names on hover.
     await expect(page.getByTestId("coupon-website-pill").first()).toContainText("All • AE, IN");
     await page.getByTestId("coupon-website-pill").first().hover();
-    await expect(page.getByRole("dialog").filter({ hasText: "India" })).toContainText("India");
+    await expect(page.getByRole("tooltip").filter({ hasText: "India" })).toContainText("India");
     await page.mouse.move(0, 0);
 
     // Back to every country, and every plan with one click.
