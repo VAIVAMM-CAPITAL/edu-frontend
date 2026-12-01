@@ -37,11 +37,12 @@ test("corporate enrolments no longer offer a 'coming soon' bulk enrol", async ({
 test("a platform admin enrols several people in one module", async ({ context, page, baseURL }) => {
     await signIn({ context, page, baseURL: baseURL!, role: "PLATFORM_ADMIN" });
     await mockApi(page);
-    await page.route(/\/api\/courses(\?|$)/, (route) => route.fulfill({ json: { data: [{ courseId: "course-sql", title: "Applied SQL for Analysts", status: "PUBLISHED" }], pagination: { page: 1, limit: 100, total: 1, totalPages: 1 } } }));
-    await page.route(/\/api\/users(\?|$)/, (route) => route.fulfill({ json: { data: [
+    await page.route(/\/api\/courses(\?|$)/, (route) => route.fulfill({ json: { data: [{ courseId: "course-sql", title: "Applied SQL for Analysts", status: "PUBLISHED" }, { courseId: "course-old", title: "Retired Module", status: "ARCHIVED" }], pagination: { page: 1, limit: 50, total: 2, totalPages: 1 } } }));
+    const userSearches: URLSearchParams[] = [];
+    await page.route(/\/api\/users(\?|$)/, (route) => (userSearches.push(new URL(route.request().url()).searchParams), route.fulfill({ json: { data: [
         { id: "u-1", email: "asha@acme.example", firstName: "Asha", lastName: "Rao", role: "LEARNER" },
         { id: "u-2", email: "ben@acme.example", firstName: "Ben", lastName: "Lee", role: "LEARNER" },
-    ], pagination: { page: 1, limit: 20, total: 2 } } }));
+    ], pagination: { page: 1, limit: 20, total: 2 } } })));
     let sent: unknown = null;
     await page.route(/\/api\/enrollments\/bulk$/, (route) => {
         sent = route.request().postDataJSON();
@@ -51,6 +52,7 @@ test("a platform admin enrols several people in one module", async ({ context, p
     await page.getByRole("button", { name: "Enrol users" }).click();
     const dialog = page.getByRole("dialog", { name: "Enrol users" });
     await dialog.getByRole("combobox", { name: "Module" }).click();
+    await expect(page.getByRole("option", { name: /Retired Module/ })).toHaveCount(0);
     await page.getByRole("option", { name: "Applied SQL for Analysts" }).click();
     await dialog.getByLabel("People").fill("acme");
     await dialog.getByRole("checkbox").nth(0).click();
@@ -59,4 +61,5 @@ test("a platform admin enrols several people in one module", async ({ context, p
     await dialog.getByRole("button", { name: "Enrol 2" }).click();
     await expect(page.getByText("2 people enrolled.")).toBeVisible();
     expect(sent).toEqual({ courseId: "course-sql", userIds: ["u-1", "u-2"] });
+    expect(userSearches.every((params) => params.get("role") === "LEARNER")).toBe(true);
 });

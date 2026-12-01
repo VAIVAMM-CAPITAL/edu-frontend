@@ -15,6 +15,8 @@ import { apiClient } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { queryKeys } from "@/lib/query-keys";
 
+const MODULE_PAGE = 50;
+
 type BulkResult = { success: number; failed: number; errors: Array<{ userId: string; error: string }> };
 
 /**
@@ -24,13 +26,15 @@ type BulkResult = { success: number; failed: number; errors: Array<{ userId: str
 export function BulkEnrollDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
     const queryClient = useQueryClient();
     const [courseId, setCourseId] = useState("");
+    const [moduleSearch, setModuleSearch] = useState("");
+    const debouncedModule = useDebounce(moduleSearch, 300);
     const [search, setSearch] = useState("");
     const debounced = useDebounce(search, 300);
     const [selected, setSelected] = useState<Map<string, string>>(new Map());
-    const courses = useCourses({ enabled: open, filters: { limit: 100 } });
-    const users = useUsers({ enabled: open && debounced.trim().length >= 2, filters: { search: debounced.trim(), limit: 20 } });
+    const courses = useCourses({ enabled: open, filters: { limit: MODULE_PAGE, search: debouncedModule.trim() || undefined } });
+    const users = useUsers({ enabled: open && debounced.trim().length >= 2, filters: { search: debounced.trim(), role: "LEARNER", limit: 20 } });
 
-    const reset = () => { setCourseId(""); setSearch(""); setSelected(new Map()); };
+    const reset = () => { setCourseId(""); setModuleSearch(""); setSearch(""); setSelected(new Map()); };
     const close = (value: boolean) => { if (!value) reset(); onOpenChange(value); };
     const toggle = (id: string, label: string) => setSelected((current) => {
         const next = new Map(current);
@@ -49,7 +53,8 @@ export function BulkEnrollDialog({ open, onOpenChange }: { open: boolean; onOpen
         onError: (error) => toast.error(apiErrorMessage(error, "Could not enrol these users. Please try again.")),
     });
 
-    const courseOptions = (courses.data?.data ?? []) as Array<{ courseId: string; title: string; status?: string }>;
+    const courseOptions = ((courses.data?.data ?? []) as Array<{ courseId: string; title: string; status?: string }>).filter((course) => course.status !== "ARCHIVED");
+    const moreModules = (courses.data?.pagination?.total ?? 0) > MODULE_PAGE;
     const people = users.data?.data ?? [];
 
     return (
@@ -62,6 +67,7 @@ export function BulkEnrollDialog({ open, onOpenChange }: { open: boolean; onOpen
                 <div className="space-y-4">
                     <div className="space-y-1.5">
                         <Label htmlFor="bulk-module">Module</Label>
+                        <Input aria-label="Search modules" placeholder="Search modules by title" value={moduleSearch} onChange={(event) => setModuleSearch(event.target.value)} />
                         <Select value={courseId} onValueChange={setCourseId}>
                             <SelectTrigger id="bulk-module" aria-label="Module"><SelectValue placeholder={courses.isLoading ? "Loading modules…" : "Choose a module"} /></SelectTrigger>
                             <SelectContent>
@@ -70,6 +76,7 @@ export function BulkEnrollDialog({ open, onOpenChange }: { open: boolean; onOpen
                                 ))}
                             </SelectContent>
                         </Select>
+                        {moreModules && <p className="text-xs text-muted-foreground">Showing the first {MODULE_PAGE} modules. Search to find others.</p>}
                     </div>
                     <div className="space-y-1.5">
                         <Label htmlFor="bulk-user-search">People</Label>
