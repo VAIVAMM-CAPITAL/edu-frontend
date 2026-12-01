@@ -90,7 +90,6 @@ export function VideoUpload({ currentUrl, onUploadComplete, onDurationChange, co
                 timeout: 300000,
                 maxContentLength: Infinity,
                 maxBodyLength: Infinity,
-                validateStatus: (status) => status < 500,
             });
             setProgress(100);
             toast.success("Video uploaded successfully");
