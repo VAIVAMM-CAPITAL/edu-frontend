@@ -21,6 +21,7 @@ export interface User {
 export interface LoginResponse {
     sessionId?: string;
     idleExpiresAt?: string;
+    idleTimeoutMs?: number;
     user: User;
     accessExpiresAt: string;
     sessionExpiresAt: string;

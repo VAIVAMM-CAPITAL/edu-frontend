@@ -1,5 +1,11 @@
 /** No tokens live here. These are display/idle coordinates shared by tabs; the API authorizes every request. */
+/** Idle window used until the server says otherwise (it sends idleTimeoutMs, from SESSION_IDLE_MINUTES). */
 export const IDLE_MS = 300_000;
+let idleMs = IDLE_MS;
+/** Adopt the server's idle window from any session payload. */
+export function adoptIdleWindow(ms: unknown) {
+    if (typeof ms === 'number' && Number.isFinite(ms) && ms >= 60_000) idleMs = ms;
+}
 export const SESSION_STORAGE_KEY = 'pk-session-security:v1';
 const CHANNEL = 'pk-session-security:v1';
 export type SecurityState = {
@@ -88,7 +94,7 @@ export function waitForSessionUnlock(): Promise<void> {
 export function startSecuritySession(userId: string, email: string, sessionId?: string | null, idleExpiresAt?: string, broadcast = false) {
     const stored = saved();
     if (!broadcast && stored?.userId === userId && stored.sessionId === sessionId && (stored.status === 'active' || stored.status === 'locked')) { publish({ ...stored, verified: true }); return; }
-    publish({ userId, email, sessionId: sessionId ?? null, expiresAt: idleExpiresAt && Number.isFinite(Date.parse(idleExpiresAt)) ? Date.parse(idleExpiresAt) : Date.now() + IDLE_MS, status: 'active', serverLocked: false, verified: true }, broadcast ? 'UNLOCK' : sessionId ? 'ACTIVITY' : undefined);
+    publish({ userId, email, sessionId: sessionId ?? null, expiresAt: idleExpiresAt && Number.isFinite(Date.parse(idleExpiresAt)) ? Date.parse(idleExpiresAt) : Date.now() + idleMs, status: 'active', serverLocked: false, verified: true }, broadcast ? 'UNLOCK' : sessionId ? 'ACTIVITY' : undefined);
     if (broadcast) settle(true);
 }
 async function verifySharedUnlock() {
@@ -96,10 +102,11 @@ async function verifySharedUnlock() {
         const response = await raw('me');
         if (await sessionFailure(response) || !response.ok) return;
         const user = await response.json();
+        adoptIdleWindow(user.idleTimeoutMs);
         if (securitySnapshot().status === 'revoked' || securitySnapshot().status === 'signed_out') return;
         if (state.userId && user.id !== state.userId) { sessionRevoked('Another account signed in in this browser. Please reopen your account.', false, 'account_changed'); return; }
         if (state.status === 'locked' && state.sessionId === user.sessionId) return;
-        publish({ userId: user.id, email: user.email, sessionId: user.sessionId, expiresAt: Number.isFinite(Date.parse(user.idleExpiresAt)) ? Date.parse(user.idleExpiresAt) : Date.now() + IDLE_MS, status: 'active', serverLocked: false, verified: true });
+        publish({ userId: user.id, email: user.email, sessionId: user.sessionId, expiresAt: Number.isFinite(Date.parse(user.idleExpiresAt)) ? Date.parse(user.idleExpiresAt) : Date.now() + idleMs, status: 'active', serverLocked: false, verified: true });
         settle(true);
         window.dispatchEvent(new CustomEvent('pk-session-user', { detail: user }));
     } catch { /* Do not unlock without a successful server check. */ }
@@ -132,7 +139,7 @@ export function connectSecurityTabs() {
 export function recordSessionActivity() {
     if (!state.userId || state.status !== 'active') return false;
     if (Date.now() >= state.expiresAt) { void lockSession(); return false; }
-    publish({ ...state, expiresAt: Date.now() + IDLE_MS }, 'ACTIVITY');
+    publish({ ...state, expiresAt: Date.now() + idleMs }, 'ACTIVITY');
     return true;
 }
 export async function sendSessionHeartbeat() {
@@ -149,6 +156,7 @@ export async function sendSessionHeartbeat() {
             if (state.sessionId !== sessionId || state.status !== 'active') return;
             if (await sessionFailure(response) || !response.ok) return;
             const data = await response.json();
+            adoptIdleWindow(data.idleTimeoutMs);
             if (sessionId && data.sessionId !== sessionId) { sessionRevoked(); return; }
             publish({ ...state, sessionId: data.sessionId, expiresAt: Math.max(state.expiresAt, Number.isFinite(Date.parse(data.idleExpiresAt)) ? Date.parse(data.idleExpiresAt) : state.expiresAt) }, 'ACTIVITY');
         } catch { /* The absolute deadline still expires offline. */ }
@@ -179,6 +187,7 @@ export async function unlockSession(password: string) {
             if (data.code === 'SESSION_REVOKED') sessionRevoked(data.message);
             throw new Error(data.attemptsRemaining === undefined ? data.message ?? 'Could not unlock your session.' : `${data.message} ${data.attemptsRemaining} attempts remaining.`);
         }
+        adoptIdleWindow(data.idleTimeoutMs);
         startSecuritySession(data.user.id, data.user.email, data.sessionId, data.idleExpiresAt, true);
         return data.user;
     });
@@ -201,6 +210,7 @@ async function checkSession() {
         if (securitySnapshot().status === 'revoked' || securitySnapshot().status === 'signed_out') return null;
         if (response.ok) {
             const user = await response.json();
+            adoptIdleWindow(user.idleTimeoutMs);
             if (state.verified && state.userId && user.id !== state.userId) {
                 sessionRevoked('A different account signed in in this browser.', false, 'account_changed'); return null;
             }
@@ -210,13 +220,15 @@ async function checkSession() {
         }
         const error = await response.clone().json().catch(() => ({}));
         if (error.code === 'SESSION_REVOKED') { sessionRevoked(error.message); return null; }
-        // Inline unlock is for an already verified page, never an entry into a
-        // dashboard from another browser, missing cookies or stale localStorage.
-        if (state.verified && error.code === 'SESSION_EXPIRED') {
+        // An idle-locked session opens the password unlock, also after a reload or in a
+        // new tab: lock-status only answers this browser's own HTTP-only lock proof, so
+        // another browser, missing cookies or stale localStorage still go to sign-in.
+        if (error.code === 'SESSION_EXPIRED') {
             const proof = await raw('lock-status');
             if (proof.ok) {
                 const locked = await proof.json();
-                if (locked.userId !== state.userId) { sessionRevoked('Account changed.', false, 'account_changed'); return null; }
+                adoptIdleWindow(locked.idleTimeoutMs);
+                if (state.userId && locked.userId !== state.userId) { sessionRevoked('Account changed.', false, 'account_changed'); return null; }
                 publish({ userId: locked.userId, email: locked.email, sessionId: locked.sessionId, expiresAt: Date.parse(locked.idleExpiresAt), status: 'locked', serverLocked: locked.locked, verified: true }, 'LOCK');
                 void lockSession(); return null;
             }
