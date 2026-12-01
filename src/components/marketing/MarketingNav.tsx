@@ -70,12 +70,13 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
 
   return (
     <>
-      <Link
-        href="/#chapter-gate"
+      {/* Every page using this nav has <main id="main">: the link skips to it on the same page. */}
+      <a
+        href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-md focus:bg-[var(--gold)] focus:px-3 focus:py-2 focus:text-[var(--ink)]"
       >
         Skip to content
-      </Link>
+      </a>
 
       <nav
         className="fixed inset-x-0 top-0 z-50 border-b"
@@ -112,7 +113,7 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
             <Link
               href="/"
               className="inline-flex shrink-0 items-center bg-transparent"
-              aria-label="Phantom King home"
+              aria-label="Phantom King Global Trading Intelligence, home"
             >
               <BrandLogo collapseOnMobile compactTagline priority />
             </Link>

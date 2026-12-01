@@ -30,14 +30,14 @@ const TOPICS = [
 export function ContactPage() {
   return (
     <MarketingPageShell>
-      <main className="relative pt-28 pb-20 md:pt-36 lg:pt-44">
+      <main id="main" tabIndex={-1} className="relative pt-28 pb-20 md:pt-36 lg:pt-44">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <PageHeader
             eyebrow="Contact & Support"
             title={
               <>
                 Talk to{" "}
-                <em className="italic text-[var(--gold)]">Phantom King</em>
+                <em className="italic text-[var(--gold-dark)]">Phantom King</em>
               </>
             }
             description="Support for learners, general enquiries, and a clear route for complaints and corrections."

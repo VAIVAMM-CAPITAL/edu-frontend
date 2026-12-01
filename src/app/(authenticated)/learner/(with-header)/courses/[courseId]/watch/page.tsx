@@ -44,8 +44,10 @@ export default function CoursePlayerPage({ params, }: {
         courseId: string;
     }>;
 }) {
-    const { courseId } = use(params);
-    const { data: course, isLoading } = useCourse({ enabled: true, courseId });
+    const { courseId: courseRef } = use(params);
+    const { data: course, isLoading } = useCourse({ enabled: true, courseId: courseRef });
+    // The address may carry the slug; access, progress and certificates use the course id.
+    const courseId = course?.courseId ?? courseRef;
     const updateProgress = useUpdateProgress();
     const { user } = useAuthStore();
     const canTrackProgress = canTrackCourseProgress(course, user);

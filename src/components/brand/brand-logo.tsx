@@ -48,6 +48,8 @@ export function BrandLogo({
           <strong className={cn("font-sans font-extrabold tracking-[0.125em]", s.name)}>
             PHANTOM KING
           </strong>
+          {/* A real space between the two lines, so assistive tech reads "… KING GLOBAL …" (grid hides it visually). */}
+          {" "}
           <small className={cn("mt-[3px] font-sans font-semibold tracking-[0.11em] opacity-70", s.tag, compactTagline && "hidden min-[1440px]:block")}>
             GLOBAL TRADING INTELLIGENCE
           </small>

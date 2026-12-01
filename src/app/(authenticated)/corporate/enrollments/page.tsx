@@ -1,8 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { BookOpen, Plus, Search } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { BookOpen, Search } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -90,20 +88,8 @@ export default function BulkEnrollmentPage() {
         <LearningSurface width="wide">
             <LearningPageHeader
                 eyebrow="Corporate"
-                title="Bulk enrolment"
-                description="Enroll multiple users to courses at once using CSV upload or manual selection."
-                actions={
-                    <Button
-                        onClick={() => {
-                            toast.info(
-                                "Bulk enrollment feature coming soon. You'll be able to enroll multiple users via CSV upload.",
-                            );
-                        }}
-                    >
-                        <Plus aria-hidden="true" className="mr-2 h-4 w-4" />
-                        Bulk Enroll
-                    </Button>
-                }
+                title="Company enrolments"
+                description="Modules your staff are enrolled in. To enrol staff in a module, contact Phantom King and our team will set it up."
             />
 
             <div className="space-y-4">
@@ -167,21 +153,6 @@ export default function BulkEnrollmentPage() {
                         columns={columns}
                         rows={rows}
                         getRowKey={(enrollment) => enrollment.enrollmentId}
-                        renderActions={(enrollment) => (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="w-full sm:w-auto"
-                                onClick={() => {
-                                    toast.info(
-                                        `Enrollment management for ${enrollment.enrollmentId}: feature coming soon`,
-                                    );
-                                }}
-                            >
-                                Manage
-                                <span className="sr-only"> {learnerName(enrollment)}</span>
-                            </Button>
-                        )}
                     />
                 )}
             </div>

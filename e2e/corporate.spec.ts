@@ -77,7 +77,7 @@ test.describe("corporate", () => {
         await page.goto("/corporate/enrollments");
 
         await expect(
-            page.getByRole("heading", { name: "Bulk enrolment", level: 1 }),
+            page.getByRole("heading", { name: "Company enrolments", level: 1 }),
         ).toBeVisible();
 
         const table = page.getByRole("table");
@@ -143,7 +143,7 @@ test.describe("corporate", () => {
         await expect(page.getByText("Company name is required")).toBeVisible();
     });
 
-    test("enrolment list swaps to records at 320px with Manage reachable", async ({ page }) => {
+    test("enrolment list swaps to records at 320px (read-only: staff are enrolled by Phantom King)", async ({ page }) => {
         await mockApi(page, { enrollments: adminEnrolmentsResponse() });
         await page.setViewportSize({ width: 320, height: 720 });
         await page.goto("/corporate/enrollments");
@@ -151,7 +151,8 @@ test.describe("corporate", () => {
         await expect(page.getByRole("table")).toBeHidden();
         const record = page.getByRole("listitem").filter({ hasText: "Lee Learner" });
         await expect(record).toHaveCount(1);
-        await expect(record.getByRole("button", { name: /Manage/ })).toBeVisible();
+        await expect(record).toBeVisible();
+        await expect(record.getByRole("button", { name: /Manage/ })).toHaveCount(0);
 
         const overflow = await page.evaluate(
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

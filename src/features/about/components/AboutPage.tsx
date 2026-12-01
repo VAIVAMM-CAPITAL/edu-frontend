@@ -16,14 +16,14 @@ import {
 export function AboutPage() {
   return (
     <MarketingPageShell>
-      <main className="relative pt-28 pb-20 md:pt-36 lg:pt-44">
+      <main id="main" tabIndex={-1} className="relative pt-28 pb-20 md:pt-36 lg:pt-44">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <PageHeader
             eyebrow="About"
             title={
               <>
                 Intelligence over emotion.{" "}
-                <em className="italic text-[var(--gold)]">Strategy over speculation.</em>
+                <em className="italic text-[var(--gold-dark)]">Strategy over speculation.</em>
               </>
             }
             description="Phantom King is an international financial markets education, research and trading technology platform for ambitious traders, investors and market enthusiasts."

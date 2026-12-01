@@ -12,7 +12,7 @@ export default function CoursesPage() {
   return (
     <div className="primeLanding min-h-screen pt-24">
       <TopNav />
-      <main>
+      <main id="main" tabIndex={-1}>
         <PublishedCourseGroups />
       </main>
       <Footer />

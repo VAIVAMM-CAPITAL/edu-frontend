@@ -17,7 +17,7 @@ import {
 } from "@/components/learning/learning-surface";
 import { StatusPill } from "@/components/learning/status-pill";
 import { useEnrolmentLearningState, EnrolmentProgressMeter } from "@/components/learning/enrolment-progress";
-import { isVisibleLearningCourse } from "@/features/courses/catalogue-visibility";
+import { isListedEnrolment } from "@/features/courses/catalogue-visibility";
 import { useEnrollments } from "@/features/enrollments/hooks/use-enrollments";
 import { useAuthStore } from "@/lib/store/auth-store";
 import type { Enrollment } from "@/features/enrollments/types";
@@ -194,7 +194,7 @@ export default function MyCoursesPage() {
     });
 
     const pagination = enrollmentsData?.pagination;
-    const enrolments = useMemo(() => (enrollmentsData?.data ?? []).filter(isVisibleLearningCourse), [enrollmentsData]);
+    const enrolments = useMemo(() => (enrollmentsData?.data ?? []).filter(isListedEnrolment), [enrollmentsData]);
 
     const visible = useMemo(() => {
         if (!search) return enrolments;

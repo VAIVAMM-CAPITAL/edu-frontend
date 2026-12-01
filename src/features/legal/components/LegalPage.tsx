@@ -17,7 +17,7 @@ type LegalPageProps = {
 export function LegalPage({ eyebrow, title, description, sections }: LegalPageProps) {
   return (
     <MarketingPageShell>
-      <main className="relative pt-28 pb-20 md:pt-36 lg:pt-44">
+      <main id="main" tabIndex={-1} className="relative pt-28 pb-20 md:pt-36 lg:pt-44">
         <div className="mx-auto max-w-4xl px-6 lg:px-8">
           <PageHeader eyebrow={eyebrow} title={title} description={description} />
 

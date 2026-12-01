@@ -8,3 +8,13 @@ export function isVisibleLearningCourse(course: CatalogueCourse & { courseId: st
         && content.status !== "ARCHIVED" && content.status !== "DRAFT"
         && content.availableVideoCount !== 0 && content.videoCount !== 0;
 }
+
+/**
+ * A learner's own enrolment stays listed in "My courses" even before its videos are
+ * uploaded (the card then offers the curriculum). Only withdrawn, archived or draft
+ * modules are left out, as in the catalogue.
+ */
+export function isListedEnrolment(enrolment: { courseId: string; course?: CatalogueCourse | null }): boolean {
+    const content = enrolment.course ?? {};
+    return !WITHDRAWN_COURSE_IDS.has(enrolment.courseId) && content.status !== "ARCHIVED" && content.status !== "DRAFT";
+}
