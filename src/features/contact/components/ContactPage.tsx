@@ -37,7 +37,7 @@ export function ContactPage() {
             title={
               <>
                 Talk to{" "}
-                <em className="italic text-[var(--gold)]">Phantom King</em>
+                <em className="italic text-[var(--gold-dark)]">Phantom King</em>
               </>
             }
             description="Support for learners, general enquiries, and a clear route for complaints and corrections."

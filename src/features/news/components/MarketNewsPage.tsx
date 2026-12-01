@@ -48,7 +48,7 @@ function StoryCard({ story, rank, now }: { story: NewsStory; rank: number; now: 
                         {timeAgo(story.publishedAt, now)}
                     </time>
                 </div>
-                <span aria-hidden="true" className="display mt-5 text-sm text-[var(--gold)]">{String(rank).padStart(2, "0")}</span>
+                <span aria-hidden="true" className="display mt-5 text-sm text-[var(--gold-dark)]">{String(rank).padStart(2, "0")}</span>
                 <h2 className="display mt-1 text-xl text-[var(--text-primary)] sm:text-[1.35rem]" style={{ lineHeight: 1.28 }}>{story.title}</h2>
                 {story.summary ? <p className="mb-6 mt-3 line-clamp-4 text-sm leading-relaxed text-[var(--text-secondary)]">{story.summary}</p> : <span className="mb-6" />}
                 <span className="mt-auto flex items-center gap-1.5 border-t border-[var(--fog)] pt-4 text-sm font-medium text-[var(--text-primary)]">
@@ -107,7 +107,7 @@ export function MarketNewsPage() {
                 <div className="mx-auto max-w-7xl px-6 lg:px-8">
                     <PageHeader
                         eyebrow="Market news"
-                        title={<>The three stories <em className="italic text-[var(--gold)]">moving markets now.</em></>}
+                        title={<>The three stories <em className="italic text-[var(--gold-dark)]">moving markets now.</em></>}
                         description="A short, curated read from leading forex and macro publishers, refreshed through the day. Each story opens on the publisher's site."
                     />
 

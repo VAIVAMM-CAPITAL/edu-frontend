@@ -24,7 +24,8 @@ test.describe("WhatsApp help button", () => {
         await expect(link).toBeVisible();
         const href = await link.getAttribute("href");
         expect(href?.startsWith(`${WHATSAPP}?text=`)).toBe(true);
-        expect(decodeURIComponent(href!.split("text=")[1])).toContain("/about");
+        // The page address is the one actually open (never a localhost default on the live site).
+        await expect.poll(async () => decodeURIComponent((await link.getAttribute("href"))!.split("text=")[1])).toContain(`(Page: ${new URL(page.url()).origin}/about)`);
         await expect(link).toHaveAttribute("target", "_blank");
     });
 
