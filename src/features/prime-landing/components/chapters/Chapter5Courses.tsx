@@ -10,14 +10,17 @@ import { LibraryModuleCard } from "@/features/courses/components/library-module-
 import { useScrollStore } from "@/features/prime-landing/components/providers/ScrollStore";
 import { Eyebrow } from "@/features/prime-landing/components/ui/Eyebrow";
 import { useVideoLibrary } from "@/features/courses/video-library.api";
+import { isVisibleLearningCourse } from "@/features/courses/catalogue-visibility";
 
-/** Course previews: every module with videos, linking to the full video library. */
+/** Course previews: every published module, those with videos first, linking to the full catalogue. */
 export function Chapter5Courses() {
   const reduceMotion = useReducedMotion();
   const setChapter = useScrollStore((s) => s.setChapter);
-  const { data, isLoading, isError, refetch } = useVideoLibrary();
+  const { data, isLoading, isError, refetch } = useVideoLibrary({ includeUpcoming: true });
   const modules = useMemo(
-    () => [...(data?.data ?? [])].sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true })),
+    () => (data?.data ?? [])
+      .filter((module) => isVisibleLearningCourse(module, { allowUpcoming: true }))
+      .sort((a, b) => Number(b.videoCount > 0) - Number(a.videoCount > 0) || a.title.localeCompare(b.title, undefined, { numeric: true })),
     [data],
   );
 

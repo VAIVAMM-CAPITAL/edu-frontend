@@ -11,7 +11,7 @@ export function scopeLibraryToPlan(modules: LibraryModule[], plan?: Pick<Plan, "
             !plan || plan.includesAllModules || (allowed ? allowed.has(section.sectionId) : included?.complete !== false)
         ));
         const videos = sections.flatMap(section => section.videos);
-        if (!videos.length) return [];
+        if (!videos.length) return plan ? [] : [module];
         return [{ ...module, sections, videoCount: videos.length, duration: videos.reduce((sum, video) => sum + (video.duration ?? 0), 0) }];
     });
 }

@@ -46,13 +46,16 @@ export interface VideoLibraryResponse {
     totalVideos: number;
 }
 
-/** Every module with videos (GET /courses/video-library), priced for the visitor's country. */
-export function useVideoLibrary() {
+/**
+ * Every module with videos (GET /courses/video-library), priced for the visitor's country.
+ * includeUpcoming also lists published modules whose videos are not ready yet (videoCount 0).
+ */
+export function useVideoLibrary({ includeUpcoming = false }: { includeUpcoming?: boolean } = {}) {
     // Prices and ownership depend on who is asking.
     const actor = useAuthStore((state) => (state.user ? `${state.user.id}:${state.user.country ?? "unset"}` : "anonymous"));
     return useQuery({
-        queryKey: ["courses", "video-library", actor],
-        queryFn: async () => (await axiosGet<VideoLibraryResponse>("courses/video-library")).data,
+        queryKey: ["courses", "video-library", actor, includeUpcoming],
+        queryFn: async () => (await axiosGet<VideoLibraryResponse>("courses/video-library", includeUpcoming ? { includeUpcoming: true } : undefined)).data,
         staleTime: 30000,
         refetchOnWindowFocus: true,
     });

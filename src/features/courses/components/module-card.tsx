@@ -43,6 +43,7 @@ export function ModuleCard({ module, place = "public", featured = false, intent 
     const actionLabel = continuing ? (intent === "continue" ? "Continue learning" : "Open module") : module.hasSectionAccess ? "View your submodules" : module.hasAccess && !playable ? "View curriculum" : "View module";
     const href = continuing ? `/learner/courses/${id}/watch` : `${place === "learner" ? "/learner" : ""}/courses/${id}`;
     const titleId = useId();
+    const upcoming = module.videoCount === 0 && !module.hasAccess;
 
     return (
         <article className={cn(styles.card, featured && styles.featured)} aria-labelledby={titleId} title={module.hasAccess || module.isPurchased ? PURCHASED_MODULE_MESSAGE : undefined} data-testid="module-card" data-theme={story.theme}>
@@ -55,7 +56,7 @@ export function ModuleCard({ module, place = "public", featured = false, intent 
                         <ModuleArtwork theme={story.theme} />
                     </div>
                 )}
-                <span className={styles.mediaLabel}><PlayCircle size={14} aria-hidden="true" />{featured ? "Featured module" : mediaLabel}</span>
+                <span className={styles.mediaLabel}><PlayCircle size={14} aria-hidden="true" />{upcoming ? "Coming soon" : featured ? "Featured module" : mediaLabel}</span>
                 {module.hasSectionAccess && !module.hasAccess && <PurchasedModuleBadge partial className={styles.purchased} />}
             </div>
             <div className={styles.body}>
@@ -70,8 +71,8 @@ export function ModuleCard({ module, place = "public", featured = false, intent 
             </div>
             <div className={styles.footer}>
                 <div className={styles.price}>
-                    {planName ? <span className={styles.priceLabel}>Included with {planName}</span> : (module.hasAccess || intent === "continue") && !module.isPurchased ? <PurchasedModuleBadge /> : <CoursePrice course={module} priceClassName={styles.priceAmount} className={styles.priceLabel} />}
-                    {!planName && !module.hasAccess && intent !== "continue" && module.purchasable !== false && module.price !== null && <span className={styles.paymentNote}>One-time payment</span>}
+                    {upcoming ? <span className={styles.priceLabel}>Videos coming soon</span> : planName ? <span className={styles.priceLabel}>Included with {planName}</span> : (module.hasAccess || intent === "continue") && !module.isPurchased ? <PurchasedModuleBadge /> : <CoursePrice course={module} priceClassName={styles.priceAmount} className={styles.priceLabel} />}
+                    {!upcoming && !planName && !module.hasAccess && intent !== "continue" && module.purchasable !== false && module.price !== null && <span className={styles.paymentNote}>One-time payment</span>}
                 </div>
                 <Link href={href} className={styles.action} aria-label={`${actionLabel}: ${module.title}`}>
                     {actionLabel}<ArrowRight size={15} aria-hidden="true" />

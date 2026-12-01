@@ -63,7 +63,7 @@ function filterModules(modules: LibraryModule[], search: string, categoryId?: st
                     .filter((section) => section.videos.length),
             };
         })
-        .filter((module) => module.sections.length)
+        .filter((module) => module.sections.length || (module.videoCount === 0 && (!term || module.title.toLowerCase().includes(term))))
         // Same order as the folders: by name.
         .sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: "base" }));
 }
@@ -86,10 +86,10 @@ function Chevron({ open, className }: { open: boolean; className?: string }) {
  */
 export function VideoLibrary({ place, search = "", categoryId, plan, className }: { place: VideoLibraryPlace; search?: string; categoryId?: string; plan?: Plan | null; className?: string }) {
     const t = TONES[place === "public" ? "public" : "signedIn"];
-    const { data, isLoading, isError, refetch } = useVideoLibrary();
+    const { data, isLoading, isError, refetch } = useVideoLibrary({ includeUpcoming: place === "public" });
     const [view, setView] = useState<"cards" | "curriculum">(place === "admin" ? "curriculum" : "cards");
     const [open, setOpen] = useState<Set<string>>(new Set());
-    const scopedModules = useMemo(() => scopeLibraryToPlan((data?.data ?? []).filter(module => place === "admin" || isVisibleLearningCourse(module)), plan), [data, plan, place]);
+    const scopedModules = useMemo(() => scopeLibraryToPlan((data?.data ?? []).filter(module => place === "admin" || isVisibleLearningCourse(module, { allowUpcoming: place === "public" })), plan), [data, plan, place]);
     const modules = useMemo(() => filterModules(scopedModules, search, categoryId), [scopedModules, search, categoryId]);
     const searching = search.trim().length > 0;
     const shownVideos = modules.reduce((total, module) => total + module.sections.reduce((n, section) => n + section.videos.length, 0), 0);
@@ -162,7 +162,7 @@ export function VideoLibrary({ place, search = "", categoryId, plan, className }
                                         </span>
                                     </button>
                                     <div className="ml-8 flex items-center gap-3 sm:ml-0">
-                                        {place !== "admin" && (plan ? <span className={cn("text-xs", t.muted)}>Included with {plan.name}</span> : <CoursePrice course={module} priceClassName="text-base font-semibold" className={cn("text-xs", t.muted)} />)}
+                                        {place !== "admin" && (module.videoCount === 0 ? <span className={cn("text-xs", t.muted)}>Videos coming soon</span> : plan ? <span className={cn("text-xs", t.muted)}>Included with {plan.name}</span> : <CoursePrice course={module} priceClassName="text-base font-semibold" className={cn("text-xs", t.muted)} />)}
                                         <Link href={link.href} className={cn("whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold", t.link)}>
                                             {link.label} →
                                         </Link>
