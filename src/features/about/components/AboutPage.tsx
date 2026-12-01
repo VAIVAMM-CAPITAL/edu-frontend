@@ -23,7 +23,7 @@ export function AboutPage() {
             title={
               <>
                 Intelligence over emotion.{" "}
-                <em className="italic text-[var(--gold)]">Strategy over speculation.</em>
+                <em className="italic text-[var(--gold-dark)]">Strategy over speculation.</em>
               </>
             }
             description="Phantom King is an international financial markets education, research and trading technology platform for ambitious traders, investors and market enthusiasts."

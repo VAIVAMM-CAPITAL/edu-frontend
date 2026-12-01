@@ -49,13 +49,13 @@ export function LearningExperience() {
                                     </svg>
                                     <div className={styles.chartCaption}><span><ShieldCheck size={13} aria-hidden="true" />Structure. Context. Risk.</span><span>Illustrative chart</span></div>
                                 </div>
-                                <div className={styles.lessonHeading}><span>INSIDE A MODULE</span><h3>{featuredModule?.title ?? "A focused path through the markets"}</h3></div>
+                                <div className={styles.lessonHeading}><span>INSIDE A MODULE</span><h2>{featuredModule?.title ?? "A focused path through the markets"}</h2></div>
                                 <ol className={styles.lessons}>
                                     {videos.length ? videos.map((video, index) => <li key={video.lessonId}><span className={styles.lessonNumber}>{String(index + 1).padStart(2, "0")}</span><span className={styles.lessonName}>{video.title}</span><span className={styles.duration}>{formatDuration(video.duration)}</span><LockKeyhole size={12} aria-label="Paid module access required" /></li>) : <li className={styles.loading}>{library.isError ? "The catalogue is temporarily unavailable. Explore the learning steps above." : library.isLoading ? "Loading the published curriculum…" : "New learning modules are coming soon."}</li>}
                                 </ol>
                             </> : stage === 1 ? <div className={styles.quiz}>
                                 <span className={styles.kicker}><BookOpen size={15} aria-hidden="true" />A small check. A stronger understanding.</span>
-                                <h3>What is 1% of a practice account with 10,000 units?</h3>
+                                <h2>What is 1% of a practice account with 10,000 units?</h2>
                                 <p>Try this illustrative question.</p>
                                 <div className={styles.answers}>{[10, 100, 1000].map((value, index) => <button key={value} type="button" aria-pressed={answer === index} onClick={() => setAnswer(index)}><span>{String.fromCharCode(65 + index)}</span>{value.toLocaleString("en-US")} units{answer === index && <Check size={15} aria-hidden="true" />}</button>)}</div>
                                 <p className={styles.feedback} role="status">{answer === null ? "Learning checks help you reflect before moving on." : answer === 1 ? "Correct. 10,000 × 0.01 = 100 units. A small percentage can make risk easier to understand." : "Take another look: 1% means dividing by 100. Try again."}</p>

@@ -50,6 +50,17 @@ test.describe("learner enrolment list", () => {
         expect(api.unmatched).toEqual([]);
     });
 
+    test("lists a paid enrolment even before its videos are uploaded (offers the curriculum)", async ({ page }) => {
+        await mockApi(page);
+        const waiting = { ...ENROLMENTS[0], enrollmentId: "enr-no-videos", course: { ...ENROLMENTS[0].course, availableVideoCount: 0, videoCount: 0, status: "PUBLISHED" } };
+        await page.route(/\/api\/enrollments(\?|$)/, (route) => route.fulfill({ json: enrolmentsResponse([waiting] as unknown as typeof ENROLMENTS) }));
+        await page.goto("/learner/my-courses");
+        const records = enrolmentRecords(page);
+        await expect(records).toHaveCount(1);
+        await expect(records.first()).toContainText("Applied SQL for Analysts");
+        await expect(records.first().getByRole("link", { name: /View curriculum/ })).toHaveAttribute("href", "/learner/courses/course-sql");
+    });
+
     test("does not offer to resume a revoked enrolment", async ({ page }) => {
         await mockApi(page);
         await page.goto("/learner/my-courses");
