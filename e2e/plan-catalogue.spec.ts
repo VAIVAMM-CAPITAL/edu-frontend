@@ -14,7 +14,7 @@ const plans = [
     makePlan('elite', 'Elite Circle', 3, [], true),
 ];
 for (const signedIn of [false, true]) {
-    test(`plan filtering respects partial submodules and hides empty cards (${signedIn ? 'learner' : 'public'})`, async ({ context, page, baseURL }) => {
+    test(`plan filtering respects partial submodules; empty modules show as coming soon only in the public catalogue (${signedIn ? 'learner' : 'public'})`, async ({ context, page, baseURL }) => {
         const user = { id: 'plan-browse-qa', role: 'LEARNER', firstName: 'QA', email: 'qa@example.com', country: 'IN' };
         if (signedIn) {
             await context.addCookies([{ name: 'pk_at', value: testToken('LEARNER', user.id), url: baseURL! }]);
@@ -32,8 +32,16 @@ for (const signedIn of [false, true]) {
         const browser = page.getByTestId('plan-library-browser');
         const videoLibrary = page.getByTestId('video-library');
         await expect(browser.getByRole('combobox', { name: 'Filter by plan' })).toHaveText('All plans');
-        await expect(videoLibrary).toContainText('3 videos in 2 modules');
-        await expect(browser).not.toContainText('Empty placeholder module');
+        if (signedIn) {
+            await expect(videoLibrary).toContainText('3 videos in 2 modules');
+            await expect(browser).not.toContainText('Empty placeholder module');
+        } else {
+            await expect(videoLibrary).toContainText('3 videos in 3 modules');
+            const upcoming = videoLibrary.getByTestId('module-card').filter({ hasText: 'Empty placeholder module' });
+            await expect(upcoming).toContainText('Coming soon');
+            await expect(upcoming).toContainText('Videos coming soon');
+            await expect(upcoming).not.toContainText('One-time payment');
+        }
         await expect(page.getByRole('combobox', { name: /category/i })).toHaveCount(0);
         const selectPlan = async (name: string) => {
             await browser.getByRole('combobox', { name: 'Filter by plan' }).click();
@@ -61,3 +69,27 @@ for (const signedIn of [false, true]) {
         }
     });
 }
+
+test('the landing page lists modules with videos first and upcoming modules as coming soon', async ({ page }) => {
+    const requested: string[] = [];
+    await page.route('**/api/**', route => {
+        const url = new URL(route.request().url());
+        if (url.pathname === '/api/courses/video-library') {
+            requested.push(url.search);
+            return route.fulfill({ json: { data: [library[2], library[1], library[0]], totalVideos: 3 } });
+        }
+        if (url.pathname === '/api/plans') return route.fulfill({ json: { data: plans, currentPlan: null, market: 'IN', currency: 'INR' } });
+        if (url.pathname.endsWith('/auth/me') || url.pathname.endsWith('/auth/refresh')) return route.fulfill({ status: 401, json: {} });
+        return route.fulfill({ json: [] });
+    });
+    await page.goto('/');
+    const cards = page.locator('#chapter-courses').getByTestId('module-card');
+    await expect(cards).toHaveCount(3);
+    await expect(cards.nth(0)).toContainText('Introduction to Forex');
+    await expect(cards.nth(1)).toContainText('Order Blocks and Gold Today');
+    await expect(cards.nth(2)).toContainText('Empty placeholder module');
+    await expect(cards.nth(2)).toContainText('Videos coming soon');
+    await expect(cards.nth(2)).not.toContainText('One-time payment');
+    await expect(cards.nth(0)).toContainText('One-time payment');
+    expect(requested).toContain('?includeUpcoming=true');
+});
