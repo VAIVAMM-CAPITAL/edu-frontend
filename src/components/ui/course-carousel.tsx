@@ -19,7 +19,7 @@ interface CourseCarouselProps {
 }
 
 export function CourseCarousel({ title, courses, className, showScrollButtons = true, enrolledCourseIds, intent = "browse" }: CourseCarouselProps) {
-    const visibleCourses = courses.filter(isVisibleLearningCourse);
+    const visibleCourses = courses.filter(course => isVisibleLearningCourse(course));
     const library = useVideoLibrary();
     const scrollRef = useRef<HTMLUListElement>(null);
     const [canScrollLeft, setCanScrollLeft] = useState(false);
