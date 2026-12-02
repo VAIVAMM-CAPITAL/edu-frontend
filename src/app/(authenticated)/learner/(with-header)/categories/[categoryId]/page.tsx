@@ -133,7 +133,7 @@ export default function CategoryPage({
             )}
 
             {coursesData?.pagination && coursesData.pagination.totalPages > 1 ? (
-                <div className="mt-6">
+                <div className="mt-4">
                     <Pagination
                         currentPage={coursesData.pagination.page}
                         totalPages={coursesData.pagination.totalPages}

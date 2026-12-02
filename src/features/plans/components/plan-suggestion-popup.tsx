@@ -131,7 +131,8 @@ export function PlanSuggestionPopup() {
         clearTimer();
         setStage("hidden");
         setExpanded(false);
-        setPending(!isDismissed() && (hasFreshSignIn() || isSuggestionPage(pathname)));
+        const quietPage = /^\/learner\/(cart|checkout|plan-payment|payment|invoices)(\/|$)/.test(pathname) || pathname.endsWith("/watch");
+        setPending(!quietPage && !isDismissed() && (hasFreshSignIn() || isSuggestionPage(pathname)));
     }, [pathname, clearTimer]);
 
     useEffect(() => {
@@ -175,7 +176,7 @@ export function PlanSuggestionPopup() {
             {/* The dialog is named by the comparison's visible heading, so sighted and
                 screen-reader users get the same title; the sr-only title keeps
                 Radix's required DialogTitle in place. */}
-            <DialogContent aria-labelledby={comparisonHeadingId} className="max-h-[calc(100dvh-2rem)] w-[min(72rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-3xl p-6 sm:p-10" data-testid="plan-offer-dialog">
+            <DialogContent aria-labelledby={comparisonHeadingId} className="max-h-[calc(100dvh-2rem)] w-[min(72rem,calc(100vw-2rem))] max-w-none overflow-y-auto overscroll-contain rounded-2xl p-4 pt-12 sm:p-4 sm:pt-12" data-testid="plan-offer-dialog">
                 <DialogTitle className="sr-only">Compare membership plans</DialogTitle>
                 <DialogDescription className="sr-only">Choose a plan and compare what each one includes.</DialogDescription>
                 <PlanOfferComparison plans={allPlans} selectedPlanId={chosen} onSelect={setChosen} onClaim={goTo} headingId={comparisonHeadingId} />
@@ -249,7 +250,7 @@ export function PlanSuggestionPopup() {
                 onMouseEnter={() => { clearTimer(); setPaused(true); }}
                 onMouseLeave={() => { setPaused(false); if (stage === "open") dockIn(AFTER_HOVER_MS); }}
                 onFocus={() => { clearTimer(); setPaused(true); }}
-                className={cn(styles.glass, motion, paused && styles.paused, "fixed bottom-[calc(1rem+var(--pk-bottom-dock,0px))] right-4 z-[80] w-[min(22.5rem,calc(100vw-2rem))] overflow-hidden rounded-[22px] text-[#1b1a17] dark:text-[#f3eee3]")}
+                className={cn(styles.glass, motion, paused && styles.paused, "fixed bottom-[calc(1rem+var(--pk-bottom-dock,0px))] right-4 z-[80] w-[min(22.5rem,calc(100vw-2rem))] max-h-[calc(100dvh-6rem-var(--pk-bottom-dock,0px))] overflow-y-auto overscroll-contain rounded-[22px] text-[#1b1a17] dark:text-[#f3eee3]")}
             >
                 <div className={styles.aura} aria-hidden="true" />
                 <div className="relative p-4">

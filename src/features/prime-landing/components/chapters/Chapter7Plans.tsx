@@ -77,12 +77,12 @@ export function Chapter7Plans() {
             {(plans.data?.data ?? []).map((plan, i) => (
               <motion.div
                 key={plan.planId}
-                initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.45, delay: i * 0.07 }}
+                transition={reduceMotion ? { duration: 0 } : { duration: 0.45, delay: i * 0.07 }}
                 data-testid="plan-card"
-                className="h-full"
+                className="h-full min-w-0"
               >
                 <PlanCard
                   plan={plan}

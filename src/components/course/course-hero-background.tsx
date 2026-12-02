@@ -55,7 +55,7 @@ export function CourseHeroBackground({ course, className }: CourseHeroBackground
     if (!showVideo && !showThumbnail) {
         return null;
     }
-    return (<div className={cn("relative w-full aspect-[21/9] sm:aspect-[21/7] overflow-hidden", className)}>
+    return (<div className={cn("relative flex min-h-[220px] w-full flex-col justify-end overflow-hidden sm:min-h-[280px] lg:min-h-[340px]", className)}>
       
       {showVideo && (<>
           <video ref={videoRef} src={videoUrl} autoPlay muted={isMuted} loop playsInline className="absolute inset-0 w-full h-full object-cover" onPlay={() => setIsPlaying(true)} onPause={() => setIsPlaying(false)} onError={() => setVideoError(true)}/>
@@ -78,17 +78,17 @@ export function CourseHeroBackground({ course, className }: CourseHeroBackground
       <div className="absolute inset-0 bg-gradient-to-r from-background/80 via-transparent to-transparent z-10"/>
 
       
-      <div className="absolute inset-0 z-10 flex flex-col justify-end p-6 sm:p-8 lg:p-12">
-        <div className="max-w-3xl space-y-4">
+      <div data-layout-roomy="" className="relative z-10 px-4 pb-4 pt-20">
+        <div className="max-w-3xl space-y-3">
           
           {course.category && (<span className="inline-block px-3 py-1 text-xs font-semibold bg-primary/90 text-primary-foreground rounded-full">
               {course.category.name}
             </span>)}
           
           
-          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-foreground leading-tight drop-shadow-lg">
+          <p aria-hidden="true" className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground leading-tight drop-shadow-lg [overflow-wrap:anywhere]">
             {course.title}
-          </h1>
+          </p>
           
           
           {course.description && (<p className="text-sm sm:text-base text-muted-foreground line-clamp-2 max-w-2xl drop-shadow-md">

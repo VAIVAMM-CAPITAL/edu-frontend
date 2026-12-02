@@ -40,7 +40,7 @@ export function MembershipCard() {
 
     if (plans.isLoading) return null;
     return (
-        <Panel className="p-5" data-testid="membership-card">
+        <Panel className="p-4" data-testid="membership-card">
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex min-w-0 items-start gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--ls-accent-tint)] text-[var(--ls-accent)]">

@@ -17,7 +17,7 @@ export function CouponApplied({ code, discountType, discountValue, savings, curr
         <span className={styles.check} aria-hidden="true"><Check className="h-5 w-5" strokeWidth={3} /></span>
         <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">Coupon applied!{discountType === "PERCENTAGE" && discountValue && <span className={styles.badge}>{Number(discountValue)}% OFF</span>}</p>
-            <p className="mt-1 break-all font-mono text-xs opacity-80">{code}</p>
+            <p className="mt-1 break-all font-mono text-xs">{code}</p>
             <p className="mt-1 text-sm font-semibold">You saved {formatMoney(savings, currency)}</p>
         </div>
         <Sparkles className={`h-5 w-5 shrink-0 ${styles.sparkle}`} aria-hidden="true" />

@@ -49,10 +49,10 @@ export function PlanCard({ plan, highlighted, busy, checkoutBusy, error, onBuy }
 
     return (
         <Card
-            className={`relative flex h-full flex-col rounded-xl p-6 hover:shadow-none sm:p-6 ${
+            className={`relative flex min-w-0 h-full flex-col rounded-xl p-4 hover:shadow-none sm:p-4 ${
                 highlighted
                     ? "border-[var(--gold)] bg-[var(--paper-card)] text-[var(--text-primary)] shadow-none"
-                    : "border-[var(--fog)] bg-[var(--paper-card)] text-[var(--text-primary-ink)] shadow-none"
+                    : "border-[var(--fog)] bg-[var(--paper-card)] text-[var(--text-primary)] shadow-none"
             }`}
             aria-labelledby={`plan-${plan.planId}`}
         >
@@ -67,13 +67,13 @@ export function PlanCard({ plan, highlighted, busy, checkoutBusy, error, onBuy }
                 {plan.tagline}
             </p>
 
-            <div className="mt-6">
+            <div className="mt-4">
                 {plan.price ? (
                     <>
                         <p className="text-xs uppercase tracking-[0.18em]" style={{ color: secondaryText }}>
                             One-time payment · Lifetime access
                         </p>
-                        <p className="mt-2 whitespace-nowrap font-sans font-medium tabular-nums tracking-tight" style={{ fontSize: "clamp(1.75rem, 2.8vw, 2.4rem)", lineHeight: 1, color: accent }} data-testid="plan-price">
+                        <p className="mt-2 break-words font-sans font-medium tabular-nums tracking-tight" style={{ fontSize: "clamp(1.75rem, 2.8vw, 2.4rem)", lineHeight: 1.15, overflowWrap: "anywhere", color: accent }} data-testid="plan-price">
                             {planPrice(plan.offer?.finalAmount ?? plan.amountDue ?? plan.price, plan.currency)}
                         </p>
                         {marketName && (
@@ -115,11 +115,11 @@ export function PlanCard({ plan, highlighted, busy, checkoutBusy, error, onBuy }
             </div>
 
             {plan.offer && plan.canBuy && plan.purchasable ? <button type="button" onClick={onBuy} disabled={!!busy || !!checkoutBusy} className="mt-4 rounded-lg border border-[#cda851]/50 bg-[#cda851]/10 p-3 text-left text-sm" aria-label={`Apply ${plan.offer.couponCode} to ${plan.name}`}>
-                <span className="block font-semibold">{offerShortLabel(plan.offer)} · {plan.offer.couponCode}</span>
+                <span className="block font-semibold [overflow-wrap:anywhere]">{offerShortLabel(plan.offer)} · {plan.offer.couponCode}</span>
                 <span className="text-xs">Apply offer at payment</span>
             </button> : null}
 
-            <ul className="mt-6 space-y-3 text-sm">
+            <ul className="mt-4 space-y-3 text-sm">
                 {features.map((feature) => (
                     <li key={feature} className="flex items-center gap-3">
                         <span className="inline-block h-1 w-1 shrink-0 rounded-full bg-[var(--gold)]" />
@@ -129,7 +129,7 @@ export function PlanCard({ plan, highlighted, busy, checkoutBusy, error, onBuy }
             </ul>
 
             {(plan.includesAllModules || plan.modules.length > 0 || plan.videoCount > 0) && (
-                <p className="mt-6 text-xs uppercase tracking-[0.18em]" style={{ color: accent }}>
+                <p className="mt-4 text-xs uppercase tracking-[0.18em]" style={{ color: accent }}>
                     {plan.includesAllModules ? "Every video module" : `${plan.modules.length} module${plan.modules.length === 1 ? "" : "s"}`}
                     {plan.videoCount > 0 && ` · ${plan.videoCount} video${plan.videoCount === 1 ? "" : "s"}`}
                 </p>
@@ -139,7 +139,7 @@ export function PlanCard({ plan, highlighted, busy, checkoutBusy, error, onBuy }
                     <li style={{ color: primaryText }}>Every module on the platform, including new ones</li>
                 ) : plan.modules.map((module) => (
                     <li key={module.courseId} className="flex items-start justify-between gap-3">
-                        <span className="min-w-0" style={{ color: primaryText }}>{module.title}</span>
+                        <span className="min-w-0 [overflow-wrap:anywhere]" style={{ color: primaryText }}>{module.title}</span>
                         <span className="shrink-0 text-xs" style={{ color: secondaryText }}>{planModuleVideos(module)}</span>
                     </li>
                 ))}
@@ -164,12 +164,12 @@ export function PlanCard({ plan, highlighted, busy, checkoutBusy, error, onBuy }
             {/* Pushes the button to the bottom so every card lines up. */}
             <div className="flex-1" />
 
-            <div className="mt-8">
+            <div className="mt-4">
                 <Button
                     type="button"
                     size="lg"
                     variant={highlighted ? "default" : "outline"}
-                    className={`h-11 w-full rounded-full ${highlighted ? "" : "border-[var(--gold)] bg-transparent text-[var(--text-primary-ink)] hover:bg-[var(--gold)] hover:text-[var(--ink)]"}`}
+                    className={`h-11 w-full rounded-full ${highlighted ? "" : "border-[var(--gold)] bg-transparent text-[var(--text-primary)] hover:bg-[var(--gold)] hover:text-[var(--ink)]"}`}
                     onClick={onBuy}
                     disabled={disabled}
                 >

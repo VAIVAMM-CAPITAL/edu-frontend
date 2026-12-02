@@ -67,10 +67,10 @@ export function Chapter5Courses() {
             {modules.map((module, index) => (
               <motion.li
                 key={module.courseId}
-                initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.45, delay: (index % 3) * 0.06 }}
+                transition={reduceMotion ? { duration: 0 } : { duration: 0.45, delay: (index % 3) * 0.06 }}
               >
                 <LibraryModuleCard module={module} />
               </motion.li>

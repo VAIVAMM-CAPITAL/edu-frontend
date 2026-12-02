@@ -36,10 +36,10 @@ export function Chapter2Manifesto() {
           {PRINCIPLES.map(({ icon: Icon, title, body }, index) => (
             <motion.li
               key={title}
-              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.4 }}
-              transition={{ duration: 0.45, delay: index * 0.06 }}
+              transition={reduceMotion ? { duration: 0 } : { duration: 0.45, delay: index * 0.06 }}
             >
               <Card className="h-full border-[var(--fog)] bg-[var(--paper-card)]">
                 <CardContent className="space-y-3 p-6 pt-6 sm:p-6">

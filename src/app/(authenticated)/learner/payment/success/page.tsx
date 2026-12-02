@@ -97,10 +97,10 @@ function PaymentSuccessContent() {
     if (!verifyInput) {
         return (
             <LearningSurface>
-                <Panel className="mx-auto max-w-lg p-8 text-center">
+                <Panel className="mx-auto max-w-lg p-4 text-center">
                     <XCircle
                         aria-hidden="true"
-                        className="mx-auto mb-5 h-12 w-12 text-[var(--ls-risk)]"
+                        className="mx-auto mb-4 h-12 w-12 text-[var(--ls-risk)]"
                     />
                     <h1 className="text-xl font-semibold text-[var(--ls-ink)]">Invalid session</h1>
                     <p className="mt-2 text-sm text-[var(--ls-ink-quiet)]">
@@ -109,7 +109,7 @@ function PaymentSuccessContent() {
                     <Button
                         onClick={() => router.push("/learner/dashboard")}
                         size="lg"
-                        className="mt-6 w-full"
+                        className="mt-4 w-full"
                     >
                         Go to Dashboard
                     </Button>
@@ -120,12 +120,12 @@ function PaymentSuccessContent() {
 
     return (
         <LearningSurface>
-            <Panel className="mx-auto max-w-lg p-8 text-center">
+            <Panel className="mx-auto max-w-lg p-4 text-center">
                 {isPending ? (
                     <div aria-live="polite">
                         <Loader2
                             aria-hidden="true"
-                            className="mx-auto mb-5 h-10 w-10 animate-spin text-[var(--ls-accent)]"
+                            className="mx-auto mb-4 h-10 w-10 animate-spin text-[var(--ls-accent)]"
                         />
                         <h1 className="text-xl font-semibold text-[var(--ls-ink)]">
                             Verifying payment
@@ -143,7 +143,7 @@ function PaymentSuccessContent() {
                             width={200}
                             height={160}
                             alt=""
-                            className="mx-auto mb-6"
+                            className="mx-auto mb-4"
                         />
                         <h1 className="text-2xl font-semibold text-[var(--ls-ink)]">
                             Payment successful
@@ -154,11 +154,11 @@ function PaymentSuccessContent() {
 
                         {(data?.invoicePaymentId || paymentIdsParam) && <ConfirmedPurchase paymentId={data?.invoicePaymentId || paymentIdsParam!.split(",")[0]} />}
 
-                        {(data?.invoicePaymentId || paymentIdsParam) && <Button asChild variant="outline" className="mt-5 w-full"><Link href={`/learner/invoices/${data?.invoicePaymentId || paymentIdsParam?.split(",")[0]}`}>View paid invoice</Link></Button>}
+                        {(data?.invoicePaymentId || paymentIdsParam) && <Button asChild variant="outline" className="mt-4 w-full"><Link href={`/learner/invoices/${data?.invoicePaymentId || paymentIdsParam?.split(",")[0]}`}>View paid invoice</Link></Button>}
                         <Button
                             onClick={() => router.push("/learner/my-courses")}
                             size="lg"
-                            className="mt-5 w-full"
+                            className="mt-4 w-full"
                         >
                             Open My learning
                         </Button>
@@ -169,7 +169,7 @@ function PaymentSuccessContent() {
                     <div aria-live="polite">
                         <Loader2
                             aria-hidden="true"
-                            className="mx-auto mb-5 h-10 w-10 text-[var(--ls-accent)]"
+                            className="mx-auto mb-4 h-10 w-10 text-[var(--ls-accent)]"
                         />
                         <h1 className="text-xl font-semibold text-[var(--ls-ink)]">
                             Your payment is being confirmed
@@ -178,7 +178,7 @@ function PaymentSuccessContent() {
                             Your bank is still processing it. Your module appears in My learning as soon as
                             the payment is confirmed. Your invoice will be available in the app. You do not need to pay again.
                         </p>
-                        <Button onClick={() => router.push("/learner/my-courses")} size="lg" className="mt-6 w-full">
+                        <Button onClick={() => router.push("/learner/my-courses")} size="lg" className="mt-4 w-full">
                             Open My learning
                         </Button>
                     </div>
@@ -188,7 +188,7 @@ function PaymentSuccessContent() {
                     <div aria-live="polite">
                         <XCircle
                             aria-hidden="true"
-                            className="mx-auto mb-5 h-12 w-12 text-[var(--ls-risk)]"
+                            className="mx-auto mb-4 h-12 w-12 text-[var(--ls-risk)]"
                         />
                         <h1 className="text-xl font-semibold text-[var(--ls-ink)]">
                             {data?.status === "REFUNDED" ? "Payment refunded" : data?.status === "FAILED" ? "Payment not completed in time" : data?.status === "CANCELLED" ? "Payment replaced by a newer checkout" : "Verification failed"}
@@ -202,7 +202,7 @@ function PaymentSuccessContent() {
                                 {String((error as any)?.message || "An unknown error occurred")}
                             </div>
                         ) : null}
-                        <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+                        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                             <Button
                                 onClick={() => verifyInput && verifyPayment(verifyInput)}
                                 size="lg"
@@ -231,7 +231,7 @@ export default function PaymentSuccessPage() {
         <Suspense
             fallback={
                 <LearningSurface>
-                    <Panel className="mx-auto max-w-lg p-8 text-center">
+                    <Panel className="mx-auto max-w-lg p-4 text-center">
                         <Loader2
                             aria-hidden="true"
                             className="mx-auto h-10 w-10 animate-spin text-[var(--ls-accent)]"

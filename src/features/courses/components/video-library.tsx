@@ -114,7 +114,7 @@ export function VideoLibrary({ place, search = "", categoryId, plan, className }
     if (!data?.data.length) return place !== "public" ? (
         <p role="status" className={cn("text-sm", t.muted, className)}>No video modules yet.</p>
     ) : (
-        <div role="status" className={cn("rounded-xl border p-6 text-sm space-y-3", t.frame, className)}>
+        <div role="status" className={cn("rounded-xl border p-4 text-sm space-y-3", t.frame, className)}>
             <p className={cn("font-semibold", t.muted)}>Courses launching soon</p>
             <p className={t.muted}>Our first modules are in production. <Link href="/contact" className="underline underline-offset-2 hover:opacity-80">Contact us</Link> to be notified when they go live, or <Link href="/#chapter-plans" className="underline underline-offset-2 hover:opacity-80">explore our plans</Link> to see what&apos;s coming.</p>
         </div>
@@ -133,9 +133,9 @@ export function VideoLibrary({ place, search = "", categoryId, plan, className }
                 <Button type="button" size="sm" variant={view === "curriculum" ? "secondary" : "ghost"} aria-pressed={view === "curriculum"} onClick={() => setView("curriculum")}>Curriculum</Button>
             </div>}
             </div>
-            {modules.length === 0 && <div role="status" className={cn("rounded-xl border p-6 text-sm", t.frame, t.muted)}>No modules match these filters. Try another search or plan.</div>}
+            {modules.length === 0 && <div role="status" className={cn("rounded-xl border p-4 text-sm", t.frame, t.muted)}>No modules match these filters. Try another search or plan.</div>}
             {modules.length > 0 && view === "cards" && place !== "admin" ? (
-                <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {modules.map((module) => <li key={module.courseId}><LibraryModuleCard module={scopedModules.find(item => item.courseId === module.courseId) ?? module} place={place} planName={plan?.name} /></li>)}
                 </ul>
             ) : modules.length > 0 && (

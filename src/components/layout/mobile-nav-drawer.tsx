@@ -19,7 +19,7 @@ export interface MobileNavItem {
  * where the header shows its links inline.
  */
 /** Tailwind needs the class names written out in full. */
-const HIDE_FROM = { md: "md:hidden", lg: "lg:hidden" } as const;
+const HIDE_FROM = { md: "md:hidden", lg: "lg:hidden", xl: "xl:hidden" } as const;
 
 /** `hideFrom`: the width from which the header shows its own links instead of this drawer. */
 export function MobileNavDrawer({ items, title, footer, hideFrom = "md" }: { items: MobileNavItem[]; title: ReactNode; footer?: ReactNode; hideFrom?: keyof typeof HIDE_FROM }) {
@@ -72,8 +72,8 @@ export function MobileNavDrawer({ items, title, footer, hideFrom = "md" }: { ite
       {/* Portalled: headers use backdrop-filter, which would trap a fixed drawer inside them. */}
       {mounted && createPortal(<AnimatePresence>
         {open && (<>
-            <motion.div key="backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className={`fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm ${hidden}`} onClick={() => setOpen(false)} aria-hidden="true"/>
-            <motion.aside ref={drawerRef} key="drawer" id="mobile-nav-drawer" role="dialog" aria-modal="true" aria-label="Menu" initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ duration: 0.28, ease: "easeOut" }} className={`fixed inset-y-0 left-0 z-[70] flex w-[min(20rem,85vw)] flex-col border-r border-border bg-background shadow-2xl ${hidden}`}>
+            <motion.div key="backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className={`fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm ${hidden}`} onClick={() => setOpen(false)} aria-hidden="true"/>
+            <motion.aside ref={drawerRef} key="drawer" id="mobile-nav-drawer" role="dialog" aria-modal="true" aria-label="Menu" initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ duration: 0.28, ease: "easeOut" }} className={`fixed inset-y-0 left-0 z-[95] flex w-[min(20rem,85vw)] flex-col border-r border-border bg-background shadow-2xl ${hidden}`}>
               <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-4">
                 <div className="min-w-0 font-bold tracking-tight">{title}</div>
                 <button type="button" onClick={() => setOpen(false)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted/60" aria-label="Close menu">

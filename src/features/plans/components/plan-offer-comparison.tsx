@@ -75,21 +75,21 @@ export function PlanBenefitsTable({ plans, selectedPlanId, onSelect, className }
     const rows = benefitRows(plans);
     const price = (plan: Plan) => (plan.purchasable && plan.price ? planMoney(plan.offer?.finalAmount ?? plan.amountDue ?? plan.price, plan.currency) : "Not on sale");
     return (
-        <div role="region" aria-label="Plan comparison; scroll sideways on small screens" tabIndex={0} className={cn("overflow-x-auto", className)} data-testid="plan-benefits-table">
-            <table className="w-full min-w-[560px] border-collapse text-sm">
+        <div role="region" aria-label="Plan comparison; scroll sideways on small screens" tabIndex={0} className={cn("min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-border max-sm:bg-card focus-visible:outline-2 focus-visible:outline-ring", className)} data-testid="plan-benefits-table">
+            <table className="w-full min-w-[460px] table-fixed border-collapse text-sm sm:min-w-[560px]">
                 <caption className="sr-only">What each Phantom King plan includes</caption>
                 <thead>
                     <tr>
-                        <th scope="col" className="py-3 pl-4 pr-3 text-left font-semibold text-foreground">Premium benefits</th>
+                        <th scope="col" className="w-[124px] py-3 pl-3 pr-2 text-left font-semibold text-foreground max-sm:sticky max-sm:left-0 max-sm:z-10 max-sm:bg-card sm:w-auto sm:pl-4 sm:pr-3">Premium benefits</th>
                         {plans.map((plan) => {
                             const active = plan.planId === selectedPlanId;
                             return (
-                                <th key={plan.planId} scope="col" className={cn("w-[18%] px-2 py-3 text-center align-bottom", active && "rounded-t-xl border-x-2 border-t-2 border-[#cda851] bg-[#cda851]/10")}>
+                                <th key={plan.planId} scope="col" className={cn("px-2 py-3 sm:w-[20%] break-words text-center align-bottom", active && "rounded-t-xl border-x-2 border-t-2 border-[#cda851] bg-[#cda851]/10")}>
                                     {onSelect ? <label className={cn("block w-full cursor-pointer font-semibold hover:underline", active ? "text-[#a8862f]" : "text-foreground")}>
                                         <input type="radio" name="comparison-membership-plan" value={plan.planId} checked={active} onChange={() => onSelect(plan.planId)} className="mr-1 accent-[#a8862f]" />
                                         {plan.name}
                                     </label> : <span className="block w-full font-semibold">{plan.name}</span>}
-                                    <span className="mt-0.5 flex items-center justify-center gap-1.5 text-xs font-normal text-muted-foreground">{plan.purchasable && plan.price ? <PriceFlag currency={plan.currency} /> : null}{price(plan)}</span>
+                                    <span className="mt-0.5 flex flex-wrap items-center justify-center gap-x-1.5 text-xs font-normal text-muted-foreground">{plan.purchasable && plan.price ? <PriceFlag currency={plan.currency} /> : null}{price(plan)}</span>
                                 </th>
                             );
                         })}
@@ -98,7 +98,7 @@ export function PlanBenefitsTable({ plans, selectedPlanId, onSelect, className }
                 <tbody>
                     {rows.map((row, index) => (
                         <tr key={`${row.label}-${index}`} className={index % 2 === 1 ? "bg-muted/50" : undefined}>
-                            <th scope="row" className="py-2.5 pl-4 pr-3 text-left font-normal text-foreground">
+                            <th scope="row" className={cn("py-2.5 pl-3 pr-2 break-words text-left font-normal text-foreground max-sm:sticky max-sm:left-0 max-sm:z-10 sm:pl-4 sm:pr-3", index % 2 === 1 ? "max-sm:bg-muted" : "max-sm:bg-card")}>
                                 {row.group ? <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{row.group}</span> : null}
                                 {row.label}
                                 {row.hint ? <span className="block text-xs text-muted-foreground">{row.hint}</span> : null}
@@ -107,7 +107,7 @@ export function PlanBenefitsTable({ plans, selectedPlanId, onSelect, className }
                                 const active = plans[column].planId === selectedPlanId;
                                 const last = index === rows.length - 1;
                                 return (
-                                    <td key={plans[column].planId} className={cn("px-2 py-2.5 text-center", active && "border-x-2 border-[#cda851] bg-[#cda851]/10", active && last && "rounded-b-xl border-b-2")}>
+                                    <td key={plans[column].planId} className={cn("break-words px-2 py-2.5 text-center", active && "border-x-2 border-[#cda851] bg-[#cda851]/10", active && last && "rounded-b-xl border-b-2")}>
                                         <CellValue value={value} highlighted={active} />
                                     </td>
                                 );
@@ -148,8 +148,8 @@ export function PlanOfferComparison({
     const buyable = (plan: Plan) => plan.canBuy && plan.purchasable;
 
     return (
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)] lg:items-start">
-            <div>
+        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)] lg:items-start">
+            <div className="min-w-0 break-words">
                 {offer && offerPlan ? (
                     <>
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#b42318] px-2.5 py-1 text-[11px] font-semibold text-white">
@@ -171,7 +171,7 @@ export function PlanOfferComparison({
                     </>
                 )}
 
-                <fieldset className="mt-6">
+                <fieldset className="mt-4">
                     <legend className="text-sm font-semibold text-foreground">Choose your plan</legend>
                     <div className="mt-3 space-y-3">
                         {plans.map((plan) => {
@@ -183,7 +183,7 @@ export function PlanOfferComparison({
                                 <label
                                     key={plan.planId}
                                     className={cn(
-                                        "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
+                                        "grid min-w-0 grid-cols-[16px_minmax(0,1fr)] cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
                                         active ? "border-2 border-[#cda851] bg-[#cda851]/5" : "border-border hover:border-[#cda851]/60",
                                         !available && "cursor-not-allowed opacity-60",
                                     )}
@@ -199,7 +199,7 @@ export function PlanOfferComparison({
                                         </span>
                                         {isOffer ? <span className="mt-1 block font-mono text-xs font-semibold text-[#a8862f]">{planOffer!.couponCode} · applied at payment</span> : null}
                                     </span>
-                                    <span className="shrink-0 text-right text-sm font-semibold text-foreground">
+                                    <span className="col-start-2 min-w-0 break-words text-left text-sm font-semibold tabular-nums text-foreground">
                                         {available ? (
                                             <span className="inline-flex items-start gap-1.5">
                                                 <PriceFlag currency={plan.currency} />
@@ -218,7 +218,7 @@ export function PlanOfferComparison({
                     </div>
                 </fieldset>
 
-                <Button type="button" size="lg" className="mt-6 h-12 w-full rounded-xl bg-[#1b1a17] text-base text-white hover:bg-[#302e2a] dark:bg-[#cda851] dark:text-[#1b1a17] dark:hover:bg-[#e2c886]" disabled={!selected || !buyable(selected) || busy} onClick={() => selected && onClaim(selected)}>
+                <Button type="button" size="lg" className="mt-4 h-12 w-full rounded-xl bg-[#1b1a17] text-base text-white hover:bg-[#302e2a] dark:bg-[#cda851] dark:text-[#1b1a17] dark:hover:bg-[#e2c886]" disabled={!selected || !buyable(selected) || busy} onClick={() => selected && onClaim(selected)}>
                     {busy ? "Opening payment…" : offerSelected ? "Claim offer" : selected ? `Continue with ${selected.name}` : "Choose a plan"}
                 </Button>
                 {error ? <p role="alert" className="mt-2 text-sm text-destructive">{error}</p> : null}

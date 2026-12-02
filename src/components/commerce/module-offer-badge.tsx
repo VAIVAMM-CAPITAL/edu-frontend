@@ -15,10 +15,12 @@ export function ModuleOfferBadge({ offer }: { offer: Offer }) {
             title={label}
             aria-label={label}
             data-testid="module-offer-badge"
-            className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#d9b45a] bg-[#fff7e6] px-2 py-0.5 text-[11px] font-semibold text-[#5c4614] dark:bg-[#3a2f14] dark:text-[#f2dca5]"
+            className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-xl border border-dashed border-[#d9b45a] bg-[#fff7e6] px-2 py-0.5 text-[11px] font-semibold text-[#5c4614] dark:bg-[#3a2f14] dark:text-[#f2dca5]"
         >
             <Ticket className="h-3 w-3 shrink-0" aria-hidden="true" />
-            Save {formatMoney(offer.discountAmount, offer.currency)} · <span className="font-mono">{offer.couponCode}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+                Save {formatMoney(offer.discountAmount, offer.currency)} · <span className="font-mono">{offer.couponCode}</span>
+            </span>
         </span>
     );
 }

@@ -48,9 +48,9 @@ export function LearnerNavbar() {
     ];
     // Same bar as the public site (logo, height, width, pill links), with the learner's own links.
     return (<header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
-          <span data-tour="mobile-menu" className="lg:hidden"><MobileNavDrawer hideFrom="lg" items={drawerItems} title={<BrandLogo size="sm"/>}/></span>
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-2 min-[360px]:px-3 sm:gap-3 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <span data-tour="mobile-menu" className="xl:hidden"><MobileNavDrawer hideFrom="xl" items={drawerItems} title={<BrandLogo size="sm"/>}/></span>
           {pathname.split("/").length > 3 && (<Button variant="ghost" size="sm" className="hidden h-10 items-center gap-1 text-muted-foreground hover:text-foreground min-[1440px]:flex" onClick={() => router.back()}>
               <ArrowLeft className="h-4 w-4"/>
               <span>Back</span>
@@ -61,7 +61,7 @@ export function LearnerNavbar() {
         </div>
 
         {/* Links from 1024px, where they fit with room to spare (e2e/header-layout.spec.ts checks every width). */}
-        <nav aria-label="Learning" className="hidden min-w-0 flex-1 items-center justify-center gap-2 lg:flex">
+        <nav aria-label="Learning" className="hidden min-w-0 flex-1 items-center justify-center gap-2 xl:flex">
           {LEARNER_NAV.map((item) => (<Button key={item.href} asChild variant="ghost" size="sm" className={cn("h-10 whitespace-nowrap rounded-full px-3 text-[13px] font-medium min-[1440px]:px-4", isActive(item.href)
                 ? "bg-primary/10 text-primary hover:bg-primary/15"
                 : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
@@ -85,13 +85,13 @@ export function LearnerNavbar() {
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-64" align="end" forceMount>
+              <DropdownMenuContent className="w-64 max-w-[calc(100vw-2rem)]" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
                     <p className="text-sm font-medium leading-none">
                       {[user.firstName, user.lastName].filter(Boolean).join(" ") || "Learner"}
                     </p>
-                    <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+                    <p className="break-all text-xs leading-snug text-muted-foreground">{user.email}</p>
                     {user.publicId && (<p className="font-mono text-[11px] leading-none text-muted-foreground">Account ID {user.publicId}</p>)}
                     <PlanMemberBadge className="mt-1 w-fit" />
                   </div>

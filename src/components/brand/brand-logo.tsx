@@ -40,7 +40,7 @@ export function BrandLogo({
         aria-hidden={variant === "mark" ? undefined : true}
         width={640}
         height={520}
-        className={cn("shrink-0 object-contain", s.crown)}
+        className={cn("shrink-0 object-contain", s.crown, collapseOnMobile && "max-[359px]:h-8 max-[359px]:w-10")}
         priority={priority}
       />
       {variant === "full" && (

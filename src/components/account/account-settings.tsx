@@ -78,11 +78,11 @@ export function AccountSettings() {
       {account.isLoading ? (<div className="space-y-4">
           <Skeleton className="h-56 w-full rounded-lg"/>
           <Skeleton className="h-72 w-full rounded-lg"/>
-        </div>) : account.isError || !account.data ? (<Panel className="p-6 text-center">
+        </div>) : account.isError || !account.data ? (<Panel className="p-4 text-center">
           <p className="font-medium">Your account details could not be loaded.</p>
           <p className="mt-1 text-sm text-[var(--ls-ink-quiet)]">{apiErrorMessage(account.error, "Please check your connection and try again.")}</p>
           <Button variant="outline" className="mt-4 gap-2" onClick={() => account.refetch()}><RefreshCw className="h-4 w-4"/>Try again</Button>
-        </Panel>) : (<div className="space-y-8">
+        </Panel>) : (<div className="space-y-4">
           <ProfileSection account={account.data}/>
           <PasswordSection/>
           {account.data.role === "LEARNER" && <NotificationSoundSection/>}
@@ -121,7 +121,7 @@ function ProfileSection({ account }: { account: NonNullable<Awaited<ReturnType<t
     const { errors, isDirty } = form.formState;
     return (<section aria-labelledby="profile-heading" className="space-y-3">
       <SectionHeading id="profile-heading" title="Profile" description="Your profile and billing address used on invoices."/>
-      <Panel className="p-5">
+      <Panel className="p-4">
         <form onSubmit={form.handleSubmit((values) => save.mutate(values))} className="space-y-4" noValidate>
           <div className="grid gap-4 md:grid-cols-2">
             <FormField label="First name" error={errors.firstName?.message} required>
@@ -162,7 +162,7 @@ function NotificationSoundSection() {
     }, []);
     return (<section aria-labelledby="sounds-heading" className="space-y-3">
       <SectionHeading id="sounds-heading" title="Notification sounds" description="A short marimba sound plays when your next video, quiz or module unlocks."/>
-      <Panel className="flex flex-wrap items-center justify-between gap-4 p-5">
+      <Panel className="flex flex-wrap items-center justify-between gap-4 p-4">
         <div className="flex items-center gap-3">
           <Switch id="unlock-sound" checked={enabled} onCheckedChange={(on) => { setNotificationSoundsEnabled(on); setEnabled(on); if (on) playUnlockSound({ force: true }); }} aria-describedby="unlock-sound-help"/>
           <div>
@@ -210,7 +210,7 @@ function PasswordSection() {
     const { errors } = form.formState;
     return (<section aria-labelledby="password-heading" className="space-y-3">
       <SectionHeading id="password-heading" title="Password" description="Changing your password keeps this device signed in and signs out every other device."/>
-      <Panel className="p-5">
+      <Panel className="p-4">
         <form onSubmit={form.handleSubmit((values) => change.mutate(values))} className="space-y-4" noValidate>
           <FormField label="Current password" error={errors.currentPassword?.message} required>
             <PasswordInput id="currentPassword" autoComplete="current-password" {...form.register("currentPassword")} disabled={change.isPending}/>
@@ -254,13 +254,13 @@ function SessionsSection() {
               <LogOut className="h-4 w-4"/>{pending === "others" ? "Signing out…" : "Sign out all other devices"}
             </Button>) : undefined}/>
       <Panel className="divide-y divide-[var(--ls-divider)]">
-        {sessions.isLoading ? (<div className="space-y-3 p-5"><Skeleton className="h-10 w-full"/><Skeleton className="h-10 w-full"/></div>) : sessions.isError ? (<div className="flex flex-wrap items-center justify-between gap-3 p-5 text-sm">
+        {sessions.isLoading ? (<div className="space-y-3 p-4"><Skeleton className="h-10 w-full"/><Skeleton className="h-10 w-full"/></div>) : sessions.isError ? (<div className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
             <span>{apiErrorMessage(sessions.error, "Devices could not be loaded.")}</span>
             <Button size="sm" variant="outline" onClick={() => sessions.refetch()}>Try again</Button>
-          </div>) : (sessions.data ?? []).length === 0 ? (<p className="p-5 text-sm text-[var(--ls-ink-quiet)]">No active sessions.</p>) : ((sessions.data ?? []).map((session) => {
+          </div>) : (sessions.data ?? []).length === 0 ? (<p className="p-4 text-sm text-[var(--ls-ink-quiet)]">No active sessions.</p>) : ((sessions.data ?? []).map((session) => {
             const device = describeDevice(session.userAgent);
             const Icon = device.mobile ? Smartphone : Laptop;
-            return (<div key={session.sessionId} className="flex flex-wrap items-center gap-3 p-4 sm:p-5">
+            return (<div key={session.sessionId} className="flex flex-wrap items-center gap-3 p-4">
                 <Icon className="h-5 w-5 shrink-0 text-[var(--ls-ink-quiet)]" aria-hidden="true"/>
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 text-sm font-medium">

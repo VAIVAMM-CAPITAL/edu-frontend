@@ -82,7 +82,7 @@ export default function CourseProgressPage({
         return <LearningSurface><LearningPageHeader title="Course progress" /><Panel><EmptyState title="Course access required" description="Progress is available after you have access to this module. Review the module to purchase or continue learning." icon={<BookOpen className="h-12 w-12" />} action={{ label: "View module", onClick: () => { window.location.href = `/learner/courses/${courseId}`; } }} /></Panel></LearningSurface>;
     }
     if (isError) {
-        return <LearningSurface><LearningPageHeader title="Course progress" /><Panel className="space-y-3 p-5"><p role="alert">Your progress could not be loaded. Please try again.</p><Button onClick={() => void refetch()}>Try again</Button></Panel></LearningSurface>;
+        return <LearningSurface><LearningPageHeader title="Course progress" /><Panel className="space-y-3 p-4"><p role="alert">Your progress could not be loaded. Please try again.</p><Button onClick={() => void refetch()}>Try again</Button></Panel></LearningSurface>;
     }
 
     return (
@@ -101,12 +101,12 @@ export default function CourseProgressPage({
                 description="Track your progress through this course."
             />
 
-            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start lg:gap-8">
+            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start lg:gap-4">
                 {/* Summary rail. First in the reading order on every width, and
                     placed alongside the curriculum from the large breakpoint up. */}
                 <aside
                     aria-labelledby="summary-heading"
-                    className="mb-6 lg:col-start-2 lg:row-start-1 lg:mb-0 lg:sticky lg:top-6"
+                    className="mb-4 lg:col-start-2 lg:row-start-1 lg:mb-0 lg:sticky lg:top-20"
                 >
                     <Panel className="p-4">
                         <h2 id="summary-heading" className="sr-only">
@@ -185,7 +185,7 @@ export default function CourseProgressPage({
                                     ).length;
 
                                     return (
-                                        <li key={section.sectionId} className="p-4 sm:p-5">
+                                        <li key={section.sectionId} className="p-4 sm:p-4">
                                             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                                                 <h3 className="text-sm font-semibold text-[var(--ls-ink)]">
                                                     <span className="ls-nums text-[var(--ls-ink-quiet)]">
@@ -228,7 +228,7 @@ export default function CourseProgressPage({
                                                                 <span className="ls-nums w-5 shrink-0 text-xs text-[var(--ls-ink-quiet)]">
                                                                     {lessonIdx + 1}
                                                                 </span>
-                                                                <span className="min-w-0 flex-1 text-sm text-[var(--ls-ink)]">
+                                                                <span className="min-w-0 flex-1 text-sm text-[var(--ls-ink)] [overflow-wrap:anywhere]">
                                                                     {lesson.title}
                                                                     <span className="sr-only">
                                                                         {done
