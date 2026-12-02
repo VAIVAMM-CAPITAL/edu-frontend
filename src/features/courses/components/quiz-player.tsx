@@ -143,7 +143,7 @@ export function QuizPlayer({ lessonId, courseId, questions, onComplete, passingP
       </nav>
 
       {/* The question card */}
-      <section className="flex min-h-0 flex-1 flex-col rounded-xl border border-[var(--ls-divider,rgba(0,0,0,0.1))] bg-card p-4 sm:p-5" aria-live="polite">
+      <section className="flex min-h-0 flex-1 flex-col rounded-xl border border-[var(--ls-divider,rgba(0,0,0,0.1))] bg-card p-4 sm:p-4" aria-live="polite">
         {outOfAttempts ? (<div className="m-auto max-w-sm text-center text-sm text-muted-foreground">
             You have used every attempt for this quiz. Your best score was {summary?.bestScore ?? 0}%.
           </div>) : (<>

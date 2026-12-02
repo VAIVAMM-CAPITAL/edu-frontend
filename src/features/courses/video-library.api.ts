@@ -57,6 +57,6 @@ export function useVideoLibrary({ includeUpcoming = false }: { includeUpcoming?:
         queryKey: ["courses", "video-library", actor, includeUpcoming],
         queryFn: async () => (await axiosGet<VideoLibraryResponse>("courses/video-library", includeUpcoming ? { includeUpcoming: true } : undefined)).data,
         staleTime: 30000,
-        refetchOnWindowFocus: true,
+        refetchOnWindowFocus: "always",
     });
 }

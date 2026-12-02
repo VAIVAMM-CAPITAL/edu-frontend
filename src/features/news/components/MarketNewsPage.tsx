@@ -6,7 +6,7 @@ import { MarketingPageShell } from "@/components/marketing/MarketingPageShell";
 import { PageHeader } from "@/components/marketing/motion/PageHeader";
 import { useTopNews, type NewsStory } from "@/features/news/news.api";
 
-const cardBase = "rounded-3xl border border-[var(--fog)] bg-[var(--paper-card)] p-6 shadow-[0_18px_40px_-34px_rgba(23,19,14,0.45)]";
+const cardBase = "rounded-3xl border border-[var(--fog)] bg-[var(--paper-card)] p-4 shadow-[0_18px_40px_-34px_rgba(23,19,14,0.45)]";
 
 /** "Just now", "12 min ago", "3 h ago", "2 days ago". */
 export function timeAgo(iso: string, now: number) {
@@ -48,9 +48,9 @@ function StoryCard({ story, rank, now }: { story: NewsStory; rank: number; now: 
                         {timeAgo(story.publishedAt, now)}
                     </time>
                 </div>
-                <span aria-hidden="true" className="display mt-5 text-sm text-[var(--gold-dark)]">{String(rank).padStart(2, "0")}</span>
+                <span aria-hidden="true" className="display mt-4 text-sm text-[var(--gold-dark)]">{String(rank).padStart(2, "0")}</span>
                 <h2 className="display mt-1 text-xl text-[var(--text-primary)] sm:text-[1.35rem]" style={{ lineHeight: 1.28 }}>{story.title}</h2>
-                {story.summary ? <p className="mb-6 mt-3 line-clamp-4 text-sm leading-relaxed text-[var(--text-secondary)]">{story.summary}</p> : <span className="mb-6" />}
+                {story.summary ? <p className="mb-4 mt-3 line-clamp-4 text-sm leading-relaxed text-[var(--text-secondary)]">{story.summary}</p> : <span className="mb-4" />}
                 <span className="mt-auto flex items-center gap-1.5 border-t border-[var(--fog)] pt-4 text-sm font-medium text-[var(--text-primary)]">
                     <span className="group-hover:underline group-hover:underline-offset-4">Read on {story.source}</span>
                     <ArrowUpRight className="h-4 w-4 text-[var(--gold-dark)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
@@ -66,10 +66,10 @@ function StorySkeleton() {
     return (
         <li aria-hidden="true" className={`${cardBase} flex h-full min-h-[18rem] flex-col`} data-testid="news-skeleton">
             <div className="flex justify-between"><span className={`${bar} h-3 w-20`} /><span className={`${bar} h-3 w-14`} /></div>
-            <span className={`${bar} mt-6 h-3 w-6`} />
+            <span className={`${bar} mt-4 h-3 w-6`} />
             <span className={`${bar} mt-3 h-5 w-11/12`} />
             <span className={`${bar} mt-2 h-5 w-3/4`} />
-            <span className={`${bar} mt-5 h-3 w-full`} />
+            <span className={`${bar} mt-4 h-3 w-full`} />
             <span className={`${bar} mt-2 h-3 w-5/6`} />
             <span className={`${bar} mt-2 h-3 w-2/3`} />
             <span className={`${bar} mt-auto h-3 w-28`} />
@@ -86,7 +86,7 @@ function Unavailable({ onRetry, retrying }: { onRetry: () => void; retrying: boo
                 type="button"
                 onClick={onRetry}
                 disabled={retrying}
-                className="mt-5 inline-flex items-center gap-2 rounded-full border border-[var(--fog)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--gold)] disabled:opacity-60"
+                className="mt-4 inline-flex items-center gap-2 rounded-full border border-[var(--fog)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--gold)] disabled:opacity-60"
             >
                 <RefreshCw className={`h-4 w-4 ${retrying ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" />
                 {retrying ? "Checking…" : "Try again"}
@@ -103,8 +103,8 @@ export function MarketNewsPage() {
 
     return (
         <MarketingPageShell>
-            <main id="main-content" className="relative pb-20 pt-28 md:pt-36 lg:pt-44">
-                <div className="mx-auto max-w-7xl px-6 lg:px-8">
+            <main id="main-content" className="relative pb-4 pt-24">
+                <div className="mx-auto max-w-7xl px-4 lg:px-4">
                     <PageHeader
                         eyebrow="Market news"
                         title={<>The three stories <em className="italic text-[var(--gold-dark)]">moving markets now.</em></>}
@@ -116,14 +116,14 @@ export function MarketNewsPage() {
                         {news.isLoading ? (
                             <>
                                 <p className="sr-only" role="status">Loading market news…</p>
-                                <ul className="grid gap-5 md:grid-cols-3">{[0, 1, 2].map((key) => <StorySkeleton key={key} />)}</ul>
+                                <ul className="grid gap-4 md:grid-cols-3">{[0, 1, 2].map((key) => <StorySkeleton key={key} />)}</ul>
                             </>
                         ) : stories.length ? (
                             <>
-                                <ol className="grid gap-5 md:grid-cols-3">
+                                <ol className="grid gap-4 md:grid-cols-3">
                                     {stories.map((story, index) => <StoryCard key={story.url} story={story} rank={index + 1} now={now} />)}
                                 </ol>
-                                <p className="mt-5 text-xs text-[var(--text-secondary)]" data-testid="news-updated">
+                                <p className="mt-4 text-xs text-[var(--text-secondary)]" data-testid="news-updated">
                                     {news.data?.stale
                                         ? `Showing the latest stories we have, from ${clockTime(news.data.fetchedAt)}. Our sources are briefly unreachable.`
                                         : `Updated ${clockTime(news.data!.fetchedAt)} · refreshes every 20 minutes.`}
@@ -134,7 +134,7 @@ export function MarketNewsPage() {
                         )}
                     </section>
 
-                    <p className="mt-12 max-w-3xl border-t border-[var(--fog)] pt-6 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    <p className="mt-4 max-w-3xl border-t border-[var(--fog)] pt-6 text-xs leading-relaxed text-[var(--text-secondary)]">
                         Headlines and excerpts belong to their publishers and are shown with a link to the full article. Phantom King does not write or endorse these stories. News is for information only and is not investment advice.
                     </p>
                 </div>

@@ -124,7 +124,7 @@ export default function CourseDetailPage({
             bleed={<CourseHeroBackground course={course} />}
         >
             <LearningPageHeader
-                className="mb-5 pb-4"
+                className="mb-4 pb-4"
                 eyebrow={
                     <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5">
                         <Link href="/learner/courses" className="hover:text-[var(--ls-ink)] hover:underline">Browse modules</Link>
@@ -137,10 +137,11 @@ export default function CourseDetailPage({
                     </nav>
                 }
                 title={course.title}
+                titleHidden={!!course.thumbnail}
             />
             {/* Keep the curriculum in document flow so the footer follows the
                 actual content instead of a separate viewport-height scroll area. */}
-            <div className="lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(300px,3fr)] lg:items-start lg:gap-8">
+            <div className="lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(300px,3fr)] lg:items-start lg:gap-4">
                 {/* Summary column. First in the reading order, beside the
                     content from the large breakpoint up. */}
                 <aside
@@ -148,10 +149,10 @@ export default function CourseDetailPage({
                     data-testid="module-summary-scroll"
                     onPointerEnter={(event) => { if (event.pointerType !== "touch") setOverSummary(true); }}
                     onPointerLeave={(event) => { if (event.pointerType !== "touch") setOverSummary(false); }}
-                    className="mb-8 min-w-0 space-y-6 lg:col-start-2 lg:row-start-1 lg:mb-0"
+                    className="mb-4 min-w-0 space-y-4 lg:col-start-2 lg:row-start-1 lg:mb-0"
                 >
                     {isEnrolled ? (
-                    <Panel className="p-5" data-testid="owned-module-panel">
+                    <Panel className="p-4" data-testid="owned-module-panel">
                         <div className="flex items-start gap-3">
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--ls-ok-tint,#e7f4ec)] text-[var(--ls-ok,#16794a)]">
                                 <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
@@ -185,7 +186,7 @@ export default function CourseDetailPage({
                         </Button>
                     </Panel>
                     ) : (
-                    <Panel className="p-5">
+                    <Panel className="p-4">
                         <div className="flex flex-wrap items-baseline gap-2">
                             {onSale ? (
                                 <span className="ls-nums text-3xl font-semibold text-[var(--ls-ink)]">
@@ -222,7 +223,7 @@ export default function CourseDetailPage({
                                 title="What you'll learn"
                                 count={submodules.length > 0 ? `${submodules.length} submodule${submodules.length === 1 ? "" : "s"}` : undefined}
                             />
-                            <Panel className="p-5">
+                            <Panel className="p-4">
                                 <ul className="grid gap-2.5">
                                     {learnTopics.map((topic) => (
                                         <li key={topic.key} className="flex items-start gap-2.5">
@@ -264,7 +265,7 @@ export default function CourseDetailPage({
                                         quiz.passing ? `Pass mark ${quiz.passing}%` : null,
                                     ].filter(Boolean);
                                     return (
-                                        <div key={quiz.lessonId} className="flex items-start gap-3 p-4 sm:p-5">
+                                        <div key={quiz.lessonId} className="flex items-start gap-3 p-4 sm:p-4">
                                             <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--ls-neutral-tint)] text-[var(--ls-ink)]">
                                                 <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
                                             </span>
@@ -374,7 +375,7 @@ export default function CourseDetailPage({
 
                     <section aria-labelledby="includes-heading" className="space-y-3">
                         <SectionHeading id="includes-heading" title="This course includes" />
-                        <Panel className="p-5">
+                        <Panel className="p-4">
                             <ul className="grid gap-3">
                                 <li className="flex items-center gap-2.5 text-sm text-[var(--ls-ink)]">
                                     <FileText
@@ -397,7 +398,7 @@ export default function CourseDetailPage({
 
                 <div
                     data-testid="module-content-scroll"
-                    className="min-w-0 space-y-8 lg:col-start-1 lg:row-start-1"
+                    className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1"
                 >
                     <section id="module-curriculum" aria-labelledby="content-heading" className="space-y-3">
                         <SectionHeading
@@ -411,7 +412,7 @@ export default function CourseDetailPage({
                                     const isSectionAccessible =
                                         course.accessibleSectionIds?.includes(section.sectionId);
                                     return (
-                                        <li key={section.sectionId} id={`submodule-${section.sectionId}`} className="scroll-mt-28 p-4 sm:p-5">
+                                        <li key={section.sectionId} id={`submodule-${section.sectionId}`} className="scroll-mt-28 p-4 sm:p-4">
                                             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                                                 <h3 className="text-sm font-semibold text-[var(--ls-ink)]">
                                                     <span className="ls-nums text-[var(--ls-ink-quiet)]">
@@ -442,15 +443,14 @@ export default function CourseDetailPage({
                                                         <li
                                                             key={lesson.lessonId}
                                                             className={cn(
-                                                                "flex items-center gap-3 rounded-md px-2 py-1.5 text-sm",
-                                                                locked && "opacity-60",
+                                                                "flex items-center gap-2 rounded-md py-1.5 text-sm sm:gap-3 sm:px-2",
                                                             )}
                                                         >
                                                             <span className="ls-nums w-5 shrink-0 text-xs text-[var(--ls-ink-quiet)]">
                                                                 {lessonIdx + 1}
                                                             </span>
-                                                            <span className="flex min-w-0 flex-1 items-center gap-2 text-[var(--ls-ink)]">
-                                                                {lesson.title}
+                                                            <span className={cn("flex min-w-0 flex-1 items-center gap-2", locked ? "text-[var(--ls-ink-quiet)]" : "text-[var(--ls-ink)]")}>
+                                                                <span className="min-w-0 [overflow-wrap:anywhere]">{lesson.title}</span>
                                                                 {locked ? (
                                                                     <>
                                                                         <Lock
@@ -484,7 +484,7 @@ export default function CourseDetailPage({
                     {course.instructor ? (
                         <section aria-labelledby="instructor-heading" className="space-y-3">
                             <SectionHeading id="instructor-heading" title="Instructor" />
-                            <Panel className="p-5">
+                            <Panel className="p-4">
                                 <div className="flex items-center gap-4">
                                     <InstructorAvatar size={56} />
                                     <div className="min-w-0">

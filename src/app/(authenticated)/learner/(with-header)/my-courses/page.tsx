@@ -84,7 +84,7 @@ function EnrolmentRecord({ enrolment }: { enrolment: Enrollment }) {
     const sections = enrolment.accessedSections ?? [];
 
     return (
-        <li className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:gap-5 sm:p-5">
+        <li className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:gap-4 sm:p-4">
             <div className="h-20 w-32 shrink-0 overflow-hidden rounded-md border border-[var(--ls-divider)] bg-[var(--ls-paper-quiet)] sm:h-16 sm:w-24">
                 <CourseThumbnail enrolment={enrolment} />
             </div>
@@ -158,8 +158,8 @@ function RecentEnrolment({ enrolment }: { enrolment: Enrollment }) {
     const state = useEnrolmentLearningState(enrolment);
     const title = enrolment.course?.title || "Unknown Course";
     const action = recordAction(enrolment, state.complete);
-    return <section aria-label="Most recent enrolment"><Panel className="mb-6 overflow-hidden">
-        <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
+    return <section aria-label="Most recent enrolment"><Panel className="mb-4 overflow-hidden">
+        <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-4">
             <div className="h-24 w-full shrink-0 overflow-hidden rounded-md border border-[var(--ls-divider)] bg-[var(--ls-paper-quiet)] sm:h-20 sm:w-32"><CourseThumbnail enrolment={enrolment} /></div>
             <div className="min-w-0 flex-1 space-y-2">
                 <p className="text-xs font-medium text-[var(--ls-ink-quiet)]">Most recent enrolment</p>
@@ -275,7 +275,7 @@ export default function MyCoursesPage() {
                     <Panel>
                         <ul className="divide-y divide-[var(--ls-divider)]">
                             {Array.from({ length: 5 }).map((_, i) => (
-                                <li key={i} className="flex gap-5 p-5">
+                                <li key={i} className="flex gap-4 p-4">
                                     <Skeleton className="h-16 w-24 shrink-0 rounded-md" />
                                     <div className="flex-1 space-y-2">
                                         <Skeleton className="h-4 w-2/5" />
@@ -333,7 +333,7 @@ export default function MyCoursesPage() {
                 )}
 
                 {pagination && pagination.totalPages && pagination.totalPages > 1 ? (
-                    <div className="mt-6">
+                    <div className="mt-4">
                         <Pagination
                             currentPage={pagination.page}
                             totalPages={pagination.totalPages}

@@ -21,10 +21,13 @@ export function Chapter1Gate() {
   const reduceMotion = useReducedMotion();
   const setChapter = useScrollStore((s) => s.setChapter);
   const signedIn = useAuthStore((state) => !!state.user);
-  const item = (index: number) =>
-    reduceMotion
-      ? {}
-      : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.55, delay: 0.08 * index, ease: [0.22, 1, 0.36, 1] as const } };
+  // The server cannot know the visitor's motion setting and renders the hidden start state,
+  // so Reduce motion must still reach the end state (instantly) or the hero stays invisible.
+  const item = (index: number) => ({
+    initial: { opacity: 0, y: 16 },
+    animate: { opacity: 1, y: 0 },
+    transition: reduceMotion ? { duration: 0 } : { duration: 0.55, delay: 0.08 * index, ease: [0.22, 1, 0.36, 1] as const },
+  });
 
   return (
     <motion.section

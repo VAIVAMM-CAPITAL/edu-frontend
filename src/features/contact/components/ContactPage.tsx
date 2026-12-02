@@ -30,8 +30,8 @@ const TOPICS = [
 export function ContactPage() {
   return (
     <MarketingPageShell>
-      <main id="main-content" className="relative pt-28 pb-20 md:pt-36 lg:pt-44">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
+      <main id="main-content" className="relative pt-24 pb-4">
+        <div className="mx-auto max-w-7xl px-4 lg:px-4">
           <PageHeader
             eyebrow="Contact & Support"
             title={
@@ -43,16 +43,16 @@ export function ContactPage() {
             description="Support for learners, general enquiries, and a clear route for complaints and corrections."
           />
 
-          <Reveal as="section" className="mt-16">
+          <Reveal as="section" className="mt-4">
             <SectionHeading eyebrow="How we can help" title="Reach the right team" />
-            <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
               {TOPICS.map((topic) => (
                 <div key={topic.title} className={cardClass}>
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--gold)]/10 text-[var(--gold-bright)]">
                     <topic.icon className="h-5 w-5" />
                   </span>
                   <h3
-                    className="mt-5 text-base font-semibold tracking-tight"
+                    className="mt-4 text-base font-semibold tracking-tight"
                     style={{ color: "var(--text-primary)" }}
                   >
                     {topic.title}
@@ -65,7 +65,7 @@ export function ContactPage() {
             </div>
           </Reveal>
 
-          <Reveal as="section" className="mt-16">
+          <Reveal as="section" className="mt-4">
             <div className={cardClass}>
               <h2 className="text-xl font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>
                 Contact our team
@@ -76,7 +76,7 @@ export function ContactPage() {
               </p>
               <a
                 href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Phantom King support enquiry")}&body=${encodeURIComponent("Hello Phantom King team,\n\nI need help with:\n\n")}`}
-                className="mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--gold)] px-6 py-3 text-sm font-semibold text-[#171914] transition-colors hover:bg-[var(--gold-bright)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--gold-bright)]"
+                className="mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--gold)] px-4 py-3 text-sm font-semibold text-[#171914] transition-colors hover:bg-[var(--gold-bright)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--gold-bright)]"
               >
                 <Mail className="h-4 w-4" aria-hidden="true" />
                 Contact us

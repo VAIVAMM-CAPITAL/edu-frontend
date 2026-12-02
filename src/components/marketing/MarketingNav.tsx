@@ -172,7 +172,7 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
           <>
             <motion.button
               type="button"
-              className="fixed inset-0 z-[60] bg-black/40 xl:hidden"
+              className="fixed inset-0 z-[90] bg-black/40 xl:hidden"
               aria-label="Close menu overlay"
               onClick={() => setMenuOpen(false)}
               initial={{ opacity: 0 }}
@@ -182,7 +182,7 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
             />
             <motion.div
               id="marketing-nav-menu"
-              className="fixed inset-x-4 top-[4.5rem] z-[70] max-h-[calc(100svh-6rem)] overflow-y-auto rounded-xl border p-3 shadow-xl sm:right-auto sm:w-[22rem] xl:hidden"
+              className="fixed inset-x-4 top-[4.5rem] z-[95] max-h-[calc(100svh-6rem)] overflow-y-auto rounded-xl border p-3 shadow-xl sm:right-auto sm:w-[22rem] xl:hidden"
               style={{ backgroundColor: "var(--surface-ink)", borderColor: "var(--nav-border)", color: "var(--text-primary)" }}
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}

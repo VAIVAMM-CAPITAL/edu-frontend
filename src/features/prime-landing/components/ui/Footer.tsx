@@ -19,6 +19,7 @@ const LINKS: Record<string, FooterLink[]> = {
   ],
   Company: [
     { label: "About Phantom King", href: "/about" },
+    { label: "Blog", href: "/blogs" },
     { label: "Contact & Support", href: "/contact" },
   ],
   Legal: [
@@ -30,8 +31,8 @@ const LINKS: Record<string, FooterLink[]> = {
 
 export function Footer() {
   return (
-    <footer className="relative border-t border-[var(--fog)] bg-[var(--surface-ink)] py-14 text-[var(--text-primary)]">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 px-4 sm:px-6 lg:px-8 gap-10 md:grid-cols-[1.75fr_1.5fr_1.75fr] md:gap-12">
+    <footer className="relative border-t border-[var(--fog)] bg-[var(--surface-ink)] py-4 text-[var(--text-primary)]">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 px-4 sm:px-4 lg:px-4 gap-4 md:grid-cols-2 xl:grid-cols-[1.75fr_1.5fr_1.75fr] md:gap-4">
         <div>
           <BrandLogo size="lg" />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -40,7 +41,7 @@ export function Footer() {
           <div className="mt-3"><SocialLinks /></div>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 self-start">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 self-start">
           {Object.entries(LINKS).map(([header, items]) => (
             <div key={header}>
               <Eyebrow className="!text-[10px] !tracking-[0.18em]">{header}</Eyebrow>
@@ -60,26 +61,26 @@ export function Footer() {
           ))}
         </div>
 
-        <div>
+        <div className="md:col-span-2 xl:col-span-1">
           <Eyebrow className="!text-xs">Questions before you join?</Eyebrow>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-[var(--text-secondary)]">
             Our team can help you choose a plan or module and answer questions about payments and access.
           </p>
-          <Button asChild variant="outline" className="mt-5 rounded-full border-[var(--fog)] bg-transparent text-[var(--text-primary)]">
+          <Button asChild variant="outline" className="mt-4 rounded-full border-[var(--fog)] bg-transparent text-[var(--text-primary)]">
             <Link href="/contact">Contact &amp; Support</Link>
           </Button>
         </div>
       </div>
 
       <p
-        className="mx-auto mt-12 max-w-7xl px-4 text-xs leading-relaxed sm:px-6 lg:px-8"
+        className="mx-auto mt-4 max-w-7xl px-4 text-xs leading-relaxed sm:px-4 lg:px-4"
         style={{ color: "var(--text-secondary)" }}
       >
         <strong className="font-semibold">Risk disclosure.</strong> {RISK_DISCLAIMER}
       </p>
 
       <div
-        className="mx-auto mt-8 flex max-w-7xl flex-col items-center justify-between gap-4 border-t border-[var(--fog)] px-4 pt-6 sm:px-6 lg:px-8 text-xs sm:text-sm md:flex-row"
+        className="mx-auto mt-4 flex max-w-7xl flex-col items-center justify-between gap-4 border-t border-[var(--fog)] px-4 pt-4 sm:px-4 lg:px-4 text-xs sm:text-sm md:flex-row"
         style={{ color: "var(--text-secondary)" }}
       >
         <span>© 2026 PHANTOM KING — Global Trading Intelligence. All Rights Reserved.</span>

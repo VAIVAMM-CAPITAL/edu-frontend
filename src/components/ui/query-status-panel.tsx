@@ -35,7 +35,7 @@ export function QueryStatusPanel({ gate, noun, onRetry }: QueryStatusPanelProps)
     const offline = gate === "offline";
     const Icon = offline ? WifiOff : AlertCircle;
     return (
-        <Panel className="p-6">
+        <Panel className="p-4">
             <div role="alert" className="flex flex-col items-center gap-3 text-center">
                 <Icon className="h-8 w-8 text-[var(--ls-ink-quiet)]" aria-hidden="true" />
                 <p className="text-sm font-medium text-[var(--ls-ink)]">

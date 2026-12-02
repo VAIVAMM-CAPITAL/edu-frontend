@@ -3,15 +3,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
+import { reviewSchemaFor, type ReviewFormData } from "../review-validation";
+export type { ReviewFormData } from "../review-validation";
 import { toast } from "sonner";
 import { useApproveCourse, useRejectCourse, useRequestCourseChanges } from "./use-courses";
-
-const reviewSchema = z.object({
-    reviewNotes: z.string().optional(),
-    rejectionReason: z.string().min(1, "Rejection reason is required").optional(),
-});
-export type ReviewFormData = z.infer<typeof reviewSchema>;
 
 /** Review form, mutations and outcomes share one lifecycle, separate from the page layout. */
 export function useModuleReview(courseId?: string) {
@@ -19,8 +14,9 @@ export function useModuleReview(courseId?: string) {
     const approveMutation = useApproveCourse();
     const rejectMutation = useRejectCourse();
     const requestChangesMutation = useRequestCourseChanges();
-    const [reviewAction, setReviewAction] = useState<"approve" | "changes" | "reject">("approve");
-    const form = useForm<ReviewFormData>({ resolver: zodResolver(reviewSchema), defaultValues: { reviewNotes: "", rejectionReason: "" } });
+    const [reviewAction, changeReviewAction] = useState<"approve" | "changes" | "reject">("approve");
+    const form = useForm<ReviewFormData>({ resolver: zodResolver(reviewSchemaFor(reviewAction)), defaultValues: { reviewNotes: "", rejectionReason: "" } });
+    const setReviewAction = (action: "approve" | "changes" | "reject") => { form.clearErrors(); changeReviewAction(action); };
     const afterReview = (message: string) => {
         toast.success(message);
         router.push("/admin/courses");

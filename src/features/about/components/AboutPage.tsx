@@ -16,8 +16,8 @@ import {
 export function AboutPage() {
   return (
     <MarketingPageShell>
-      <main id="main-content" className="relative pt-28 pb-20 md:pt-36 lg:pt-44">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
+      <main id="main-content" className="relative pt-24 pb-4">
+        <div className="mx-auto max-w-7xl px-4 lg:px-4">
           <PageHeader
             eyebrow="About"
             title={
@@ -29,9 +29,9 @@ export function AboutPage() {
             description="Phantom King is an international financial markets education, research and trading technology platform for ambitious traders, investors and market enthusiasts."
           />
 
-          <Reveal as="section" className="mt-16">
-            <div className="grid grid-cols-1 gap-10 lg:grid-cols-[3fr_2fr]">
-              <div className="space-y-5">
+          <Reveal as="section" className="mt-4">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[3fr_2fr]">
+              <div className="space-y-4">
                 <p className="text-lg leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                   Phantom King is envisioned as a global platform connecting financial market
                   education, independent research methodologies, trading analytics and responsible
@@ -52,7 +52,7 @@ export function AboutPage() {
 
               <div className={cardClass}>
                 <Eyebrow>Our principles</Eyebrow>
-                <ul className="mt-5 space-y-3 text-sm">
+                <ul className="mt-4 space-y-3 text-sm">
                   {PRINCIPLES.map((principle) => (
                     <li key={principle} className="flex items-center gap-3">
                       <span className="inline-block h-1 w-1 shrink-0 rounded-full bg-[var(--gold)]" />
@@ -64,9 +64,9 @@ export function AboutPage() {
             </div>
           </Reveal>
 
-          <Reveal as="section" className="mt-20">
+          <Reveal as="section" className="mt-4">
             <SectionHeading eyebrow="What we do" title="Core pillars" />
-            <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {CORE_PILLARS.map((pillar, index) => (
                 <div key={pillar} className={cardClass}>
                   <span className="display text-2xl text-[var(--gold-bright)]">
@@ -80,9 +80,9 @@ export function AboutPage() {
             </div>
           </Reveal>
 
-          <Reveal as="section" className="mt-20">
+          <Reveal as="section" className="mt-4">
             <SectionHeading eyebrow="How we publish" title="Editorial standards" />
-            <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               {EDITORIAL_STANDARDS.map((standard) => (
                 <li
                   key={standard}
@@ -96,9 +96,9 @@ export function AboutPage() {
             </ul>
           </Reveal>
 
-          <Reveal as="section" className="mt-20">
+          <Reveal as="section" className="mt-4">
             <SectionHeading eyebrow="The Phantom King family" title="Brand architecture" />
-            <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {BRAND_ARCHITECTURE.map((brand) => (
                 <div key={brand.name} className={cardClass}>
                   <h3

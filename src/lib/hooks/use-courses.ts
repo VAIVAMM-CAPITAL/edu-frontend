@@ -33,7 +33,7 @@ export function useCourses({ enabled, filters }: UseCoursesParams = {}) {
         queryFn: fetchCourses,
         enabled: enabled !== false,
         queryKey: [...queryKeys.courses.list(filters), actor],
-        refetchOnWindowFocus: true,
+        refetchOnWindowFocus: "always",
     });
 }
 interface UseCourseParams {
@@ -52,6 +52,7 @@ export function useCourse({ enabled, id }: UseCourseParams = {}) {
         queryFn: fetchCourse,
         enabled: !!id && enabled !== false && (!hasToken || actor !== "anonymous"),
         queryKey: [...queryKeys.courses.detail(id), actor],
+        refetchOnWindowFocus: "always",
     });
 }
 interface UseCourseBySlugParams {
@@ -70,6 +71,7 @@ export function useCourseBySlug({ enabled, slug }: UseCourseBySlugParams = {}) {
         queryFn: fetchCourseBySlug,
         enabled: !!slug && enabled !== false && (!hasToken || actor !== "anonymous"),
         queryKey: [...queryKeys.courses.bySlug(slug), actor],
+        refetchOnWindowFocus: "always",
     });
 }
 export const useCreateCourse = () => {
@@ -101,7 +103,8 @@ export const useUpdateCourse = () => {
         mutationKey: ["updateCourse"],
         mutationFn: fetchUpdateCourseMutationFunction,
         onSuccess: (data, variables) => {
-            queryClient.setQueryData(queryKeys.courses.detail(variables.id), data);
+            void queryClient.invalidateQueries({ queryKey: queryKeys.courses.all() });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.instructor.all() });
             queryClient.invalidateQueries({
                 queryKey: queryKeys.courses.all(),
             });
@@ -139,7 +142,8 @@ export const useSubmitCourseForReview = () => {
         mutationKey: ["submitCourseForReview"],
         mutationFn: fetchSubmitCourseForReviewMutationFunction,
         onSuccess: (data, id) => {
-            queryClient.setQueryData(queryKeys.courses.detail(id), data);
+            void queryClient.invalidateQueries({ queryKey: queryKeys.courses.all() });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.instructor.all() });
         },
     });
 };
@@ -156,7 +160,8 @@ export const useApproveCourse = () => {
         mutationKey: ["approveCourse"],
         mutationFn: fetchApproveCourseMutationFunction,
         onSuccess: (data, variables) => {
-            queryClient.setQueryData(queryKeys.courses.detail(variables.id), data);
+            void queryClient.invalidateQueries({ queryKey: queryKeys.courses.all() });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.instructor.all() });
             queryClient.invalidateQueries({
                 queryKey: queryKeys.courses.all(),
             });
@@ -176,7 +181,8 @@ export const useRejectCourse = () => {
         mutationKey: ["rejectCourse"],
         mutationFn: fetchRejectCourseMutationFunction,
         onSuccess: (data, variables) => {
-            queryClient.setQueryData(queryKeys.courses.detail(variables.id), data);
+            void queryClient.invalidateQueries({ queryKey: queryKeys.courses.all() });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.instructor.all() });
             queryClient.invalidateQueries({
                 queryKey: queryKeys.courses.all(),
             });
@@ -196,7 +202,8 @@ export const useRequestCourseChanges = () => {
         mutationKey: ["requestCourseChanges"],
         mutationFn: fetchRequestCourseChangesMutationFunction,
         onSuccess: (data, variables) => {
-            queryClient.setQueryData(queryKeys.courses.detail(variables.id), data);
+            void queryClient.invalidateQueries({ queryKey: queryKeys.courses.all() });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.instructor.all() });
         },
     });
 };
@@ -210,7 +217,8 @@ export const useUnpublishCourse = () => {
         mutationKey: ["unpublishCourse"],
         mutationFn: fetchUnpublishCourseMutationFunction,
         onSuccess: (data, id) => {
-            queryClient.setQueryData(queryKeys.courses.detail(id), data);
+            void queryClient.invalidateQueries({ queryKey: queryKeys.courses.all() });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.instructor.all() });
             queryClient.invalidateQueries({
                 queryKey: queryKeys.courses.all(),
             });

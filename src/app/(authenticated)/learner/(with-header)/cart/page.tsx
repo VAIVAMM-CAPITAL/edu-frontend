@@ -253,8 +253,8 @@ export default function CartPage() {
     if (isLoading) {
         return (
             <LearningSurface width="wide">
-                <Skeleton className="mb-6 h-10 w-48" />
-                <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
+                <Skeleton className="mb-4 h-10 w-48" />
+                <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-4">
                     <div className="space-y-4">
                         {[1, 2, 3].map((i) => (
                             <Skeleton key={i} className="h-40 w-full rounded-lg" />
@@ -267,7 +267,7 @@ export default function CartPage() {
     }
 
     if (isError && !cartData) {
-        return <LearningSurface><LearningPageHeader title="Review your order" /><Panel className="space-y-3 p-6"><p role="alert" className="font-medium">Your cart could not be loaded.</p><p className="text-sm text-[var(--ls-ink-quiet)]">Try again to see your modules and the correct cart count.</p><Button variant="outline" onClick={() => void refetch()}>Try again</Button></Panel></LearningSurface>;
+        return <LearningSurface><LearningPageHeader title="Review your order" /><Panel className="space-y-3 p-4"><p role="alert" className="font-medium">Your cart could not be loaded.</p><p className="text-sm text-[var(--ls-ink-quiet)]">Try again to see your modules and the correct cart count.</p><Button variant="outline" onClick={() => void refetch()}>Try again</Button></Panel></LearningSurface>;
     }
 
     if (cartItems.length === 0) {
@@ -296,14 +296,14 @@ export default function CartPage() {
                 description={`${cartItems.length} ${cartItems.length === 1 ? "item" : "items"}`}
             />
 
-            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8">
+            <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start xl:gap-4">
                 {/* Order summary. Read first on narrow screens, alongside the
                     items from the large breakpoint up. */}
                 <aside
                     aria-label="Order summary"
-                    className="mb-6 lg:col-start-2 lg:row-start-1 lg:mb-0 lg:sticky lg:top-6"
+                    className="mb-4 xl:col-start-2 xl:row-start-1 xl:mb-0 xl:sticky xl:top-20"
                 >
-                    <Panel className="p-5">
+                    <Panel className="p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <h2 className="text-base font-semibold text-[var(--ls-ink)]">
                                 Order summary
@@ -433,7 +433,7 @@ export default function CartPage() {
                                     isBulkCheckingOut ||
                                     createBulkPayment.isPending || isApplyingCoupon || availableItems.length !== cartItems.length
                                 }
-                                className="mt-4 w-full"
+                                className="mt-4 h-auto min-h-11 w-full whitespace-normal py-2"
                                 size="lg"
                             >
                                 {isBulkCheckingOut || createBulkPayment.isPending ? (
@@ -446,8 +446,8 @@ export default function CartPage() {
                                     </>
                                 ) : (
                                     <>
-                                        Continue to payment — {formatMoney(total, currency)}
-                                        <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
+                                        <span className="min-w-0">Continue to payment — <span className="whitespace-nowrap">{formatMoney(total, currency)}</span></span>
+                                        <ArrowRight aria-hidden="true" className="h-4 w-4" />
                                     </>
                                 )}
                             </Button>
@@ -473,7 +473,7 @@ export default function CartPage() {
                     </Panel>
                 </aside>
 
-                <div className="space-y-4 lg:col-start-1 lg:row-start-1">
+                <div className="space-y-4 xl:col-start-1 xl:row-start-1">
                     <ul className="space-y-4">
                         {cartItems.map((item) => {
                             const itemTitle = getItemTitle(item);
@@ -485,7 +485,7 @@ export default function CartPage() {
                                     className={cn(isRemoving && "pointer-events-none opacity-50")}
                                 >
                                     <Panel className="overflow-hidden">
-                                        <div className="flex flex-col gap-4 p-4 sm:flex-row sm:p-5">
+                                        <div className="flex flex-col gap-4 p-4 sm:flex-row sm:p-4">
                                             <button
                                                 type="button"
                                                 className="h-32 w-full shrink-0 overflow-hidden rounded-md border border-[var(--ls-divider)] bg-[var(--ls-paper-quiet)] sm:h-24 sm:w-36"

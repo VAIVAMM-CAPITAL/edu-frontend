@@ -69,8 +69,8 @@ export default function LearnerDashboardPage() {
     if (coursesLoading || categoriesLoading) {
         return (
             <LearningSurface width="wide">
-                <Skeleton className="mb-6 aspect-[21/9] w-full rounded-lg" />
-                <div className="space-y-6">
+                <Skeleton className="mb-4 aspect-[21/9] w-full rounded-lg" />
+                <div className="space-y-4">
                     <CourseCarouselSkeleton title="Continue learning" />
                     <CourseCarouselSkeleton title="Recently added" />
                 </div>
@@ -83,7 +83,7 @@ export default function LearnerDashboardPage() {
             width="wide"
             bleed={<WelcomeHero />}
         >
-            <div className="space-y-6">
+            <div className="space-y-4">
                 <MembershipCard />
                 {(enrollmentsLoading || library.isLoading || continuing.isLoading) && <CourseCarouselSkeleton title="Continue learning" />}
                 {(library.isError || continuing.isError) && <p role="alert" className="text-sm text-[var(--ls-ink-quiet)]">Continue learning could not be loaded. <button type="button" className="underline" onClick={() => { void library.refetch(); void continuing.retry(); }}>Try again</button></p>}

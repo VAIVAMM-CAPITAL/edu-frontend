@@ -40,7 +40,7 @@ const roleBasedRoutes: Record<string, string[]> = {
     PLATFORM_ADMIN: ["/admin", "/instructor"],
     CONTENT_ADMIN: ["/admin/blogs", "/admin/account"],
 };
-const publicPrefixes = ["/courses", "/about", "/contact", "/news"];
+const publicPrefixes = ["/courses", "/about", "/contact", "/news", "/blogs"];
 /** Pages any signed-in role may open: the public information pages and the shared learner pages. */
 const commonRoutes = [
     ...publicPrefixes,

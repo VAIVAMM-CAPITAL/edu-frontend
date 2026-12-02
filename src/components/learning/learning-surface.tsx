@@ -32,7 +32,7 @@ export function LearningSurface({
     return (
         <div className="learning-surface min-h-screen bg-[var(--ls-canvas)] text-[var(--ls-ink)]">
             {bleed}
-            <div className={cn("mx-auto w-full px-4 py-8 sm:px-6 lg:px-8", widthStyles[width], className)}>
+            <div className={cn("mx-auto w-full px-4 py-4 sm:px-4 lg:px-4", widthStyles[width], className)}>
                 {children}
             </div>
         </div>
@@ -42,6 +42,8 @@ export function LearningSurface({
 interface LearningPageHeaderProps {
     eyebrow?: ReactNode;
     title: string;
+    /** Keep the heading for assistive tech only, when a hero above already shows it. */
+    titleHidden?: boolean;
     description?: ReactNode;
     actions?: ReactNode;
     className?: string;
@@ -50,18 +52,19 @@ interface LearningPageHeaderProps {
 export function LearningPageHeader({
     eyebrow,
     title,
+    titleHidden,
     description,
     actions,
     className,
 }: LearningPageHeaderProps) {
     return (
-        <header className={cn("mb-6 border-b border-[var(--ls-divider)] pb-5", className)}>
+        <header className={cn("mb-4 border-b border-[var(--ls-divider)] pb-4", className)}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div className="min-w-0 space-y-1.5">
                     {eyebrow ? (
                         <div className="text-sm text-[var(--ls-ink-quiet)]">{eyebrow}</div>
                     ) : null}
-                    <h1 className="font-sans text-2xl font-semibold leading-tight tracking-tight text-[var(--ls-ink)] sm:text-[1.75rem]">
+                    <h1 className={titleHidden ? "sr-only" : "font-sans text-2xl font-semibold leading-tight tracking-tight text-[var(--ls-ink)] [overflow-wrap:anywhere] sm:text-[1.75rem]"}>
                         {title}
                     </h1>
                     {description ? (
@@ -88,7 +91,7 @@ export function Panel({ children, className }: PanelProps) {
     return (
         <div
             className={cn(
-                "rounded-xl border border-[var(--ls-divider)] bg-[var(--ls-paper)]",
+                "min-w-0 rounded-xl border border-[var(--ls-divider)] bg-[var(--ls-paper)]",
                 className,
             )}
         >
@@ -129,7 +132,7 @@ export function SectionHeading({
                     <p className="mt-0.5 text-sm text-[var(--ls-ink-quiet)]">{description}</p>
                 ) : null}
             </div>
-            {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+            {actions ? <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div> : null}
         </div>
     );
 }

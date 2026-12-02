@@ -8,10 +8,11 @@ import { MarketingAmbient } from "@/components/marketing/motion/MarketingAmbient
 import { Footer } from "@/features/prime-landing/components/ui/Footer";
 import { pageEnter } from "@/lib/marketing-motion";
 
-export function MarketingPageShell({ children }: { children: ReactNode }) {
+/** `ambient={false}`: a plain page background, for long reading. */
+export function MarketingPageShell({ children, ambient = true }: { children: ReactNode; ambient?: boolean }) {
   return (
-    <div className="primeLanding relative min-h-screen overflow-x-hidden" style={{ backgroundColor: "var(--surface-ink)" }}>
-      <MarketingAmbient />
+    <div className="primeLanding relative min-h-screen overflow-x-clip" style={{ backgroundColor: "var(--surface-ink)" }}>
+      {ambient && <MarketingAmbient />}
       <MarketingNav variant="static" />
       <motion.div
         className="relative z-[1]"

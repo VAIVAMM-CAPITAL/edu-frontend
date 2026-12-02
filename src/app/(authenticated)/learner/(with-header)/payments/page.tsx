@@ -25,7 +25,7 @@ export default function MyPaymentsPage() {
                 title="My payments"
                 description={`Every module, plan and upgrade you paid for.${user?.publicId ? ` Quote your Account ID ${user.publicId} and the payment ID when you contact support.` : ""}`}
             />
-            <div className="space-y-6">
+            <div className="space-y-4">
                 <MembershipCard />
                 {payments.isLoading ? (
                     <div className="space-y-3">
@@ -33,7 +33,7 @@ export default function MyPaymentsPage() {
                         <Skeleton className="h-20" />
                     </div>
                 ) : payments.isError ? (
-                    <Panel className="p-6 text-center">
+                    <Panel className="p-4 text-center">
                         <p className="font-medium">Your payments could not be loaded.</p>
                         <Button variant="outline" className="mt-4 gap-2" onClick={() => void payments.refetch()}>
                             <RefreshCw className="h-4 w-4" />
@@ -41,7 +41,7 @@ export default function MyPaymentsPage() {
                         </Button>
                     </Panel>
                 ) : (payments.data ?? []).length === 0 ? (
-                    <Panel className="flex flex-col items-center gap-3 p-10 text-center">
+                    <Panel className="flex flex-col items-center gap-3 p-4 text-center">
                         <Receipt className="h-10 w-10 text-[var(--ls-accent)]" />
                         <p className="font-semibold">No payments yet</p>
                         <Button asChild variant="outline">

@@ -38,7 +38,7 @@ export function DataList({ items, variant = "split", className }: DataListProps)
                     <dt className="text-sm text-[var(--ls-ink-quiet)]">{item.label}</dt>
                     <dd
                         className={cn(
-                            "ls-nums text-sm font-medium text-[var(--ls-ink)]",
+                            "ls-nums min-w-0 max-w-full break-words text-sm font-medium text-[var(--ls-ink)]",
                             variant === "split" && "text-right",
                         )}
                     >

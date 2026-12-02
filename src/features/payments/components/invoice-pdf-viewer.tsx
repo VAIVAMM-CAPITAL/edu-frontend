@@ -107,8 +107,8 @@ export function InvoicePdfViewer({ paymentId, backHref, backLabel }: { paymentId
             <Button variant="outline" className="gap-2" disabled={!ready || sending} onClick={() => void emailInvoice()}><Mail className="h-4 w-4" aria-hidden="true" />{sending ? "Sending…" : "Email invoice"}</Button>
         </div>
         {invoice.isLoading ? <PageLoader variant="section" label="Preparing your invoice" />
-            : invoice.isError ? <Panel className="space-y-3 p-6"><p role="alert">The invoice could not be loaded.</p><Button variant="outline" className="gap-2" onClick={() => void invoice.refetch()}><RefreshCw className="h-4 w-4" aria-hidden="true" />Try again</Button></Panel>
-            : !invoice.data ? <Panel className="p-6"><p>No paid invoice was found for this payment. Invoices are issued for completed payments.</p><Link href={backHref} className="mt-3 inline-block underline">{backLabel}</Link></Panel>
+            : invoice.isError ? <Panel className="space-y-3 p-4"><p role="alert">The invoice could not be loaded.</p><Button variant="outline" className="gap-2" onClick={() => void invoice.refetch()}><RefreshCw className="h-4 w-4" aria-hidden="true" />Try again</Button></Panel>
+            : !invoice.data ? <Panel className="p-4"><p>No paid invoice was found for this payment. Invoices are issued for completed payments.</p><Link href={backHref} className="mt-3 inline-block underline">{backLabel}</Link></Panel>
             : <>
                 <div ref={viewport} className={styles.viewer} role="region" aria-label="Invoice document viewer" tabIndex={0} data-testid="invoice-viewer">
                     <div className={styles.stage} style={{ width: INVOICE_PAPER_WIDTH * scale, height: paperHeight * scale, visibility: availableWidth ? "visible" : "hidden" }}>

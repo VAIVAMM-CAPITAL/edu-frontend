@@ -34,10 +34,10 @@ export function Chapter3Stats() {
         {stats.map((stat, index) => (
           <motion.li
             key={stat.label}
-            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.5 }}
-            transition={{ duration: 0.4, delay: index * 0.05 }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.4, delay: index * 0.05 }}
           >
             <div className="flex h-full items-center gap-3 lg:justify-center">
                 <p className="font-sans text-2xl font-medium tabular-nums tracking-tight text-[var(--text-primary)] sm:text-3xl" aria-live="polite">

@@ -220,7 +220,7 @@
 
   --ls-ok: #16794a;
   --ls-ok-tint: #e7f4ec;
-  --ls-warn: #a86600;
+  --ls-warn: #935900;
   --ls-warn-tint: #fbf1de;
   --ls-risk: #b42318;
   --ls-risk-tint: #fdeceb;
@@ -298,3 +298,28 @@
 body[data-learner-tour="open"] [data-plan-promotion] { display: none; }
 
 :root { --tour-safe-left: env(safe-area-inset-left, 0px); --tour-safe-right: env(safe-area-inset-right, 0px); }
+
+/* User-facing layout contract: let content shrink and wrap, never clip it to
+   conceal overflow. Documents, video geometry and intentional table scrolling
+   keep their own sizing rules. */
+.learning-surface :is(section, article, aside, fieldset, form),
+.primeLanding :is(section, article, aside, fieldset, form) { min-width: 0; }
+.learning-surface :is(h1, h2, h3, h4, p, dd, dt),
+.primeLanding :is(h1, h2, h3, h4, p, dd, dt) { overflow-wrap: anywhere; }
+.learning-surface :is(h1, h2, h3, h4) { line-height: 1.3; }
+.learning-surface :is(button, a[role="button"]) { max-width: 100%; }
+.learning-surface :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) { min-width: 0; max-width: 100%; }
+.learning-surface :is(img, video, iframe),
+.primeLanding :is(img, video, iframe) { max-width: 100%; }
+.learning-surface :is([role="alert"], [role="status"]),
+.primeLanding :is([role="alert"], [role="status"]) { overflow-wrap: anywhere; }
+
+.learning-surface [data-empty-state] { padding: 1rem; }
+.learning-surface [data-empty-state] > :is(p, div) { margin-bottom: 1rem; }
+.learning-surface [data-empty-state] > button { padding-inline: 1rem; white-space: normal; }
+@media (max-width: 767px), (max-height: 600px) {
+  .learning-surface [data-empty-state] > .relative { width: 8rem; height: 8rem; }
+}
+/* Leave a clear landing area below floating recommendations when scrolling to
+   the last action. Critical checkout/player routes do not open promotions. */
+body:has([data-plan-promotion]) :is(.learning-surface, .primeLanding) { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }

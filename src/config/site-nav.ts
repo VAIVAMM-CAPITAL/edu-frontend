@@ -11,6 +11,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { label: "Modules", href: "/courses", fullLabel: "Browse modules" },
   { label: "Plans", href: "/#chapter-plans", fullLabel: "Membership plans" },
   { label: "Market news", href: "/news" },
+  { label: "Blog", href: "/blogs" },
   { label: "About", href: "/about" },
   { label: "Support", href: "/contact", fullLabel: "Contact & Support" },
 ];

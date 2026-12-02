@@ -33,26 +33,28 @@
   .card:hover .editorial::after { transform: translateX(120%); }
 }
 .card:focus-within .editorial :global(.module-art-object) { transform: translateY(-4px); }
-.artworkLabel { position: absolute; z-index: 1; top: 15px; left: 18px; max-width: calc(100% - 36px); font-size: 10px; letter-spacing: .04em; color: var(--module-muted); }
+.artworkLabel { position: absolute; z-index: 1; top: 15px; left: 16px; max-width: calc(100% - 32px); font-size: 10px; letter-spacing: .04em; color: var(--module-muted); }
 .mediaLabel, .purchased { position: absolute; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--module-border); border-radius: 6px; background: var(--module-paper); padding: 5px 8px; font-size: 11px; font-weight: 500; }
 .mediaLabel { bottom: 12px; left: 16px; }
 .purchased { right: 12px; bottom: 12px; color: #16794a; background: #e7f4ec; border-color: #b6dfc5; }
-.body { padding: 20px; flex: 1; }
+.body { padding: 16px; flex: 1; }
 .metadata { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--module-muted); font-size: 12px; }
 .metadata span, .structure { display: inline-flex; align-items: center; gap: 6px; }
 .title { font-family: var(--font-sans, sans-serif); font-size: 18px; font-weight: 600; line-height: 1.4; margin: 12px 0 8px; letter-spacing: -.02em; min-height: 0; overflow-wrap: anywhere; }
 .title a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 13px; line-height: 1.7; color: var(--module-muted); }
 .structure { display: flex; flex-wrap: wrap; font-size: 11px; color: var(--module-muted); margin-top: 16px; }
-.footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--module-border); padding: 14px 20px; }
+.footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--module-border); padding: 12px 16px; }
 .price { min-width: 0; max-width: 100%; }
-.priceAmount { font-size: 17px; font-weight: 600; color: var(--module-ink); }
+.priceAmount { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 600; color: var(--module-ink); }
 .priceLabel { color: var(--module-muted); font-size: 12px; flex-wrap: wrap; }
 .paymentNote { display: block; font-size: 10px; margin-top: 2px; color: var(--module-muted); }
 .access { font-size: 12px; font-weight: 500; color: var(--module-accent); }
-.action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--module-border); border-radius: 8px; font-size: 12px; font-weight: 600; transition: border-color 160ms, background 160ms; }
+.action { max-width: 100%; text-align: center; white-space: normal; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--module-border); border-radius: 8px; font-size: 12px; font-weight: 600; transition: border-color 160ms, background 160ms; }
 .action:hover { background: var(--module-tint); border-color: var(--module-accent); }
 .action:focus-visible { outline: 2px solid var(--module-accent); outline-offset: 3px; }
 .featured { box-shadow: 0 20px 56px -36px #17130e55; }
-@media (max-width: 639px) { .title { min-height: 0; } .body { padding: 18px; } .footer { padding: 14px 18px; } }
+@media (max-width: 639px) { .title { min-height: 0; } .body { padding: 16px; } .footer { padding: 12px 16px; } }
 @media (prefers-reduced-motion: reduce) { .card, .action, .editorial::after, .editorial :global(.module-editorial-artwork), .editorial :global(.module-art-object) { transition: none; } .card:hover, .card:hover .editorial :global(.module-editorial-artwork), .card:hover .editorial :global(.module-art-object), .card:focus-within .editorial :global(.module-art-object) { transform: none; } .editorial::after { display: none; } }
+
+:global(.dark) .purchased { color: #9ce1b4; background: #193628; border-color: #365d45; }

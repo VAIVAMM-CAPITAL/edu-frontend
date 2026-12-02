@@ -14,11 +14,11 @@ export function PlanLibraryBrowser({ place }: { place: "public" | "learner" }) {
     const [planId, setPlanId] = useState("all");
     const plans = usePlans();
     const selected = plans.data?.data.find(plan => plan.planId === planId) ?? null;
-    return <div className="space-y-6" data-testid="plan-library-browser">
+    return <div className="space-y-4" data-testid="plan-library-browser">
         <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row">
             <div className="relative flex-1 sm:max-w-lg">
                 <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input type="search" aria-label="Search modules, submodules or videos" placeholder="Search modules, submodules or videos" value={search} onChange={event => setSearch(event.target.value)} className="h-10 pl-9" />
+                <Input type="search" aria-label="Search modules, submodules or videos" placeholder="Search modules or videos" value={search} onChange={event => setSearch(event.target.value)} className="h-10 pl-9" />
             </div>
             <Select value={planId} onValueChange={setPlanId}>
                 <SelectTrigger aria-label="Filter by plan" className="h-10 w-full sm:w-[240px]" disabled={plans.isLoading || plans.isError}><SelectValue placeholder="All plans" /></SelectTrigger>

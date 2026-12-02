@@ -53,7 +53,7 @@ export function WelcomeHero() {
         <section aria-labelledby="welcome-heading" className="relative overflow-hidden bg-[#141412] text-white" data-testid="welcome-hero">
             <Image src="/brand/phantom-hero-background.png" alt="" fill priority sizes="100vw" className="object-cover opacity-35" />
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#141412] via-[#141412]/90 to-[#141412]/40" />
-            <div className="relative mx-auto grid max-w-[1440px] gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-8">
+            <div className="relative mx-auto grid max-w-[1440px] gap-4 p-4 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
                 <div>
                     <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#e2c886]">Overview of Phantom King</p>
                     <h1 id="welcome-heading" className="mt-3 font-serif text-3xl leading-tight sm:text-4xl lg:text-5xl">
@@ -65,14 +65,14 @@ export function WelcomeHero() {
                     <p className="mt-3 text-xs text-white/80">
                         About {minutes} minutes · Browse <span aria-hidden="true">→</span> Buy <span aria-hidden="true">→</span> Payment confirmed <span aria-hidden="true">→</span> Start learning
                     </p>
-                    <div className="mt-6 flex flex-wrap gap-3">
+                    <div className="mt-4 flex flex-wrap gap-3">
                         {hasVideo && (
-                            <Button size="lg" className="h-11 gap-2 rounded-full bg-[#cda851] px-6 text-[#1b1a17] hover:bg-[#e2c886]" onClick={() => setPlaying(true)}>
+                            <Button size="lg" className="h-11 gap-2 rounded-full bg-[#cda851] px-4 text-[#1b1a17] hover:bg-[#e2c886]" onClick={() => setPlaying(true)}>
                                 <PlayCircle aria-hidden="true" />
                                 Watch the walkthrough
                             </Button>
                         )}
-                        <Button asChild size="lg" variant="outline" className={`h-11 gap-2 rounded-full px-6 ${hasVideo ? "border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white" : "border-transparent bg-[#cda851] text-[#1b1a17] hover:bg-[#e2c886]"}`}>
+                        <Button asChild size="lg" variant="outline" className={`h-11 gap-2 rounded-full px-4 ${hasVideo ? "border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white" : "border-transparent bg-[#cda851] text-[#1b1a17] hover:bg-[#e2c886]"}`}>
                             <Link href="/learner/courses">
                                 Browse modules <ArrowRight aria-hidden="true" />
                             </Link>

@@ -137,7 +137,7 @@ export default function PlanPaymentPage({ params }: { params: Promise<{ planId: 
         return (
             <LearningSurface>
                 <LearningPageHeader eyebrow="Plan payment" title="This plan cannot be bought right now" />
-                <Panel className="p-6">
+                <Panel className="p-4">
                     <p role="alert" className="text-sm text-[var(--ls-ink)]">{message ?? "The plan could not be loaded. Please try again."}</p>
                     <div className="mt-4 flex flex-wrap gap-2">
                         <Button variant="outline" onClick={() => void quote.refetch()}>Try again</Button>
@@ -159,34 +159,34 @@ export default function PlanPaymentPage({ params }: { params: Promise<{ planId: 
                 title={data.currentPlan ? `Upgrade to ${plan.name}` : `Get the ${plan.name} plan`}
                 description="One payment, lifetime access. Prices include GST."
             />
-            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-8">
-                <aside aria-label="Payment summary" className="mb-6 lg:col-start-2 lg:row-start-1 lg:mb-0 lg:sticky lg:top-24" data-testid="plan-payment-summary">
-                    <Panel className="p-5">
+            <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start xl:gap-4">
+                <aside aria-label="Payment summary" className="mb-4 xl:col-start-2 xl:row-start-1 xl:mb-0 xl:sticky xl:top-24" data-testid="plan-payment-summary">
+                    <Panel className="p-4">
                         <h2 className="text-base font-semibold text-[var(--ls-ink)]">Payment summary</h2>
                         <dl className="mt-3 space-y-2 text-sm">
-                            <div className="flex justify-between gap-3"><dt className="text-[var(--ls-ink-quiet)]">{plan.name} plan</dt><dd className="ls-nums font-medium text-[var(--ls-ink)]">{formatMoney(data.price, currency)}</dd></div>
+                            <div className="flex justify-between gap-3"><dt className="min-w-0 [overflow-wrap:anywhere] text-[var(--ls-ink-quiet)]">{plan.name} plan</dt><dd className="ls-nums shrink-0 whitespace-nowrap font-medium text-[var(--ls-ink)]">{formatMoney(data.price, currency)}</dd></div>
                             {credit > 0 ? (
-                                <div className="flex justify-between gap-3"><dt className="text-[var(--ls-ink-quiet)]">Already paid · credit</dt><dd className="ls-nums font-medium text-[var(--ls-ok)]">−{formatMoney(data.upgradeCredit, currency)}</dd></div>
+                                <div className="flex justify-between gap-3"><dt className="min-w-0 [overflow-wrap:anywhere] text-[var(--ls-ink-quiet)]">Already paid · credit</dt><dd className="ls-nums shrink-0 whitespace-nowrap font-medium text-[var(--ls-ok)]">−{formatMoney(data.upgradeCredit, currency)}</dd></div>
                             ) : null}
                             {credit > 0 && data.creditedPurchases?.length ? (
                                 <div className="space-y-1 border-t border-[var(--ls-divider)] pt-2" data-testid="credited-purchases">
-                                    {data.creditedPurchases.map(item => <div key={item.paymentId} className="flex justify-between gap-3 text-xs"><dt className="text-[var(--ls-ink-quiet)]">{item.title}</dt><dd className="ls-nums shrink-0 text-[var(--ls-ok)]">−{formatMoney(item.amount, currency)}</dd></div>)}
+                                    {data.creditedPurchases.map(item => <div key={item.paymentId} className="flex justify-between gap-3 text-xs"><dt className="min-w-0 [overflow-wrap:anywhere] text-[var(--ls-ink-quiet)]">{item.title}</dt><dd className="ls-nums shrink-0 whitespace-nowrap text-[var(--ls-ok)]">−{formatMoney(item.amount, currency)}</dd></div>)}
                                 </div>
                             ) : null}
                             {applied ? (
-                                <div className="flex justify-between gap-3"><dt className="text-[var(--ls-ink-quiet)]">Coupon {applied.couponCode}{applied.discountType === "PERCENTAGE" ? ` (${Number(applied.discountValue)}%)` : ""}</dt><dd className="ls-nums font-medium text-[var(--ls-ok)]">−{formatMoney(applied.discountAmount, currency)}</dd></div>
+                                <div className="flex justify-between gap-3"><dt className="min-w-0 [overflow-wrap:anywhere] text-[var(--ls-ink-quiet)]">Coupon {applied.couponCode}{applied.discountType === "PERCENTAGE" ? ` (${Number(applied.discountValue)}%)` : ""}</dt><dd className="ls-nums shrink-0 whitespace-nowrap font-medium text-[var(--ls-ok)]">−{formatMoney(applied.discountAmount, currency)}</dd></div>
                             ) : null}
                             {gst?.applies ? (
                                 <div className="space-y-1 border-t border-[var(--ls-divider)] pt-2 text-xs text-[var(--ls-ink-quiet)]">
-                                    <div className="flex justify-between"><dt>Taxable value</dt><dd className="ls-nums">{formatMoney(gst.taxableValue, currency)}</dd></div>
-                                    {Number(gst.cgst) > 0 ? <div className="flex justify-between"><dt>CGST @ {gst.ratePercent / 2}%</dt><dd className="ls-nums">{formatMoney(gst.cgst, currency)}</dd></div> : null}
-                                    {Number(gst.sgst) > 0 ? <div className="flex justify-between"><dt>SGST @ {gst.ratePercent / 2}%</dt><dd className="ls-nums">{formatMoney(gst.sgst, currency)}</dd></div> : null}
-                                    {Number(gst.igst) > 0 ? <div className="flex justify-between"><dt>IGST @ {gst.ratePercent}%</dt><dd className="ls-nums">{formatMoney(gst.igst, currency)}</dd></div> : null}
+                                    <div className="flex justify-between gap-3"><dt className="min-w-0">Taxable value</dt><dd className="ls-nums shrink-0 whitespace-nowrap">{formatMoney(gst.taxableValue, currency)}</dd></div>
+                                    {Number(gst.cgst) > 0 ? <div className="flex justify-between gap-3"><dt className="min-w-0">CGST @ {gst.ratePercent / 2}%</dt><dd className="ls-nums shrink-0 whitespace-nowrap">{formatMoney(gst.cgst, currency)}</dd></div> : null}
+                                    {Number(gst.sgst) > 0 ? <div className="flex justify-between gap-3"><dt className="min-w-0">SGST @ {gst.ratePercent / 2}%</dt><dd className="ls-nums shrink-0 whitespace-nowrap">{formatMoney(gst.sgst, currency)}</dd></div> : null}
+                                    {Number(gst.igst) > 0 ? <div className="flex justify-between gap-3"><dt className="min-w-0">IGST @ {gst.ratePercent}%</dt><dd className="ls-nums shrink-0 whitespace-nowrap">{formatMoney(gst.igst, currency)}</dd></div> : null}
                                 </div>
                             ) : null}
                             <div className="flex justify-between gap-3 border-t border-[var(--ls-divider)] pt-2">
-                                <dt className="font-semibold text-[var(--ls-ink)]">Total payable</dt>
-                                <dd className="ls-nums text-lg font-semibold text-[var(--ls-ink)]" data-testid="plan-amount-due">{formatMoney(data.amountDue, currency)}</dd>
+                                <dt className="min-w-0 [overflow-wrap:anywhere] font-semibold text-[var(--ls-ink)]">Total payable</dt>
+                                <dd className="ls-nums shrink-0 whitespace-nowrap text-lg font-semibold text-[var(--ls-ink)]" data-testid="plan-amount-due">{formatMoney(data.amountDue, currency)}</dd>
                             </div>
                             {gst?.applies ? <p className="text-right text-xs text-[var(--ls-ink-quiet)]">Inclusive of GST (SAC {gst.sac})</p> : null}
                         </dl>
@@ -224,38 +224,38 @@ export default function PlanPaymentPage({ params }: { params: Promise<{ planId: 
                     </Panel>
                 </aside>
 
-                <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-1">
-                    <Panel className="p-5 sm:p-6">
+                <div className="min-w-0 space-y-4 xl:col-start-1 xl:row-start-1">
+                    <Panel className="p-4 sm:p-4">
                         <div className="flex items-start gap-3">
                             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#cda851]/15 text-[#a8862f]"><Crown className="h-5 w-5" aria-hidden="true" /></span>
                             <div className="min-w-0">
                                 <h2 className="text-lg font-semibold text-[var(--ls-ink)]">{plan.name}</h2>
                                 {plan.tagline ? <p className="mt-0.5 text-sm text-[var(--ls-ink-quiet)]">{plan.tagline}</p> : null}
-                                <p className="ls-nums mt-1 text-sm text-[var(--ls-ink-quiet)]">{plan.includesAllModules ? "Every module, now and in future" : `videos from ${plan.modules.length} module${plan.modules.length === 1 ? "" : "s"}`} · {plan.videoCount} videos · lifetime access</p>
+                                <p className="ls-nums mt-1 text-sm text-[var(--ls-ink-quiet)]">{plan.includesAllModules ? `Every module, now and in future · ${plan.videoCount} videos` : `${plan.videoCount} videos from ${plan.modules.length} module${plan.modules.length === 1 ? "" : "s"}`} · lifetime access</p>
                             </div>
                         </div>
                         {plan.features.length ? (
-                            <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+                            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
                                 {plan.features.map((feature) => (
                                     <li key={feature} className="flex items-start gap-2 text-sm text-[var(--ls-ink)]"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ls-ok)]" aria-hidden="true" />{feature}</li>
                                 ))}
                             </ul>
                         ) : null}
                     </Panel>
-                    <Panel className="p-5 sm:p-6">
+                    <Panel className="p-4 sm:p-4">
                         <h2 className="text-base font-semibold text-[var(--ls-ink)]">Modules in this plan</h2>
                         <p className="mt-2 text-sm text-[var(--ls-ink-quiet)]">Your existing access stays unlocked. Eligible earlier payments are deducted in the payment summary.</p>
                         <ul className="mt-3 divide-y divide-[var(--ls-divider)]">
                             {plan.modules.map((module) => (
                                 <li key={module.courseId} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                                    <span className="text-[var(--ls-ink)]">{module.title}</span>
+                                    <span className="min-w-0 text-[var(--ls-ink)] [overflow-wrap:anywhere]">{module.title}</span>
                                     <span className="ls-nums shrink-0 text-right text-xs text-[var(--ls-ink-quiet)]">{planModuleVideos(module)}{module.alreadyOwnedVideos ? <><br /><span className="text-[var(--ls-ok)]">{module.alreadyOwnedVideos} already owned · {Math.max(0, module.videoCount - module.alreadyOwnedVideos)} new</span></> : null}</span>
                                 </li>
                             ))}
                         </ul>
                         {data.submodules?.some(section => section.alreadyOwned) ? <div className="mt-4 border-t border-[var(--ls-divider)] pt-3" data-testid="plan-existing-access">
                             <h3 className="text-sm font-semibold">Submodules in this plan</h3>
-                            <ul className="mt-2 space-y-2">{data.submodules.map(section => <li key={section.sectionId} className="flex items-start justify-between gap-3 text-xs"><span>{section.moduleTitle} · {section.title}<span className="block text-[var(--ls-ink-quiet)]">{section.videoCount} videos</span></span><span className={section.alreadyOwned ? "shrink-0 text-[var(--ls-ok)]" : "shrink-0 text-[var(--ls-ink-quiet)]"}>{section.alreadyOwned ? "Already owned" : "New access"}</span></li>)}</ul>
+                            <ul className="mt-2 space-y-2">{data.submodules.map(section => <li key={section.sectionId} className="flex items-start justify-between gap-3 text-xs"><span className="min-w-0 [overflow-wrap:anywhere]">{section.moduleTitle} · {section.title}<span className="block text-[var(--ls-ink-quiet)]">{section.videoCount} videos</span></span><span className={section.alreadyOwned ? "shrink-0 text-[var(--ls-ok)]" : "shrink-0 text-[var(--ls-ink-quiet)]"}>{section.alreadyOwned ? "Already owned" : "New access"}</span></li>)}</ul>
                         </div> : null}
                         {plan.includesAllModules ? <p className="mt-3 text-xs text-[var(--ls-ink-quiet)]">Modules added later join this plan automatically.</p> : null}
                     </Panel>

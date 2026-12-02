@@ -1,15 +1,15 @@
 import Link from "next/link";
 import Image from "next/image";
-import { format } from "date-fns";
+import { PostedTime } from "./PostedTime";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { BlogPost } from "../types";
 
 interface BlogCardProps {
   post: BlogPost;
   featured?: boolean;
+  compact?: boolean;
   className?: string;
 }
 
@@ -25,9 +25,8 @@ function authorInitials(name: string): string {
   );
 }
 
-export function BlogCard({ post, featured, className }: BlogCardProps) {
+export function BlogCard({ post, featured, compact, className }: BlogCardProps) {
   const published = post.publishedAt ?? post.updatedAt;
-  const dateText = format(new Date(published), "MMM d, yyyy");
 
   return (
     <Link
@@ -41,7 +40,8 @@ export function BlogCard({ post, featured, className }: BlogCardProps) {
     >
       <div
         className={cn(
-          "relative aspect-[16/10] w-full overflow-hidden bg-gradient-to-br from-primary/15 via-muted to-background",
+          "relative w-full overflow-hidden bg-gradient-to-br from-primary/15 via-muted to-background",
+          compact ? "h-36 sm:h-40" : "aspect-[16/10]",
           featured && "md:aspect-auto md:w-1/2",
         )}
       >
@@ -70,33 +70,24 @@ export function BlogCard({ post, featured, className }: BlogCardProps) {
 
       <div
         className={cn(
-          "flex flex-1 flex-col gap-3 p-5 sm:p-6",
+          compact ? "flex flex-1 flex-col gap-2 p-4" : "flex flex-1 flex-col gap-3 p-5 sm:p-6",
           featured && "md:p-8 md:gap-4",
         )}
       >
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {post.category && (
-            <span className="font-medium uppercase tracking-wide text-primary">
+            <span className="font-medium uppercase tracking-wide text-[var(--gold-bright,#79643f)]">
               {post.category}
             </span>
           )}
           {post.category && <span>·</span>}
-          <time dateTime={published}>{dateText}</time>
-          {post.readingTimeMinutes ? (
-            <>
-              <span>·</span>
-              <span className="inline-flex items-center gap-1">
-                <Clock className="h-3 w-3" aria-hidden />
-                {post.readingTimeMinutes} min read
-              </span>
-            </>
-          ) : null}
+          <PostedTime date={published} />
         </div>
 
         <h3
           className={cn(
-            "font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary",
-            featured
+            "font-semibold tracking-tight text-foreground transition-colors group-hover:text-[var(--gold-bright,#79643f)]",
+            compact ? "text-base leading-snug sm:text-lg" : featured
               ? "text-2xl sm:text-3xl md:text-4xl"
               : "text-lg sm:text-xl",
           )}
@@ -107,7 +98,7 @@ export function BlogCard({ post, featured, className }: BlogCardProps) {
         <p
           className={cn(
             "text-sm leading-relaxed text-muted-foreground",
-            featured ? "line-clamp-4 sm:text-base" : "line-clamp-3",
+            compact ? "line-clamp-2" : featured ? "line-clamp-4 sm:text-base" : "line-clamp-3",
           )}
         >
           {post.excerpt}
@@ -115,7 +106,7 @@ export function BlogCard({ post, featured, className }: BlogCardProps) {
 
         <div className="mt-auto flex items-center gap-3 pt-2">
           <Avatar className="h-8 w-8">
-            <AvatarFallback className="bg-primary/10 text-primary text-xs">
+            <AvatarFallback className="bg-primary/10 text-[var(--gold-bright,#79643f)] text-xs">
               {authorInitials(post.author.name)}
             </AvatarFallback>
           </Avatar>
