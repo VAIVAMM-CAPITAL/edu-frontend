@@ -299,6 +299,8 @@ export function useNextPlanSuggestion(enabled = true) {
     const actor = useActor();
     return useQuery({
         queryKey: ["plans", "next", actor],
+        refetchOnWindowFocus: "always",
+        refetchInterval: 60_000,
         // Never undefined: no suggestion is null (admins, top-plan members, unexpected replies).
         queryFn: async () => (await axiosGet<{ suggestion?: PlanSuggestion | null }>("plans/suggestion")).data?.suggestion ?? null,
         enabled,

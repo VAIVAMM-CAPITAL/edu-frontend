@@ -78,7 +78,7 @@ export function PlanSuggestionPopup() {
     // Adverts are for users only: never for admins. Elite members get no suggestion from the API.
     const isAdmin = useAuthStore((state) => state.user?.role === "PLATFORM_ADMIN");
     const signedIn = useAuthStore((state) => !!state.user);
-    const { data: suggested } = useNextPlanSuggestion(!isAdmin);
+    const { data: suggested, refetch: refreshSuggestion } = useNextPlanSuggestion(!isAdmin);
     const plansQuery = usePlans();
     const next = isAdmin ? null : suggested;
 
@@ -162,6 +162,8 @@ export function PlanSuggestionPopup() {
     const expand = (plan: Plan | null) => {
         clearTimer();
         setChosen(plan?.planId ?? offerPlan?.planId ?? slides[0]?.planId ?? null);
+        void plansQuery.refetch();
+        void refreshSuggestion();
         setExpanded(true);
     };
 
