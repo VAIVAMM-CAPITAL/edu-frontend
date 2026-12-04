@@ -64,7 +64,13 @@ test('paid videos remain watchable for replay; paid empty outlines show curricul
     const empty = ModuleCard({ module, place: 'learner', playable: false });
     assert.equal(nodes(empty, node => node.props?.href?.endsWith('/watch')).length, 0);
     assert.ok(nodes(empty, node => node.props?.['aria-label'] === 'View curriculum: Module').length);
-    assert.equal(nodes(empty, node => node.type === 'CoursePrice')[0].props.course.isPurchased, true);
+    assert.equal(nodes(empty, node => node.type === 'CoursePrice').length, 0);
+    assert.equal(nodes(empty, node => node.props?.children === 'Bought').length, 1);
+    assert.equal(nodes(empty, node => node.type === 'h3')[0].props.children, 'Module');
+    const included = ModuleCard({ module: { ...module, isPurchased: false } });
+    assert.equal(nodes(included, node => node.props?.children === 'Included').length, 1);
+    const partial = ModuleCard({ module: { ...module, isPurchased: false, hasAccess: false, hasSectionAccess: true } });
+    assert.equal(nodes(partial, node => node.props?.children === 'Partial access').length, 1);
 });
 
 test('withdrawn Blockchain Fundamentals is removed from learner visibility and continue candidates only', () => {

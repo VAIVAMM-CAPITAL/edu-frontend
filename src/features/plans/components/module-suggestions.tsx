@@ -52,7 +52,7 @@ export function ModuleSuggestions({ afterCourseId, limit = 3, className }: { aft
                             <span className={cardStyles.mediaLabel}><Sparkles size={13} aria-hidden="true" />{index === 0 ? "Up next" : "Explore next"}</span>
                         </div>
                         <div className={cardStyles.body}>
-                            <h4><Link href={href} className={styles.titleLink}>{module.title}</Link></h4>
+                            <h4 className={styles.titleLink}>{module.title}</h4>
                             <p className={styles.count}><Layers3 size={14} aria-hidden="true" />{module.videoCount} videos</p>
                             <ol className={styles.videos}>
                                 {module.videos.map((video, videoIndex) => <li key={`${videoIndex}-${video.title}`} className={styles.video}>

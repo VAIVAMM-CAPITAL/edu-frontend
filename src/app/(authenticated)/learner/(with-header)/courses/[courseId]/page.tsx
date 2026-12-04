@@ -30,7 +30,7 @@ import {
 import { StatusPill } from "@/components/learning/status-pill";
 import { useCourse } from "@/features/courses/hooks/use-courses";
 import { useCheckEnrollment } from "@/features/enrollments/hooks/use-enrollments";
-import { SectionPurchaseActions } from "@/features/courses/components/section-purchase-actions";
+import { SectionPurchaseActions, SubmoduleAccessBadge } from "@/features/courses/components/section-purchase-actions";
 import { ModulePurchaseActions } from "@/features/courses/components/module-purchase-actions";
 
 import { useAuthStore } from "@/lib/store/auth-store";
@@ -413,22 +413,18 @@ export default function CourseDetailPage({
                                         course.accessibleSectionIds?.includes(section.sectionId);
                                     return (
                                         <li key={section.sectionId} id={`submodule-${section.sectionId}`} className="scroll-mt-28 p-4 sm:p-4">
-                                            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                                                <h3 className="text-sm font-semibold text-[var(--ls-ink)]">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <h3 className="min-w-0 flex-1 break-words text-sm font-semibold text-[var(--ls-ink)]">
                                                     <span className="ls-nums text-[var(--ls-ink-quiet)]">
                                                         {idx + 1}.
                                                     </span>{" "}
                                                     {section.title}
                                                 </h3>
-                                                <span className="ls-nums text-xs text-[var(--ls-ink-quiet)]">{formatDuration(getVideoDuration(section.lessons))}</span>
-                                                {isSectionAccessible && !isEnrolled ? (
-                                                    <StatusPill tone="ok" icon={<Check className="h-3 w-3" />}>
-                                                        Owned
-                                                    </StatusPill>
-                                                ) : null}
+                                                {(course.hasAccess || isSectionAccessible) && <SubmoduleAccessBadge />}
+                                                <span className="ls-nums shrink-0 whitespace-nowrap text-xs text-[var(--ls-ink-quiet)]">{formatDuration(getVideoDuration(section.lessons))}</span>
                                             </div>
 
-                                            <SectionPurchaseActions course={course} section={section} />
+                                            <SectionPurchaseActions course={course} section={section} accessInHeading />
                                             {section.description ? (
                                                 <p className="mt-1.5 text-sm text-[var(--ls-ink-quiet)]">
                                                     {section.description}
