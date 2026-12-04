@@ -159,12 +159,10 @@ export const useApproveCourse = () => {
     return useMutation({
         mutationKey: ["approveCourse"],
         mutationFn: fetchApproveCourseMutationFunction,
-        onSuccess: (data, variables) => {
+        onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: queryKeys.courses.all() });
             void queryClient.invalidateQueries({ queryKey: queryKeys.instructor.all() });
-            queryClient.invalidateQueries({
-                queryKey: queryKeys.courses.all(),
-            });
+            void queryClient.invalidateQueries({ queryKey: ["plans"] });
         },
     });
 };

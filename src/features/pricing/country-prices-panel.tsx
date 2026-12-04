@@ -11,13 +11,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MARKETS, formatMoney, getMarket, type MarketCode } from "@/lib/market";
 
-type PriceRow = { market: MarketCode; amount: string; compareAtAmount: string };
-type ApiPrice = { market: MarketCode; currency: string; amount: string; compareAtAmount: string | null };
+type PriceRow = { market: MarketCode; amount: string };
+type ApiPrice = { market: MarketCode; currency: string; amount: string };
 
 function priceRows(prices: ApiPrice[]): PriceRow[] {
     return MARKETS.map(({ code }) => {
         const price = prices.find((item) => item.market === code);
-        return { market: code, amount: price?.amount ?? "", compareAtAmount: price?.compareAtAmount ?? "" };
+        return { market: code, amount: price?.amount ?? "" };
     });
 }
 
@@ -26,10 +26,6 @@ const MONEY = /^\d{1,8}(\.\d{1,2})?$/;
 function validate(row: PriceRow): string | null {
     const name = getMarket(row.market).name;
     if (!MONEY.test(row.amount.trim()) || Number(row.amount) <= 0) return `${name}: enter a price greater than 0 (up to 2 decimals).`;
-    if (row.compareAtAmount.trim()) {
-        if (!MONEY.test(row.compareAtAmount.trim())) return `${name}: the original price must be a number (up to 2 decimals).`;
-        if (Number(row.compareAtAmount) < Number(row.amount)) return `${name}: the original price must be at least the price.`;
-    }
     return null;
 }
 
@@ -68,7 +64,6 @@ export function CountryPricesPanel({ courseId, sectionId }: { courseId: string; 
                     prices: list.filter(row => !sectionId || row.amount.trim()).map((row) => ({
                         market: row.market,
                         amount: Number(row.amount),
-                        compareAtAmount: row.compareAtAmount.trim() ? Number(row.compareAtAmount) : null,
                     })),
                 })
             ).data.prices,
@@ -81,8 +76,8 @@ export function CountryPricesPanel({ courseId, sectionId }: { courseId: string; 
         onError: (error) => toast.error(apiError(error)),
     });
 
-    const update = (market: MarketCode, field: "amount" | "compareAtAmount", value: string) =>
-        setRows((current) => current.map((row) => (row.market === market ? { ...row, [field]: value } : row)));
+    const update = (market: MarketCode, value: string) =>
+        setRows((current) => current.map((row) => (row.market === market ? { ...row, amount: value } : row)));
 
     const onSave = () => {
         const problem = rows.filter(row => !sectionId || row.amount.trim()).map(validate).find(Boolean);
@@ -108,7 +103,7 @@ export function CountryPricesPanel({ courseId, sectionId }: { courseId: string; 
                             {rows.map((row) => {
                                 const market = getMarket(row.market);
                                 return (
-                                    <li key={row.market} className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-end">
+                                    <li key={row.market} className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] sm:items-end">
                                         <div className="text-sm font-medium text-[var(--ls-ink)]">
                                             <span aria-hidden="true">{market.flag}</span> {market.name}
                                             <span className="block text-xs font-normal text-[var(--ls-ink-quiet)]">
@@ -120,23 +115,13 @@ export function CountryPricesPanel({ courseId, sectionId }: { courseId: string; 
                                             <Input
                                                 inputMode="decimal"
                                                 value={row.amount}
-                                                onChange={(event) => update(row.market, "amount", event.target.value)}
+                                                onChange={(event) => update(row.market, event.target.value)}
                                                 aria-label={`${market.name} price in ${market.currency}`}
                                             />
                                         </label>
-                                        <label className="space-y-1 text-xs text-[var(--ls-ink-quiet)]">
-                                            Original price (optional)
-                                            <Input
-                                                inputMode="decimal"
-                                                value={row.compareAtAmount}
-                                                onChange={(event) => update(row.market, "compareAtAmount", event.target.value)}
-                                                aria-label={`${market.name} original price in ${market.currency}`}
-                                            />
-                                        </label>
                                         {row.amount && validate(row) === null ? (
-                                            <p className="text-xs text-[var(--ls-ink-quiet)] sm:col-span-3">
-                                                Buyers in {market.name} pay {formatMoney(row.amount, market.currency)}
-                                                {row.compareAtAmount ? ` (shown against ${formatMoney(row.compareAtAmount, market.currency)})` : ""}.
+                                            <p className="text-xs text-[var(--ls-ink-quiet)] sm:col-span-2">
+                                                Buyers in {market.name} pay {formatMoney(row.amount, market.currency)}.
                                             </p>
                                         ) : null}
                                     </li>
