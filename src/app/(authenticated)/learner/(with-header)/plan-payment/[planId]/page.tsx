@@ -14,6 +14,7 @@ import { continueToPayment } from "@/features/payments/continue-to-payment";
 import { planModuleVideos, startPlanCheckout, usePlanQuote } from "@/features/plans/plans.api";
 import { planMoney } from "@/features/plans/components/plan-offer-comparison";
 import { formatMoney } from "@/lib/market";
+import { isGstMarket } from "@/lib/gst";
 
 /**
  * Plan payment page. Every plan purchase passes through here.
@@ -132,7 +133,11 @@ export default function PlanPaymentPage({ params }: { params: Promise<{ planId: 
         );
     }
 
-    if (quote.isError || !data) {
+    // The server's answer decides. A lost connection while re-checking keeps the
+    // price already on screen (paying re-checks it first) with a short notice.
+    const serverRefused = !!(quote.error as { response?: unknown } | null)?.response;
+    const offline = quote.isError && !serverRefused && !!data;
+    if (!data || (quote.isError && serverRefused)) {
         const message = (quote.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message;
         return (
             <LearningSurface>
@@ -157,7 +162,7 @@ export default function PlanPaymentPage({ params }: { params: Promise<{ planId: 
             <LearningPageHeader
                 eyebrow={<Link href="/#chapter-plans" className="hover:underline">Membership plans</Link>}
                 title={data.currentPlan ? `Upgrade to ${plan.name}` : `Get the ${plan.name} plan`}
-                description="One payment, lifetime access. Prices include GST."
+                description={isGstMarket(currency) ? "One payment, lifetime access. Prices include GST." : "One payment, lifetime access."}
             />
             <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start xl:gap-4">
                 <aside aria-label="Payment summary" className="mb-4 xl:col-start-2 xl:row-start-1 xl:mb-0 xl:sticky xl:top-24" data-testid="plan-payment-summary">
@@ -190,6 +195,12 @@ export default function PlanPaymentPage({ params }: { params: Promise<{ planId: 
                             </div>
                             {gst?.applies ? <p className="text-right text-xs text-[var(--ls-ink-quiet)]">Inclusive of GST (SAC {gst.sac})</p> : null}
                         </dl>
+                        {offline ? (
+                            <p role="status" className="mt-3 text-xs text-[var(--ls-ink-quiet)]">
+                                Connection lost while updating the price. It is checked again before you pay.{" "}
+                                <button type="button" className="font-medium underline" onClick={() => void quote.refetch()}>Retry now</button>
+                            </p>
+                        ) : null}
 
                         <div className="mt-4 space-y-2 border-t border-[var(--ls-divider)] pt-3">
                             {applied ? (
@@ -220,7 +231,7 @@ export default function PlanPaymentPage({ params }: { params: Promise<{ planId: 
                             {paying ? "Opening secure payment…" : Number(data.amountDue) === 0 ? "Activate plan" : `Pay ${planMoney(data.amountDue, currency)}`}
                         </Button>
                         {payError ? <p role="alert" className="mt-2 text-sm text-[var(--ls-risk)]">{payError}</p> : null}
-                        <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-[var(--ls-ink-quiet)]"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Secure checkout with Razorpay. Your plan unlocks as soon as the payment is confirmed, and the invoice appears in My payments.</p>
+                        <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-[var(--ls-ink-quiet)]"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Secure checkout. Your plan unlocks as soon as the payment is confirmed, and the invoice appears in My payments.</p>
                     </Panel>
                 </aside>
 

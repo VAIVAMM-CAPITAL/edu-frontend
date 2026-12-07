@@ -13,8 +13,8 @@ import { apiClient } from "@/lib/api/client";
 const STEPS = [
     { icon: LayoutGrid, title: "Getting around", text: "Dashboard, My learning, Browse modules and Certificates.", href: "/learner/dashboard" },
     { icon: Compass, title: "Browse a module", text: "See its submodules and every video before you buy.", href: "/learner/courses" },
-    { icon: BookOpen, title: "Choose what to buy", text: "One module or a membership plan, priced in your currency, inclusive of GST.", href: "/#chapter-plans" },
-    { icon: CreditCard, title: "Pay securely", text: "Check out with Razorpay or card.", href: "/learner/cart" },
+    { icon: BookOpen, title: "Choose what to buy", text: "One module or a membership plan, priced in your currency.", href: "/#chapter-plans" },
+    { icon: CreditCard, title: "Pay securely", text: "Check out on a secure payment page in your currency.", href: "/learner/cart" },
     { icon: BadgeCheck, title: "Payment confirmed", text: "See the confirmation, your invoice in My payments and the module unlocked.", href: "/learner/payments" },
     { icon: GraduationCap, title: "Learn and certify", text: "Watch in order and pass the required quizzes. Complete your purchased plan to earn its certificate.", href: "/learner/my-courses" },
 ];
