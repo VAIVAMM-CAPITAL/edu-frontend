@@ -64,7 +64,9 @@ export function ForexTicker({ className }: { className?: string }) {
               key={colorTheme}
               src={tickerWidgetSrc(colorTheme)}
               title="Live forex prices from TradingView"
-              className="block h-full w-full border-0"
+              // The widget's document is always color-scheme light; on a dark page
+              // the browser would otherwise paint a solid white canvas behind it.
+              className="block h-full w-full border-0 [color-scheme:light]"
               loading="lazy"
               referrerPolicy="strict-origin-when-cross-origin"
               // allow-same-origin applies to TradingView's own origin (it needs

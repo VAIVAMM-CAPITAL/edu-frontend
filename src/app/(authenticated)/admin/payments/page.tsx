@@ -19,6 +19,7 @@ import type { Payment } from "@/features/payments/api/payments.api";
 import { useDebounce } from "@/hooks/use-debounce";
 import { formatMoney, getMarket } from "@/lib/market";
 import { exportToCSV } from "@/lib/utils/export";
+import { paymentStatusLabel, paymentStatusTone } from "@/features/payments/payment-status";
 
 function buyer(payment: Payment) {
   return [payment.userFirstName, payment.userLastName].filter(Boolean).join(" ").trim() || payment.userEmail || "Deleted account";
@@ -27,9 +28,6 @@ const itemLabel = paymentItemLabel;
 function PlanBadge({ name }: { name?: string | null }) {
   if (!name) return null;
   return <span className="mt-1 inline-flex items-center rounded-full border border-[var(--ls-accent)] bg-[var(--ls-accent-tint)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ls-accent-ink)]">{name} member</span>;
-}
-function tone(status: string): StatusTone {
-  return status === "COMPLETED" ? "ok" : status === "PENDING" ? "warn" : status === "CANCELLED" ? "neutral" : "risk";
 }
 function date(value?: string) {
   if (!value) return "Not recorded";
@@ -54,7 +52,7 @@ export default function PaymentManagementPage() {
     { key: "amount", header: "Amount", numeric: true, cell: p => <span className="inline-flex flex-col items-end">{formatMoney(p.amount, p.currency)}{p.gst?.applies && Number(p.gst.totalGst) > 0 && <span className="text-[11px] font-normal text-[var(--ls-ink-quiet)]">incl. GST {formatMoney(p.gst.totalGst, p.currency)}</span>}</span> },
     { key: "coupon", header: "Coupon / savings", cell: p => <div className="space-y-1 whitespace-normal text-xs">{p.couponCode ? <><span className="font-mono font-medium">{p.couponCode}</span><span className="block text-[var(--ls-ok)]">{p.couponDiscountType === "PERCENTAGE" && p.couponDiscountValue ? `${Number(p.couponDiscountValue)}% · ` : ""}{formatMoney(p.discountAmount || 0, p.currency)} saved</span></> : <span>{Number(p.discountAmount || 0) > 0 ? `Code not recorded · ${formatMoney(p.discountAmount || 0, p.currency)} saved` : "No coupon"}</span>}</div> },
     { key: "transaction", header: "Transaction", cell: p => <div className="max-w-56"><StatusPill tone="neutral">{sentenceCaseEnum(p.gateway)}</StatusPill><span className="mt-1 block truncate font-mono text-xs" title={p.gatewayPaymentId || p.gatewayId || p.paymentId}>{p.gatewayPaymentId || p.gatewayId || p.paymentId}</span></div> },
-    { key: "status", header: "Status", badge: true, cell: p => <StatusPill tone={tone(p.status)}>{sentenceCaseEnum(p.status)}</StatusPill> },
+    { key: "status", header: "Status", badge: true, cell: p => <StatusPill tone={paymentStatusTone(p.status)}>{paymentStatusLabel(p.status)}</StatusPill> },
     { key: "created", header: "Created", cell: p => <span className="text-xs">{date(p.createdAt)}</span> },
   ];
   const exportPage = () => {
@@ -93,7 +91,7 @@ export default function PaymentManagementPage() {
         <DialogContent className="max-h-[85svh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader><DialogTitle>Payment details</DialogTitle><DialogDescription>Buyer, purchased modules and transaction references.</DialogDescription></DialogHeader>
           {selected && <div className="space-y-6">
-            <div className="flex items-center justify-between gap-3"><span className="text-2xl font-semibold">{formatMoney(selected.amount, selected.currency)}</span><StatusPill tone={tone(selected.status)}>{sentenceCaseEnum(selected.status)}</StatusPill></div>
+            <div className="flex items-center justify-between gap-3"><span className="text-2xl font-semibold">{formatMoney(selected.amount, selected.currency)}</span><StatusPill tone={paymentStatusTone(selected.status)}>{paymentStatusLabel(selected.status)}</StatusPill></div>
             <section className="space-y-4 rounded-lg border border-[var(--ls-divider)] bg-[var(--ls-paper-quiet)] p-4" aria-label="Coupon and payment breakdown">
               <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Coupon &amp; savings</h3><StatusPill tone={Number(selected.discountAmount || 0) > 0 ? "ok" : "neutral"}>{selected.couponCode || (Number(selected.discountAmount || 0) > 0 ? "Code not recorded" : "No coupon used")}</StatusPill></div>
               {selected.couponDiscountType === "PERCENTAGE" && selected.couponDiscountValue && <p className="text-sm font-semibold text-[var(--ls-ok)]">{Number(selected.couponDiscountValue)}% coupon discount</p>}
@@ -114,7 +112,7 @@ export default function PaymentManagementPage() {
               <Detail label="Created" value={date(selected.createdAt)} /><Detail label="Last updated" value={date(selected.updatedAt)} />
             </dl>
             {!!selected.orderItems?.length && <section className="space-y-3 border-t pt-4" aria-label="Modules in this checkout"><h3 className="font-semibold">Modules in this checkout</h3>
-              <ul className="divide-y">{selected.orderItems.map(item => <li key={item.paymentId} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="flex-1 text-sm">{item.courseTitle || "Module unavailable"}{item.couponCode && <span className="mt-1 block text-xs text-[var(--ls-ok)]">{item.couponCode}{item.couponDiscountType === "PERCENTAGE" && item.couponDiscountValue ? ` · ${Number(item.couponDiscountValue)}% off` : ""} · {formatMoney(item.discountAmount || 0, item.currency)} saved</span>}</span><span className="text-sm font-medium">{formatMoney(item.amount, item.currency)}</span><StatusPill tone={tone(item.status)}>{sentenceCaseEnum(item.status)}</StatusPill></li>)}</ul>
+              <ul className="divide-y">{selected.orderItems.map(item => <li key={item.paymentId} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="flex-1 text-sm">{item.courseTitle || "Module unavailable"}{item.couponCode && <span className="mt-1 block text-xs text-[var(--ls-ok)]">{item.couponCode}{item.couponDiscountType === "PERCENTAGE" && item.couponDiscountValue ? ` · ${Number(item.couponDiscountValue)}% off` : ""} · {formatMoney(item.discountAmount || 0, item.currency)} saved</span>}</span><span className="text-sm font-medium">{formatMoney(item.amount, item.currency)}</span><StatusPill tone={paymentStatusTone(item.status)}>{paymentStatusLabel(item.status)}</StatusPill></li>)}</ul>
             </section>}
           </div>}
         </DialogContent>

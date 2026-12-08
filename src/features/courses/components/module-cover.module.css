@@ -1,0 +1,17 @@
+/* Cover for a module: its own thumbnail, or a lit scene in the module's colour. */
+.cover { --art-tone: #b98b42; --art-light: #f7d999; --art-deep: #705021; position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(circle at 74% 42%, color-mix(in srgb, var(--art-light) 62%, transparent), transparent 46%), radial-gradient(circle at 18% 112%, color-mix(in srgb, var(--art-tone) 75%, transparent), transparent 52%), linear-gradient(120deg, #15130f 4%, color-mix(in srgb, var(--art-deep) 62%, #15130f) 46%, var(--art-tone) 108%); color: #fff; }
+.cover[data-theme="forex"] { --art-tone: #267be0; --art-light: #8acbff; --art-deep: #194c9c; }
+.cover[data-theme="risk"] { --art-tone: #e56e40; --art-light: #ffc08a; --art-deep: #943d2b; }
+.cover[data-theme="mindset"] { --art-tone: #b45cce; --art-light: #efb1f5; --art-deep: #6a378f; }
+.cover[data-theme="liquidity"] { --art-tone: #129b91; --art-light: #83e8d5; --art-deep: #086068; }
+.cover[data-theme="structure"] { --art-tone: #5e67dc; --art-light: #b9bcff; --art-deep: #343d91; }
+.cover[data-theme="gold"] { --art-tone: #d5a332; --art-light: #ffe6a0; --art-deep: #94651b; }
+.cover[data-theme="crypto"] { --art-tone: #8760eb; --art-light: #cbb3ff; --art-deep: #4b2c9b; }
+.cover::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #ffffff0d 1px, transparent 1px) 0 0 / 34px 100%, linear-gradient(#ffffff0a 1px, transparent 1px) 0 0 / 100% 34px; mask-image: linear-gradient(90deg, #000, transparent 70%); }
+.image { width: 100%; height: 100%; object-fit: cover; }
+.art { position: absolute; inset: 0 -5% 0 auto; z-index: -1; width: 62%; filter: drop-shadow(0 16px 12px #0007); }
+.art :global(svg) { width: 100%; height: 100%; }
+.text { position: absolute; inset: 0; display: flex; max-width: 60%; flex-direction: column; justify-content: center; padding: 7%; }
+.text small { font-size: clamp(9px, 3.1cqw, 13px); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--art-light); }
+.text strong { margin-top: 4%; font-size: clamp(14px, 7.2cqw, 46px); font-weight: 800; line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; text-shadow: 0 2px 14px #0008; }
+.cover { container-type: inline-size; }

@@ -191,7 +191,7 @@ function PaymentSuccessContent() {
                             className="mx-auto mb-4 h-12 w-12 text-[var(--ls-risk)]"
                         />
                         <h1 className="text-xl font-semibold text-[var(--ls-ink)]">
-                            {data?.status === "REFUNDED" ? "Payment refunded" : data?.status === "FAILED" ? "Payment not completed in time" : data?.status === "CANCELLED" ? "Payment replaced by a newer checkout" : "Verification failed"}
+                            {data?.status === "REFUNDED" ? "Payment refunded" : data?.status === "FAILED" || data?.status === "CANCELLED" ? "Payment failed" : "Verification failed"}
                         </h1>
                         <p className="mt-2 text-sm text-[var(--ls-ink-quiet)]">
                             {verificationRejected ? data.message : "We could not verify your payment right now."}

@@ -182,7 +182,7 @@ test.describe("training operations — overview", () => {
         await page.goto("/admin/dashboard");
 
         await expect(
-            page.getByRole("heading", { name: "Admin dashboard", level: 1 }),
+            page.getByRole("heading", { name: /^Welcome back/, level: 1 }),
         ).toBeVisible();
 
         const totals = page.getByRole("region", { name: /Platform totals/ });
@@ -202,11 +202,10 @@ test.describe("training operations — overview", () => {
         await page.goto("/admin/dashboard");
 
         const top = page.getByRole("region", { name: /Top modules by enrolment/ });
-        const rows = top.getByRole("listitem");
-        await expect(rows).toHaveCount(5);
-        await expect(rows.nth(0)).toContainText("Applied SQL for Analysts");
-        await expect(rows.nth(0)).toContainText("612 enrolments");
-        await expect(rows.nth(4)).toContainText("Machine Learning Primer");
+        const bars = top.getByRole("img");
+        await expect(bars).toHaveCount(5);
+        await expect(bars.nth(0)).toHaveAccessibleName("Applied SQL for Analysts: 612 enrolments");
+        await expect(bars.nth(4)).toHaveAccessibleName(/^Machine Learning Primer/);
     });
 
     test("uses no gradient fills on the metric tiles", async ({ context, page, baseURL }) => {

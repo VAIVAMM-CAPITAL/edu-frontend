@@ -10,15 +10,7 @@ import type { Plan } from "@/features/plans/plans.api";
 
 /** Price in the plan's currency, without decimals for whole amounts ("₹20,000"). */
 function planPrice(amount: string, currency: string) {
-    const value = Number(amount);
-    if (Number.isInteger(value)) {
-        try {
-            return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
-        } catch {
-            /* fall through */
-        }
-    }
-    return formatMoney(amount, currency);
+    return formatMoney(amount, currency, { wholeWithoutDecimals: true });
 }
 
 export function planButtonLabel(plan: Plan) {

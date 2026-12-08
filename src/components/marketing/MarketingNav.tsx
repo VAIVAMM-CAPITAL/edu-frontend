@@ -15,14 +15,15 @@ import { ModeToggle } from "@/components/theme-toggle";
 import { MarketSelector } from "@/components/commerce/market-selector";
 
 type MarketingNavProps = {
-  /** Landing uses a translucent header; both variants remain available while scrolling. */
-  variant?: "landing" | "static";
+  /** Landing uses a translucent header; `floating` is the homepage pill. All stay available while scrolling. */
+  variant?: "landing" | "static" | "floating";
 };
 
 export function MarketingNav({ variant = "static" }: MarketingNavProps) {
   const router = useRouter();
   const pathname = usePathname();
   const isLanding = variant === "landing";
+  const floating = variant === "floating";
   const signedIn = useAuthStore(state => state.isHydrated && !!state.user);
   const role = useAuthStore(state => state.user?.role);
   // Cart is for learners; admins get their console instead.
@@ -79,8 +80,8 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
       </a>
 
       <nav
-        className="fixed inset-x-0 top-0 z-50 border-b"
-        style={{
+        className={floating ? "pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-6 lg:pt-[30px]" : "fixed inset-x-0 top-0 z-50 border-b"}
+        style={floating ? { color: "var(--ln-ink)" } : {
           // Solid ink on static pages avoids logo/header seams on Windows (blur + opacity).
           background: "var(--nav-background)",
           borderColor: "var(--nav-border)",
@@ -95,7 +96,7 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
           fits with room to spare (e2e/header-layout.spec.ts checks every width);
           below that the menu button holds the links.
         */}
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className={floating ? "pointer-events-auto mx-auto flex h-16 max-w-[1072px] items-center justify-between gap-3 rounded-full bg-[var(--ln-card)] px-3 shadow-[0_10px_34px_-26px_#4a3818] lg:h-[88px] lg:px-5" : "mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"}>
           {/* Small and mid-size screens: menu button sits left of the logo. */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <Button
@@ -115,11 +116,11 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
               className="inline-flex shrink-0 items-center bg-transparent"
               aria-label="Phantom King Global Trading Intelligence, home"
             >
-              <BrandLogo collapseOnMobile compactTagline priority />
+              <BrandLogo collapseOnMobile compactTagline priority className={floating ? "[&_small]:!hidden" : undefined} />
             </Link>
           </div>
 
-          <ul className="hidden min-w-0 flex-1 items-center justify-center gap-2 xl:flex">
+          <ul className={floating ? "hidden min-w-0 flex-1 items-center justify-center gap-1.5 xl:flex" : "hidden min-w-0 flex-1 items-center justify-center gap-2 xl:flex"}>
             {PRIMARY_NAV.map((item) => {
               const active = pathname === item.href;
               return (
@@ -128,7 +129,7 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
                     asChild
                     variant="ghost"
                     size="sm"
-                    className={`h-10 whitespace-nowrap rounded-full px-3 text-[13px] font-medium min-[1440px]:px-4 text-current hover:bg-[var(--nav-surface)] hover:text-current ${active ? "bg-[var(--nav-surface)]" : "opacity-80 hover:opacity-100"}`}
+                    className={`h-10 whitespace-nowrap rounded-full text-[13px] font-medium ${floating ? "px-[9px]" : "px-3 min-[1440px]:px-4"} text-current hover:bg-[var(--nav-surface)] hover:text-current ${active ? "bg-[var(--nav-surface)]" : "opacity-80 hover:opacity-100"}`}
                   >
                     <a
                       href={item.href}
@@ -156,7 +157,7 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
               {/* On mid-size screens sign-in stays in the hero and the menu, so the links keep their room. */}
               {authKnown && !signedIn && <Button asChild variant="ghost" size="sm" className="hidden h-10 whitespace-nowrap rounded-full px-3 text-current xl:inline-flex"><Link href="/login">Sign in</Link></Button>}
               {authKnown ? (
-                <Button asChild size="sm" className="h-10 whitespace-nowrap rounded-full px-4">
+                <Button asChild size="sm" className={floating ? "h-14 whitespace-nowrap rounded-full bg-[var(--ln-solid)] px-6 text-base font-medium text-[var(--ln-on-solid)] hover:bg-[var(--ln-solid)] hover:opacity-90" : "h-10 whitespace-nowrap rounded-full px-4"}>
                   <Link href={signedIn ? home.href : "/signup"}>{signedIn ? home.label : "Start learning"}</Link>
                 </Button>
               ) : (
@@ -182,7 +183,7 @@ export function MarketingNav({ variant = "static" }: MarketingNavProps) {
             />
             <motion.div
               id="marketing-nav-menu"
-              className="fixed inset-x-4 top-[4.5rem] z-[95] max-h-[calc(100svh-6rem)] overflow-y-auto rounded-xl border p-3 shadow-xl sm:right-auto sm:w-[22rem] xl:hidden"
+              className={`fixed inset-x-4 z-[95] ${floating ? "top-[5.25rem] lg:top-32" : "top-[4.5rem]"} max-h-[calc(100svh-6rem)] overflow-y-auto rounded-xl border p-3 shadow-xl sm:right-auto sm:w-[22rem] xl:hidden`}
               style={{ backgroundColor: "var(--surface-ink)", borderColor: "var(--nav-border)", color: "var(--text-primary)" }}
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}

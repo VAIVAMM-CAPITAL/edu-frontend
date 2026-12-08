@@ -57,22 +57,15 @@ test.describe("learner header", () => {
         await learnerApi(page);
     });
 
-    test("shows Log out beside the profile icon, and the menu has no website or log out items", async ({ page }) => {
+    test("keeps Settings, the website and Log out together in the account menu", async ({ page }) => {
         await page.goto("/learner/settings");
         const header = page.getByRole("banner");
-        const logout = header.getByRole("button", { name: "Log out" });
-        await expect(logout).toBeVisible();
-
-        // Log out sits to the right of the profile icon.
         const account = header.getByRole("button", { name: "Open account menu" });
-        const [accountBox, logoutBox] = [await account.boundingBox(), await logout.boundingBox()];
-        expect(logoutBox!.x).toBeGreaterThan(accountBox!.x);
-
         await account.click();
         const menu = page.getByRole("menu");
         await expect(menu).toBeVisible();
-        await expect(menu.getByText("Phantom King website")).toHaveCount(0);
-        await expect(menu.getByRole("menuitem", { name: /Log out/ })).toHaveCount(0);
+        await expect(menu.getByRole("menuitem", { name: "Phantom King website" })).toHaveAttribute("href", "/");
+        await expect(menu.getByRole("menuitem", { name: /Log out|Sign out/i })).toBeVisible();
         await expect(menu.getByRole("menuitem", { name: /Settings/ })).toBeVisible();
     });
 });

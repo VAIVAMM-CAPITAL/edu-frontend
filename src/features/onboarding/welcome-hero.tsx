@@ -13,8 +13,8 @@ import { apiClient } from "@/lib/api/client";
 const STEPS = [
     { icon: LayoutGrid, title: "Getting around", text: "Dashboard, My learning, Browse modules and Certificates.", href: "/learner/dashboard" },
     { icon: Compass, title: "Browse a module", text: "See its submodules and every video before you buy.", href: "/learner/courses" },
-    { icon: BookOpen, title: "Choose what to buy", text: "One module or a membership plan, priced in your currency, inclusive of GST.", href: "/#chapter-plans" },
-    { icon: CreditCard, title: "Pay securely", text: "Check out with Razorpay or card.", href: "/learner/cart" },
+    { icon: BookOpen, title: "Choose what to buy", text: "One module or a membership plan, priced in your currency.", href: "/#chapter-plans" },
+    { icon: CreditCard, title: "Pay securely", text: "Check out on a secure payment page in your currency.", href: "/learner/cart" },
     { icon: BadgeCheck, title: "Payment confirmed", text: "See the confirmation, your invoice in My payments and the module unlocked.", href: "/learner/payments" },
     { icon: GraduationCap, title: "Learn and certify", text: "Watch in order and pass the required quizzes. Complete your purchased plan to earn its certificate.", href: "/learner/my-courses" },
 ];
@@ -50,15 +50,15 @@ export function WelcomeHero() {
     const minutes = video.data?.duration ? Math.max(1, Math.round(video.data.duration / 60)) : 3;
 
     return (
-        <section aria-labelledby="welcome-heading" className="relative overflow-hidden bg-[#141412] text-white" data-testid="welcome-hero">
-            <Image src="/brand/phantom-hero-background.png" alt="" fill priority sizes="100vw" className="object-cover opacity-35" />
+        <section aria-labelledby="welcome-heading" className="relative overflow-hidden rounded-3xl bg-[#141412] text-white" data-testid="welcome-hero">
+            <Image src="/brand/phantom-hero-background.png" alt="" fill priority sizes="(min-width: 1024px) 75vw, 100vw" className="object-cover opacity-35" />
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#141412] via-[#141412]/90 to-[#141412]/40" />
-            <div className="relative mx-auto grid max-w-[1440px] gap-4 p-4 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
+            <div className="relative mx-auto grid max-w-[1440px] gap-6 p-5 sm:p-7">
                 <div>
                     <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#e2c886]">Overview of Phantom King</p>
-                    <h1 id="welcome-heading" className="mt-3 font-serif text-3xl leading-tight sm:text-4xl lg:text-5xl">
+                    <h2 id="welcome-heading" className="mt-3 font-serif text-3xl leading-tight sm:text-4xl">
                         Welcome to Phantom King
-                    </h1>
+                    </h2>
                     <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base">
                         In a few minutes: find modules, choose a module or a plan, pay securely, and see your payment confirmed and your lessons unlocked.
                     </p>
@@ -80,7 +80,7 @@ export function WelcomeHero() {
                     </div>
                 </div>
 
-                <ol className="grid gap-2 sm:grid-cols-2" aria-label="What the walkthrough covers">
+                <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-label="What the walkthrough covers">
                     {STEPS.map(({ icon: Icon, title, text, href }, index) => (
                         <li key={title}>
                             <Link href={href} className="flex h-full gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 transition-colors hover:border-[#cda851]/60 hover:bg-white/[0.08]">

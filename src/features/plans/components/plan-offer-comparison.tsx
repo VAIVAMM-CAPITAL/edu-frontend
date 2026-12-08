@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Minus, Sparkles } from "lucide-react";
+import { isGstMarket } from "@/lib/gst";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatMoney, MARKETS } from "@/lib/market";
@@ -16,15 +17,7 @@ function PriceFlag({ currency }: { currency: string }) {
 /** "₹20,000" for whole amounts, two decimals otherwise. */
 export function planMoney(amount: string | number | null | undefined, currency: string) {
     if (amount === null || amount === undefined) return "";
-    const value = Number(amount);
-    if (Number.isInteger(value)) {
-        try {
-            return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
-        } catch {
-            /* fall through */
-        }
-    }
-    return formatMoney(String(amount), currency);
+    return formatMoney(amount, currency, { wholeWithoutDecimals: true });
 }
 
 export const offerEndsLabel = (offer: CouponOffer) =>
@@ -167,7 +160,7 @@ export function PlanOfferComparison({
                     <>
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#cda851]/15 px-2.5 py-1 text-[11px] font-semibold text-[#a8862f]">Membership plans</span>
                         <h2 id={headingId} className="mt-3 text-2xl font-semibold leading-tight text-foreground sm:text-3xl">Choose your plan</h2>
-                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">One payment, lifetime access. Prices include GST.</p>
+                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{isGstMarket(plans[0]?.currency) ? "One payment, lifetime access. Prices include GST." : "One payment, lifetime access."}</p>
                     </>
                 )}
 
