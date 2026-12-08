@@ -8,7 +8,9 @@ import { useCourse } from "@/features/courses/hooks/use-courses";
 import { useCourseProgress, useUpdateProgress, } from "@/features/progress/hooks/use-progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
-import { BookOpen, CheckCircle2, Circle, ChevronDown, ChevronUp, X, Menu, Check, Loader2, Lock, Play, ArrowRight, ClipboardCheck, } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronDown, ChevronRight, Check, FileText, Loader2, Lock, Pause, Play, ArrowLeft, ArrowRight, ClipboardCheck, Share2 } from "lucide-react";
+import Link from "next/link";
+import { InstructorAvatar, instructorName } from "@/components/course/instructor-avatar";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -27,6 +29,8 @@ import { PaidCourseResources } from "@/components/course/paid-course-resources";
 import { useLessonPlaybackUrl, usePinnedEmbedUrl } from "@/features/lessons/hooks/use-lesson-playback";
 import { useSaveVideoProgress } from "@/features/lessons/hooks/use-lesson-progress";
 import { formatDuration, getCourseVideoDuration, getVideoDuration } from "@/lib/duration";
+import { ModuleCover } from "@/features/courses/components/module-cover";
+import styles from "./watch.module.css";
 /** The learner already pressed Play, so start the signed embed immediately. */
 function withAutoplay(embedUrl: string): string {
     try {
@@ -55,7 +59,9 @@ export default function CoursePlayerPage({ params, }: {
     const searchParams = useSearchParams();
     const watchId = searchParams.get("watchId");
     const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
-    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [aboutOpen, setAboutOpen] = useState(false);
+    /** Mirrors the player so the lesson list shows what is playing. */
+    const [playing, setPlaying] = useState(false);
     // The URL (?watchId=) is the one source of truth for the open lesson; choosing a
     // lesson writes it, built from the current address so no query value is lost.
     const setSelectedLesson = useCallback((lessonId: string | null) => {
@@ -65,12 +71,6 @@ export default function CoursePlayerPage({ params, }: {
         params.set("watchId", lessonId);
         router.replace(`/learner/courses/${courseId}/watch?${params.toString()}`, { scroll: false });
     }, [courseId, router]);
-    useEffect(() => {
-        if (course?.sections) {
-            const allExpanded = new Set(course.sections.map((s) => s.sectionId));
-            setExpandedModules(allExpanded);
-        }
-    }, [course?.sections]);
     const canPreviewDraft = user?.role === "PLATFORM_ADMIN" || (user?.role === "INSTRUCTOR" && course?.instructorId === user.id);
     const accessibleSectionIds = useMemo(() => {
         if (canPreviewDraft) {
@@ -92,6 +92,14 @@ export default function CoursePlayerPage({ params, }: {
         return firstAccessibleSection?.lessons?.[0]?.lessonId ?? null;
     }, [canTrackProgress, progressLoading, progress?.lessons, course?.sections, accessibleSectionIds]);
     const selectedLesson = watchId ?? defaultLesson;
+    // Wide screens list every lesson beside the video. Where the list sits under it, only the open submodule is unfolded.
+    const openSectionId = course?.sections?.find((section) => section.lessons?.some((lesson) => lesson.lessonId === selectedLesson))?.sectionId;
+    useEffect(() => {
+        if (course?.sections && window.matchMedia("(min-width: 1280px)").matches) setExpandedModules(new Set(course.sections.map((s) => s.sectionId)));
+    }, [course?.sections]);
+    useEffect(() => {
+        if (openSectionId) setExpandedModules((open) => open.has(openSectionId) ? open : new Set(open).add(openSectionId));
+    }, [openSectionId]);
     const flatLessons = useMemo(() => {
         return course?.sections?.flatMap((s) => s.lessons || []) || [];
     }, [course]);
@@ -234,6 +242,17 @@ export default function CoursePlayerPage({ params, }: {
     // A signed playback URL is requested only after the learner presses Play.
     const [playRequestedFor, setPlayRequestedFor] = useState<string | null>(null);
     const playRequested = !!currentLesson && playRequestedFor === currentLesson.lessonId;
+    useEffect(() => setPlaying(false), [currentLesson?.lessonId]);
+    // Keep the open lesson visible in the list without moving the page itself.
+    const lessonList = useRef<HTMLDivElement>(null);
+    const listReady = !!course && !(canTrackProgress && progressLoading);
+    useEffect(() => {
+        const list = lessonList.current;
+        const item = list?.querySelector<HTMLElement>("[aria-current]");
+        if (!list || !item || list.scrollHeight <= list.clientHeight) return;
+        const top = item.getBoundingClientRect().top - list.getBoundingClientRect().top;
+        if (top < 0 || top + item.offsetHeight > list.clientHeight) list.scrollTop += top - 88;
+    }, [selectedLesson, listReady, expandedModules.size]);
     const { data: playbackData, isLoading: isLoadingPlayback, errorType: playbackErrorType, errorMessage: playbackErrorMessage, } = useLessonPlaybackUrl(playRequested && !progressAccessDenied && currentLesson?.type === "VIDEO" &&
         (currentLesson?.status === "READY" || canPreviewDraft) &&
         isCurrentLessonAccessible && (canPreviewDraft || lessonStates.get(currentLesson.lessonId)?.unlocked === true)
@@ -264,54 +283,25 @@ export default function CoursePlayerPage({ params, }: {
     };
     const progressPercentage = learningProgressPercentage(progress?.progress);
     const needsPurchase = !canPreviewDraft && flatLessons.length > 0 && accessibleSectionIds.length === 0;
+    const finishedCount = flatLessons.filter((lesson) => completedIds.has(lesson.lessonId)).length;
+    const totalTime = getCourseVideoDuration(course?.sections);
     if (isLoading || (canTrackProgress && progressLoading && !canPreviewDraft)) {
-        return (<div className="flex h-[calc(100vh-4rem)]">
-        
-        <div className="hidden lg:block w-80 border-r border-border bg-muted/10">
-          <div className="p-4 border-b border-border">
-            <Skeleton className="h-6 w-3/4 mb-2"/>
-            <Skeleton className="h-4 w-1/2"/>
-          </div>
-          <div className="p-4 space-y-4">
-            {[1, 2, 3, 4, 5].map((i) => (<div key={i} className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <Skeleton className="h-5 w-1/3"/>
-                  <Skeleton className="h-4 w-4 rounded-full"/>
-                </div>
-                <Skeleton className="h-10 w-full"/>
-                <Skeleton className="h-10 w-full"/>
-              </div>))}
-          </div>
+        return (<div className={styles.page} role="status" aria-busy="true" aria-label="Loading module">
+        <div className={styles.main}>
+          <Skeleton className="mt-[3px] h-5 w-2/3"/>
+          <Skeleton className="mb-4 mt-7 h-8 w-1/2"/>
+          <Skeleton className="aspect-[704/385] w-full rounded-2xl"/>
         </div>
-
-        
-        <div className="flex-1 p-4 overflow-y-auto">
-          <div className="max-w-5xl mx-auto space-y-4">
-            
-            <div className="aspect-video w-full rounded-lg overflow-hidden">
-              <Skeleton className="h-full w-full"/>
-            </div>
-
-            
-            <div className="space-y-4">
-              <Skeleton className="h-8 w-2/3"/>
-              <div className="flex gap-4">
-                <Skeleton className="h-10 w-32"/>
-                <Skeleton className="h-10 w-32"/>
-                <Skeleton className="h-10 w-32"/>
-              </div>
-              <div className="space-y-2 pt-4">
-                <Skeleton className="h-4 w-full"/>
-                <Skeleton className="h-4 w-full"/>
-                <Skeleton className="h-4 w-3/4"/>
-              </div>
-            </div>
-          </div>
+        <div className={styles.side}>
+          <Skeleton className="h-56 w-full rounded-2xl"/>
+          <Skeleton className="mb-3 mt-6 h-6 w-1/2"/>
+          <div className={styles.group}>{[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-[72px] w-full rounded-2xl"/>)}</div>
         </div>
+        <div className={styles.about}><Skeleton className="h-6 w-1/3"/><Skeleton className="mt-4 h-4 w-full"/><Skeleton className="mt-2 h-4 w-3/4"/></div>
       </div>);
     }
     if (!course) {
-        return (<div className="flex h-[calc(100vh-4rem)] items-center justify-center">
+        return (<div className="flex min-h-[60vh] items-center justify-center p-4">
         <EmptyState title="Course not found" description="The course you're looking for doesn't exist." icon={<BookOpen className="h-12 w-12"/>}/>
       </div>);
     }
@@ -319,118 +309,39 @@ export default function CoursePlayerPage({ params, }: {
         return <div className="learning-surface p-4"><EmptyState title="Course access required" description="Open the module details to review your access or purchase this module." icon={<Lock className="h-12 w-12" />} action={{ label: "View module", onClick: () => router.push(`/learner/courses/${courseId}`) }} /></div>;
     }
     if (!canPreviewDraft && progressError) return <div className="learning-surface p-4"><p role="alert">Learning progress could not be verified. <button type="button" className="underline" onClick={() => void retryProgress()}>Try again</button></p></div>;
-    return (<div className="learning-surface relative flex min-w-0 h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] bg-[var(--ls-canvas)]">
-      
-      {sidebarOpen && (<button type="button" aria-label="Close course content" className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setSidebarOpen(false)}/>)}
 
-      
-      <div className={cn("w-[min(20rem,calc(100vw-2rem))] max-w-full shrink-0 lg:w-72 xl:w-80 border-r border-[var(--ls-divider)] bg-[var(--ls-paper-quiet)] flex flex-col overflow-hidden transition-transform duration-300", "fixed lg:static inset-y-0 left-0 z-50 lg:z-auto", sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0")}>
-        <div className="p-4 border-b border-[var(--ls-divider)] bg-[var(--ls-paper)]">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold text-sm text-[var(--ls-ink)] line-clamp-2">
-              {course.title}
-            </h2>
-            <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => router.push(`/learner/courses/${courseId}`)}>
-              <X className="h-4 w-4"/>
-            </Button>
-          </div>
-          <p className="mb-3 text-xs text-muted-foreground">{formatDuration(getCourseVideoDuration(course.sections))} total</p>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <div className="flex-1 h-1.5 bg-[var(--ls-neutral-tint)] rounded-full overflow-hidden">
-              <div className="h-full bg-[var(--ls-accent)] transition-all" style={{ width: `${progressPercentage}%` }}/>
-            </div>
-            <span className="ls-nums text-xs font-medium whitespace-nowrap text-[var(--ls-ink)]">
-              {progressPercentage}%
-            </span>
-          </div>
-        </div>
+    const sections = course.sections ?? [];
+    const currentSection = sections.find((section) => section.lessons?.some((lesson) => lesson.lessonId === currentLesson?.lessonId));
+    const detailsHref = `/learner/courses/${encodeURIComponent(courseId)}`;
+    const share = async () => {
+        const url = `${window.location.origin}/courses/${encodeURIComponent(courseId)}`;
+        try {
+            if (navigator.share) await navigator.share({ title: course.title, url });
+            else { await navigator.clipboard.writeText(url); toast.success("Link copied"); }
+        }
+        catch (error) {
+            if ((error as Error).name !== "AbortError") toast.error("The link could not be shared. Copy it from the address bar.");
+        }
+    };
+    const encouragement = flatLessons.length > 0 && finishedCount === flatLessons.length
+        ? "Well done! You have finished every lesson in this module. Watch any of them again whenever you like."
+        : progressPercentage >= 100 ? `Great work! Every video is finished. Pass the quiz to complete ${course.title}.`
+        : finishedCount > 0
+            ? `Good work! ${finishedCount} of ${flatLessons.length} lessons finished. Keep going to complete ${course.title}.`
+            : "Start with the first lesson. Each one you finish moves this bar and opens the next.";
+    const lessonKind = (type: string) => type === "VIDEO" ? "Video" : type === "TEXT" ? "Reading" : type === "QUIZ" ? "Quiz" : "Content";
 
-        <div className="min-w-0 flex-1 overflow-y-auto">
-          {course.sections?.map((section, idx) => {
-            const isExpanded = expandedModules.has(section.sectionId);
-            const isSectionAccessible = accessibleSectionIds.includes(section.sectionId);
-            const sectionComplete = !!section.lessons?.length && section.lessons.every(lesson => completedIds.has(lesson.lessonId));
-            return (<div key={section.sectionId} className="border-b border-[var(--ls-divider)]">
-                <button onClick={() => toggleModule(section.sectionId)} aria-label={`${section.title}${sectionComplete ? ". Complete" : ""}`} className="w-full px-4 py-3 bg-[var(--ls-paper)] hover:bg-[var(--ls-paper-quiet)] transition-colors flex items-center justify-between text-left group">
-                  <span className="inline-flex min-w-0 break-words items-center gap-2 font-semibold text-sm text-[var(--ls-ink)]">
-                    {sectionComplete && <CheckCircle2 className="h-4 w-4 text-[var(--ls-ok)]" aria-hidden="true" />}
-                    Module {idx + 1}
-                    <span className="ml-2 font-normal text-xs text-muted-foreground">{formatDuration(getVideoDuration(section.lessons))}</span>
-                  </span>
-                  {isExpanded ? (<ChevronUp className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors"/>) : (<ChevronDown className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors"/>)}
-                </button>
-
-                {isExpanded && (<div className="bg-[var(--ls-paper)]">
-                    <div className="px-4 py-2.5 text-sm font-semibold text-[var(--ls-ink)] border-b border-[var(--ls-divider)]">
-                      {section.title}
-                    </div>
-                    {section.lessons?.map((lesson, lIdx) => {
-                        const isCompleted = completedIds.has(lesson.lessonId);
-                        const locked = isSectionAccessible && !canPreviewDraft && lessonStates.get(lesson.lessonId)?.unlocked !== true;
-                        const lockedQuiz = locked;
-                        const isActive = selectedLesson === lesson.lessonId;
-                        const canAccess = isSectionAccessible && !locked;
-                        const hint = locked ? lockMessage(lesson.lessonId) : undefined;
-                        return (<button key={lesson.lessonId} onClick={() => canAccess && setSelectedLesson(lesson.lessonId)} disabled={!canAccess} aria-disabled={!canAccess} tabIndex={canAccess ? 0 : -1} title={hint} aria-label={locked ? `${lesson.title}. Locked. ${hint}` : undefined} className={cn("group/lesson w-full px-4 py-3 text-left flex items-start gap-3 transition-colors text-sm relative", isActive
-                                ? "bg-[var(--ls-accent-tint)] border-l-4 border-[var(--ls-accent)] pl-3"
-                                : canAccess && "hover:bg-[var(--ls-paper-quiet)]", !canAccess && "cursor-not-allowed", locked && "opacity-60", !isSectionAccessible && "opacity-50")}>
-                          {locked && (<span role="tooltip" className="pointer-events-none absolute left-4 right-4 top-full z-30 -mt-1 hidden rounded-md bg-[var(--ls-ink,#302e2a)] px-3 py-2 text-xs font-medium text-[var(--ls-paper,#fff)] shadow-lg group-hover/lesson:block">
-                              {hint}
-                            </span>)}
-                          <div className="mt-0.5 shrink-0 relative flex items-center justify-center">
-                            {isCompleted ? (<div className="relative flex items-center justify-center">
-                                <Circle className="h-5 w-5 text-[var(--ls-ok)] fill-[var(--ls-ok)]" strokeWidth={0}/>
-                                <Check className="h-3 w-3 text-white absolute" strokeWidth={3}/>
-                              </div>) : lockedQuiz ? (<Lock className="h-4 w-4 m-0.5 text-[var(--ls-ink-quiet)]" aria-hidden="true"/>) : lesson.type === "QUIZ" ? (<ClipboardCheck className="h-5 w-5 text-[var(--ls-accent)]"/>) : (<Circle className="h-5 w-5 text-[var(--ls-ink-quiet)] stroke-2 fill-none"/>)}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className={cn("text-sm leading-snug", isActive && "font-semibold text-foreground", !isActive && "text-foreground")}>
-                              {lesson.title}
-                            </p>
-                            <div className="flex items-center gap-2 mt-1">
-                              <span className="text-xs text-muted-foreground">
-                                {lesson.type === "VIDEO"
-                                ? "Video"
-                                : lesson.type === "TEXT"
-                                    ? "Reading"
-                                    : lesson.type === "QUIZ"
-                                        ? "Quiz"
-                                        : "Content"}
-                              </span>
-                              {lesson.duration && (<>
-                                  <span className="text-muted-foreground">
-                                    •
-                                  </span>
-                                  <span className="text-xs text-muted-foreground">
-                                    {formatDuration(lesson.duration)}
-                                  </span>
-                                </>)}
-                            </div>
-                          </div>
-                        </button>);
-                    })}
-                  </div>)}
-              </div>);
-        })}
-        </div>
-      </div>
-
-      
-      <div className="min-w-0 flex-1 flex flex-col overflow-hidden bg-[var(--ls-canvas)]">
-        <div className="lg:hidden p-4 border-b border-[var(--ls-divider)] bg-[var(--ls-paper)] sticky top-0 z-30">
-          <div className="flex items-center justify-between">
-            <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(!sidebarOpen)}>
-              <Menu className="h-5 w-5"/>
-            </Button>
-            <h2 className="font-semibold text-sm line-clamp-1">
-              {course.title}
-            </h2>
-            <div className="w-10"/>
-          </div>
-        </div>
-        <div className="min-w-0 flex-1 overflow-y-auto">
-          <div className="max-w-5xl mx-auto p-4 md:p-4 space-y-4">
-            {currentLesson ? (<>
+    return (<div className={cn("learning-surface", styles.page)}>
+      <div className={styles.main}>
+        <nav aria-label="Breadcrumb" className={styles.crumbs}>
+          <ol>
+            <li><Link href="/learner/my-courses">My learning</Link></li>
+            <li><ChevronRight aria-hidden="true"/><Link href={detailsHref} title={course.title}>{course.title}</Link></li>
+            {currentSection && <li><ChevronRight aria-hidden="true"/><span aria-current="page" title={currentSection.title}>{currentSection.title}</span></li>}
+          </ol>
+        </nav>
+        <h1 className={styles.title}>{currentLesson?.title ?? course.title}</h1>
+        {currentLesson ? (<div className={styles.stack}>
                 {canTrackProgress && progress?.moduleLock && (<div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ls-accent)] bg-[var(--ls-accent-tint)] px-4 py-3 text-sm">
                     <span className="flex items-center gap-2 text-[var(--ls-accent-ink)]">
                       <Lock className="h-4 w-4 shrink-0"/>
@@ -442,10 +353,10 @@ export default function CoursePlayerPage({ params, }: {
                 {earnedCertificate ? (<CertificateReadyCard certificate={earnedCertificate} accountId={user?.publicId} />) : readyQuiz && currentLesson.lessonId !== readyQuiz.lessonId ? (<QuizReadyBar quiz={readyQuiz} onStart={startQuiz}/>) : null}
                 <QuizReadyDialog quiz={readyQuiz} open={quizPromptOpen && currentLesson.lessonId !== readyQuiz?.lessonId} onStart={startQuiz} onLater={() => setQuizPromptOpen(false)}/>
                 {canPreviewDraft && currentLesson.status === "DRAFT" && <p className="rounded-lg border border-amber-400/30 bg-amber-50 p-3 text-sm text-amber-950">Unpublished development preview · visible only to authorized course staff.</p>}
-                <div className={cn("w-full rounded-lg overflow-hidden shadow-lg relative", currentLesson.type === "VIDEO"
+                <div className={cn(styles.stage, currentLesson.type === "VIDEO" || !isCurrentLessonAccessible || lockFor(currentLesson.lessonId)
                 ? "aspect-video bg-black"
                 : currentLesson.type === "QUIZ"
-                    ? "bg-card h-[min(720px,calc(100dvh-10rem))] min-h-[440px]"
+                    ? "bg-card h-[min(720px,calc(100dvh-10rem))] sm:h-[min(720px,calc(100dvh-18.5rem))] min-h-[440px]"
                     : "bg-card min-h-[500px]")}>
                   {!isCurrentLessonAccessible ? (<div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-zinc-900">
                       <BookOpen className="h-16 w-16 mb-4 opacity-50"/>
@@ -478,14 +389,15 @@ export default function CoursePlayerPage({ params, }: {
                           <p className="text-zinc-400 mt-2">
                             This video is not available for playback yet.
                           </p>
-                        </div>) : !playRequested ? (<button type="button" onClick={() => setPlayRequestedFor(currentLesson.lessonId)} className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-white bg-zinc-900 group sm:gap-4" aria-label={`Play ${currentLesson.title}`}>
-                          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/10 ring-1 sm:h-20 sm:w-20 ring-white/20 transition group-hover:bg-white/20 group-hover:scale-105">
+                        </div>) : !playRequested ? (<button type="button" onClick={() => setPlayRequestedFor(currentLesson.lessonId)} className={cn("group", styles.poster)} aria-label={`Play ${currentLesson.title}`}>
+                          <ModuleCover title={course.title} thumbnail={course.thumbnail} eager showTitle={false} className={styles.posterArt}/>
+                          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-[#a37a22] shadow-xl transition group-hover:scale-105 sm:h-20 sm:w-20">
                             <Play className="h-6 w-6 translate-x-0.5 fill-current sm:h-9 sm:w-9"/>
                           </span>
-                          <span className="line-clamp-2 max-w-full text-sm font-medium [overflow-wrap:anywhere] sm:text-lg">{currentLesson.title}</span>
                         </button>) : isLoadingPlayback ? (<PageLoader variant="overlay" size="md" label="Loading video" delay={0} />) : embedUrl ? (<BunnyEmbedPlayer key={currentLesson.lessonId} src={withAutoplay(embedUrl)} className="w-full h-full" title={currentLesson.title} initialPosition={lessonProgress?.lastPosition || 0} onTimeUpdate={(currentTime, duration) => {
+                        setPlaying(true);
                         saveProgress(currentTime, duration);
-                    }} onPause={() => saveNow()} onEnded={() => { setEndedLessonId(currentLesson.lessonId); saveNow(); }}/>) : playbackErrorType === "not_ready" ? (<div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-zinc-900"><Loader2 className="mb-4 h-10 w-10 animate-spin"/><h3 className="text-xl font-semibold">Video processing</h3><p className="mt-2 text-zinc-400">Bunny is preparing this video. Playback will refresh automatically.</p></div>) : playbackErrorType === "access_denied" ? (<div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-zinc-900">
+                    }} onPause={() => { setPlaying(false); saveNow(); }} onEnded={() => { setPlaying(false); setEndedLessonId(currentLesson.lessonId); saveNow(); }}/>) : playbackErrorType === "not_ready" ? (<div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-zinc-900"><Loader2 className="mb-4 h-10 w-10 animate-spin"/><h3 className="text-xl font-semibold">Video processing</h3><p className="mt-2 text-zinc-400">Bunny is preparing this video. Playback will refresh automatically.</p></div>) : playbackErrorType === "access_denied" ? (<div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-zinc-900">
                           <Lock className="h-12 w-12 mb-4 text-yellow-500"/>
                           <h3 className="text-xl font-semibold">
                             Restricted Access
@@ -552,62 +464,14 @@ export default function CoursePlayerPage({ params, }: {
                       <p>This course item is not available yet</p>
                     </div>)}
                 </div>
-
-                <PaidCourseResources key={currentLesson.lessonId} lesson={currentLesson} />
-
-                <div>
                   {endedLessonId === currentLesson.lessonId && nextLesson?.type === "VIDEO" && (<div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-border bg-background p-4" data-testid="next-video-prompt"><div><p className="font-semibold">Watch your next video</p><p className="text-sm text-muted-foreground">{nextLesson.title}</p></div><Button size="sm" onClick={handleNext} disabled={mustFinishCurrent || nextLocked}>{mustFinishCurrent || nextLocked ? "Confirming progress…" : "Watch now"}</Button></div>)}
-                  <h1 className="text-2xl font-semibold mb-4 text-[var(--ls-ink)]">
-                    {currentLesson.title}
-                  </h1>
-
-                  <div className="space-y-4">
-                    {currentLesson.description && (<p className="text-muted-foreground leading-relaxed text-base">
-                        {currentLesson.description}
-                      </p>)}
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground pt-2">
-                      {currentLesson.duration && (<span>
-                          {formatDuration(currentLesson.duration)}
-                        </span>)}
-                      {currentLesson.duration && (<>
-                          <span>•</span>
-                          <span>
-                            {currentLesson.type === "VIDEO"
-                    ? "Video"
-                    : currentLesson.type === "TEXT"
-                        ? "Reading"
-                        : currentLesson.type === "QUIZ"
-                            ? "Quiz"
-                            : "Content"}
-                          </span>
-                        </>)}
-                    </div>
-                  </div>
-
                   {currentLesson.type === "VIDEO" && currentCompleted && nextLesson?.type === "QUIZ" && (<div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ls-ok)] bg-[var(--ls-ok-tint)] px-4 py-3">
                       <div className="flex items-center gap-2 text-sm font-medium text-[var(--ls-ok)]">
                         <CheckCircle2 className="h-5 w-5"/> Video complete. Check what you learned.
                       </div>
                       <Button size="sm" className="gap-2" onClick={handleNext} title={nextLesson.title}><ClipboardCheck className="h-4 w-4"/>Take the quiz</Button>
                     </div>)}
-
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[var(--ls-divider)]">
-                    <Button variant="outline" onClick={handlePrev} disabled={!prevLesson} size="sm">
-                      Previous
-                    </Button>
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      {currentLesson.type === "TEXT" ? (<Button onClick={handleLessonComplete} disabled={!canTrackProgress || progressAccessDenied || updateProgress.isPending || currentCompleted} size="sm">
-                          {currentCompleted ? "Completed" : "Mark as Complete"}
-                        </Button>) : (<span className={cn("inline-flex items-center gap-1.5 text-xs", currentCompleted ? "text-[var(--ls-ok)]" : "text-[var(--ls-ink-quiet)]")}>
-                          {currentCompleted ? (<><CheckCircle2 className="h-4 w-4"/>{currentLesson.type === "QUIZ" ? "Quiz passed" : "Watched"}</>) : currentLesson.type === "QUIZ" ? "Pass the quiz to complete it" : mustFinishCurrent ? (<><Lock className="h-3.5 w-3.5"/>Watch the video to the end to continue</>) : null}
-                        </span>)}
-                      <Button variant={mustFinishCurrent || nextLocked ? "outline" : "default"} onClick={handleNext} disabled={!nextLesson || mustFinishCurrent || nextLocked} size="sm" className="gap-1.5" title={mustFinishCurrent ? "Watch the video to the end to continue" : nextLocked && nextLesson ? lockMessage(nextLesson.lessonId) : undefined}>
-                        {nextLesson?.type === "QUIZ" ? "Next: Quiz" : "Next"}<ArrowRight className="h-4 w-4"/>
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </>) : (<div className="flex flex-col items-center justify-center h-96 text-center">
+              </div>) : (<div className="flex flex-col items-center justify-center h-96 text-center">
                 <BookOpen className="h-16 w-16 text-muted-foreground mb-4 opacity-50"/>
                 <h3 className="text-xl font-semibold mb-2">
                   {flatLessons.length === 0 ? "No videos available yet" : needsPurchase ? "Unlock this course to watch" : "Select a video to start learning"}
@@ -624,9 +488,97 @@ export default function CoursePlayerPage({ params, }: {
                 {flatLessons.length === 0 && <div className="mt-4 flex flex-wrap justify-center gap-3"><Button onClick={() => router.push("/learner/courses")}>Browse published video modules</Button><Button variant="outline" onClick={() => router.push(`/learner/courses/${courseId}`)}>View curriculum</Button></div>}
                 {needsPurchase && <Button className="mt-4" onClick={() => router.push(`/learner/courses/${courseId}`)}>View purchase options</Button>}
               </div>)}
-            {canTrackProgress && !progressAccessDenied && <ModuleSuggestions afterCourseId={courseId} className="border-t border-[var(--ls-divider)]" />}
+        {currentLesson && (
+                <div className={styles.controls}>
+                    <Button variant="outline" onClick={handlePrev} disabled={!prevLesson} size="sm" className="gap-1.5">
+                      <ArrowLeft className="h-4 w-4"/>Previous
+                    </Button>
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      {currentLesson.type === "TEXT" ? (<Button onClick={handleLessonComplete} disabled={!canTrackProgress || progressAccessDenied || updateProgress.isPending || currentCompleted} size="sm">
+                          {currentCompleted ? "Completed" : "Mark as Complete"}
+                        </Button>) : (<span className={cn("inline-flex items-center gap-1.5 text-xs", currentCompleted ? "text-[var(--ls-ok)]" : "text-[var(--ls-ink-quiet)]")}>
+                          {currentCompleted ? (<><CheckCircle2 className="h-4 w-4"/>{currentLesson.type === "QUIZ" ? "Quiz passed" : "Watched"}</>) : currentLesson.type === "QUIZ" ? "Pass the quiz to complete it" : mustFinishCurrent ? (<><Lock className="h-3.5 w-3.5"/>Watch the video to the end to continue</>) : null}
+                        </span>)}
+                      <Button variant={mustFinishCurrent || nextLocked ? "outline" : "default"} onClick={handleNext} disabled={!nextLesson || mustFinishCurrent || nextLocked} size="sm" className="gap-1.5" title={mustFinishCurrent ? "Watch the video to the end to continue" : nextLocked && nextLesson ? lockMessage(nextLesson.lessonId) : undefined}>
+                        {nextLesson?.type === "QUIZ" ? "Next: Quiz" : "Next"}<ArrowRight className="h-4 w-4"/>
+                      </Button>
+                    </div>
+                </div>)}
+      </div>
+
+      <aside className={styles.side} aria-label="Module progress and lessons">
+        {!canPreviewDraft && (<section className={styles.progress} aria-labelledby="study-progress">
+          <h2 id="study-progress">Your study progress <b>{progressPercentage}%</b></h2>
+          <div className={styles.track} role="progressbar" aria-label="Module progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercentage}>
+            <i style={{ width: `max(22px, ${progressPercentage}%)` }}/>
+            {[25, 50, 75, 100].map((mark) => <span key={mark} data-reached={progressPercentage >= mark || undefined} style={{ left: `${mark}%` }}/>)}
           </div>
+          <p className={styles.marks} aria-hidden="true">{[25, 50, 75, 100].map((mark) => <span key={mark} style={{ left: `${mark}%` }}>{mark}%<br/>done</span>)}</p>
+          <p className={styles.cheer}>{encouragement}</p>
+        </section>)}
+
+        <div className={styles.sideHead}>
+          <h2>Module completion</h2>
+          <span aria-label={`${finishedCount} of ${flatLessons.length} lessons finished`}><b>{finishedCount}</b>/{flatLessons.length}</span>
         </div>
+        <div ref={lessonList} className={styles.lessons}>
+          {sections.map((section) => {
+            const isExpanded = expandedModules.has(section.sectionId);
+            const isSectionAccessible = accessibleSectionIds.includes(section.sectionId);
+            const sectionComplete = !!section.lessons?.length && section.lessons.every(lesson => completedIds.has(lesson.lessonId));
+            return (<section key={section.sectionId} aria-label={section.title}>
+                {sections.length > 1 && (<button type="button" onClick={() => toggleModule(section.sectionId)} aria-expanded={isExpanded} aria-label={`${section.title}${sectionComplete ? ". Complete" : ""}`} className={styles.fold}>
+                  {sectionComplete && <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ls-ok)]" aria-hidden="true"/>}
+                  <span>{section.title}</span>
+                  <small>{section.lessons?.some((lesson) => lesson.type === "VIDEO") ? formatDuration(getVideoDuration(section.lessons)) : `${section.lessons?.length ?? 0} ${section.lessons?.length === 1 ? "lesson" : "lessons"}`}</small>
+                  <ChevronDown aria-hidden="true"/>
+                </button>)}
+                {(isExpanded || sections.length === 1) && (<div className={styles.group}>
+                    {section.lessons?.map((lesson) => {
+                        const isCompleted = completedIds.has(lesson.lessonId);
+                        const locked = isSectionAccessible && !canPreviewDraft && lessonStates.get(lesson.lessonId)?.unlocked !== true;
+                        const isActive = selectedLesson === lesson.lessonId;
+                        const canAccess = isSectionAccessible && !locked;
+                        const hint = locked ? lockMessage(lesson.lessonId) : undefined;
+                        // Pressing the open lesson again starts its video, as its play icon promises.
+                        const open = () => { if (!canAccess) return; if (isActive) { if (lesson.type === "VIDEO") setPlayRequestedFor(lesson.lessonId); } else setSelectedLesson(lesson.lessonId); };
+                        return (<button key={lesson.lessonId} type="button" onClick={open} disabled={!canAccess} aria-disabled={!canAccess} aria-current={isActive ? "true" : undefined} tabIndex={canAccess ? 0 : -1} title={hint} aria-label={locked ? `${lesson.title}. Locked. ${hint}` : undefined} className={cn("group/lesson", styles.lesson)} data-locked={!canAccess || undefined}>
+                          {locked && (<span role="tooltip" className="pointer-events-none absolute left-4 right-4 top-full z-30 -mt-1 hidden rounded-md bg-[var(--ls-ink,#302e2a)] px-3 py-2 text-xs font-medium text-[var(--ls-paper,#fff)] shadow-lg group-hover/lesson:block">
+                              {hint}
+                            </span>)}
+                          <span className={styles.lessonIcon} aria-hidden="true">
+                            {!canAccess ? <Lock/> : lesson.type === "QUIZ" ? <ClipboardCheck/> : lesson.type === "TEXT" ? <FileText/> : isActive && playing ? <Pause className="fill-current"/> : <Play className="fill-current"/>}
+                          </span>
+                          <span className={styles.lessonText}>
+                            <strong>{lesson.title}</strong>
+                            <small>{lesson.type === "VIDEO" && lesson.duration ? formatDuration(lesson.duration) : `${lessonKind(lesson.type)}${lesson.duration ? ` · ${formatDuration(lesson.duration)}` : ""}`}</small>
+                          </span>
+                          {isCompleted && <span className={styles.tick}><Check aria-hidden="true" strokeWidth={3}/><span className="sr-only">Finished</span></span>}
+                        </button>);
+                    })}
+                  </div>)}
+              </section>);
+        })}
+        </div>
+      </aside>
+
+      <div className={styles.about}>
+        <div className={styles.mentor}>
+          <InstructorAvatar size={48} className="!rounded-xl"/>
+          <p><strong>{instructorName(course.instructor)}</strong><span>Instructor{course.category?.name ? ` • ${course.category.name}` : ""}{totalTime ? ` • ${formatDuration(totalTime)} in total` : ""}</span></p>
+          <button type="button" onClick={() => void share()} aria-label="Share this module" title="Share this module"><Share2 aria-hidden="true"/></button>
+          <Link href={detailsHref} aria-label="Module details" title="Module details"><BookOpen aria-hidden="true"/></Link>
+        </div>
+        {currentLesson?.description && (<section className={styles.section}><h2>About this {currentLesson.type === "QUIZ" ? "quiz" : currentLesson.type === "TEXT" ? "lesson" : "video"}</h2><p>{currentLesson.description}</p></section>)}
+        {course.description && (<section className={styles.section}>
+          <h2>About this module</h2>
+          <p id="about-module" data-clamped={!aboutOpen || undefined}>{course.description}</p>
+          {course.description.length > 320 && <button type="button" className={styles.more} aria-expanded={aboutOpen} aria-controls="about-module" onClick={() => setAboutOpen(!aboutOpen)}>{aboutOpen ? "Show less" : "Show more"}<ChevronDown aria-hidden="true"/></button>}
+        </section>)}
+        {!!course.targetAudience?.length && (<section className={styles.section}><h2>This module suits</h2><ul>{course.targetAudience.map((item) => <li key={item}>{item}</li>)}</ul></section>)}
+        {!!course.learningOutcomes?.length && (<section className={styles.section}><h2>What you will learn</h2><ul>{course.learningOutcomes.map((item) => <li key={item}>{item}</li>)}</ul></section>)}
+        {currentLesson && <PaidCourseResources key={currentLesson.lessonId} lesson={currentLesson}/>}
+        {canTrackProgress && !progressAccessDenied && <ModuleSuggestions afterCourseId={courseId} className="mt-8 border-t border-[var(--ls-divider)]"/>}
       </div>
     </div>);
 }

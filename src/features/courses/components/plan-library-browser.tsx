@@ -9,8 +9,8 @@ import { usePlans } from "@/features/plans/plans.api";
 import { VideoLibrary } from "./video-library";
 
 /** The same plan-based browsing on the public site and in the learner account. */
-export function PlanLibraryBrowser({ place }: { place: "public" | "learner" }) {
-    const [search, setSearch] = useState("");
+export function PlanLibraryBrowser({ place, initialSearch = "" }: { place: "public" | "learner"; initialSearch?: string }) {
+    const [search, setSearch] = useState(initialSearch);
     const [planId, setPlanId] = useState("all");
     const plans = usePlans();
     const selected = plans.data?.data.find(plan => plan.planId === planId) ?? null;

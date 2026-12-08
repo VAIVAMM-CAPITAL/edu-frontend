@@ -9,7 +9,7 @@ import { Eyebrow } from "@/features/prime-landing/components/ui/Eyebrow";
 
 type FooterLink = { label: string; href: string };
 
-const LINKS: Record<string, FooterLink[]> = {
+export const FOOTER_LINKS: Record<string, FooterLink[]> = {
   Academy: [
     { label: "Browse modules", href: "/courses" },
     { label: "How learning works", href: "/#chapter-how" },
@@ -42,7 +42,7 @@ export function Footer() {
         </div>
 
         <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 self-start">
-          {Object.entries(LINKS).map(([header, items]) => (
+          {Object.entries(FOOTER_LINKS).map(([header, items]) => (
             <div key={header}>
               <Eyebrow className="!text-[10px] !tracking-[0.18em]">{header}</Eyebrow>
               <ul className="mt-3 space-y-1">

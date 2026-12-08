@@ -1,3 +1,4 @@
+import { formatMoney } from "@/lib/market";
 import Image from "next/image";
 import type { GstBreakdown } from "@/lib/gst";
 import styles from "./invoice-viewer.module.css";
@@ -31,10 +32,7 @@ export const INVOICE_PAPER_WIDTH = 794;
 const kinds: Record<string, string> = { MODULE: "Module", SUBMODULE: "Submodule", PLAN: "Membership plan", PLAN_UPGRADE: "Plan upgrade" };
 
 export function invoiceMoney(value: string, currency: string) {
-    const number = Number(value);
-    if (!Number.isFinite(number)) return "—";
-    try { return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(number); }
-    catch { return `${currency} ${number.toFixed(2)}`; }
+    return formatMoney(value, currency) || "—";
 }
 
 /** The server's paid invoice snapshot rendered as selectable, accessible HTML. */

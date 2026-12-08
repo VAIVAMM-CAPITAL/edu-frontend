@@ -41,7 +41,7 @@ export function AuthSplitLayout({ children, title, subtitle }: AuthSplitLayoutPr
                     </svg>
                     <div className={styles.veil} />
                 </div>
-                <Link href="/" className={styles.home}><ArrowLeft size={16} aria-hidden="true" />Back to home</Link>
+                <Link href="/" className={styles.home}><ArrowLeft size={16} aria-hidden="true" /><span className={styles.homeLabel}>Back to home</span></Link>
                 <div className={styles.identity}>
                     <Link href="/" aria-label="Phantom King Global Trading Intelligence, home" className={styles.logo}><BrandLogo size="lg" priority /></Link>
                     <p className={styles.headline}>Learn the markets.<br /><em>Build your own conviction.</em></p>

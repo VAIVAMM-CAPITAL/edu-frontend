@@ -252,7 +252,8 @@ export function usePlanQuote(planId: string, couponCode: string | null) {
         queryKey: ["plans", "quote", planId, couponCode ?? "", actor],
         queryFn: async () => (await axiosGet<PlanQuote>(`plans/${encodeURIComponent(planId)}/quote`, couponCode ? { coupon: couponCode } : undefined)).data,
         enabled: actor !== "anonymous" && !!planId,
-        retry: false,
+        // A brief network drop is retried; an answer from the server (a refused coupon, a plan off sale) is not.
+        retry: (failures: number, error: unknown) => failures < 2 && !(error as { response?: unknown } | null)?.response,
         // Prices and coupons are always re-checked with the server: never shown from an old answer.
         staleTime: 0,
         refetchOnWindowFocus: "always",

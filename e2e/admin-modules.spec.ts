@@ -44,27 +44,26 @@ async function checkLayout(page: Page) {
     }
 }
 
-test("admin module list: stats, filters and a compact table", async ({ context, page, baseURL }) => {
+test("admin module list: stats, card grid and the video library", async ({ context, page, baseURL }) => {
     const errors: string[] = [];
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
     await signInAsAdmin(context, page, baseURL!);
     await page.goto("/admin/courses");
-    await expect(page.getByRole("heading", { level: 1, name: "Modules" })).toBeVisible();
-    await expect(page.getByTestId("module-stats")).toContainText("Video modules");
-    const table = page.getByTestId("modules-table");
-    await expect(table).toContainText("Introduction to Forex");
-    await expect(table.getByRole("link", { name: /Manage/ }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Module manager" })).toBeVisible();
+    await expect(page.getByTestId("module-stats")).toContainText("published videos");
+    const grid = page.getByTestId("modules-grid");
+    await expect(grid).toContainText("Introduction to Forex");
     await page.evaluate(() => document.fonts.ready);
     await checkLayout(page);
-    // Every row's Manage button is fully inside the table card.
-    const card = (await page.getByTestId("modules-table").locator("xpath=ancestor::div[contains(@class,'rounded-xl')][1]").boundingBox())!;
-    const manage = (await page.getByTestId("modules-table").getByRole("link", { name: /Manage/ }).first().boundingBox())!;
-    expect(manage.x + manage.width).toBeLessThanOrEqual(card.x + card.width);
+    // The card menu is fully inside its card.
+    const card = (await grid.getByRole("listitem").first().boundingBox())!;
+    const more = (await grid.getByRole("button", { name: /More actions for/ }).first().boundingBox())!;
+    expect(more.x + more.width).toBeLessThanOrEqual(card.x + card.width);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/list.png`, fullPage: true });
-    await page.getByRole("tab", { name: "Video library" }).click();
+    await page.getByRole("button", { name: "Video library" }).click();
     await expect(page.getByText("module → submodule → videos")).toBeVisible();
     if (SHOTS) {
-        await page.getByRole("tab", { name: "Catalogue" }).click();
+        await page.getByRole("button", { name: "Video library" }).click();
         await page.evaluate(() => document.documentElement.classList.add("dark"));
         await page.evaluate(() => document.fonts.ready);
         await page.screenshot({ path: `${SHOTS}/list-dark.png` });

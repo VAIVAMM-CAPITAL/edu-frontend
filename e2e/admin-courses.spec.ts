@@ -20,43 +20,41 @@ async function mockAdmin(page: import("@playwright/test").Page, overrides?: Para
 }
 
 test.describe("admin modules list", () => {
-    test("lists modules in a semantic table with the module columns", async ({ page }) => {
+    test("lists every module as a card with its cover, content and price", async ({ page }) => {
         await mockAdmin(page);
         await page.goto(URL);
 
-        await expect(page.getByRole("heading", { name: "Modules", level: 1 })).toBeVisible();
-        const table = page.getByTestId("modules-table");
-        for (const header of ["Module", "Status", "Content", "Price (India)"]) {
-            await expect(table.getByRole("columnheader", { name: header, exact: true })).toBeVisible();
-        }
-        await expect(table.getByRole("row")).toHaveCount(ADMIN_COURSES.length + 1);
+        await expect(page.getByRole("heading", { name: "Module manager", level: 1 })).toBeVisible();
+        const grid = page.getByTestId("modules-grid");
+        await expect(grid.getByRole("listitem")).toHaveCount(ADMIN_COURSES.length);
+        for (const course of ADMIN_COURSES) await expect(grid.getByRole("heading", { name: course.title, level: 2 })).toBeVisible();
     });
 
     test("shows one readable status per module, review first when it needs attention", async ({ page }) => {
         await mockAdmin(page);
         await page.goto(URL);
-        const table = page.getByTestId("modules-table");
-        await expect(table.getByRole("row", { name: /Applied SQL for Analysts/ })).toContainText("Published");
-        await expect(table.getByRole("row", { name: /Forecasting in Practice/ })).toContainText("In review");
-        await expect(table.getByRole("row", { name: /Legacy Reporting Tools/ })).toContainText("Changes requested");
+        const grid = page.getByTestId("modules-grid");
+        await expect(grid.getByRole("listitem").filter({ hasText: "Applied SQL for Analysts" })).toContainText("Published");
+        await expect(grid.getByRole("listitem").filter({ hasText: "Forecasting in Practice" })).toContainText("In review");
+        await expect(grid.getByRole("listitem").filter({ hasText: "Legacy Reporting Tools" })).toContainText("Changes requested");
     });
 
     test("keeps price and category, and says when a category is missing", async ({ page }) => {
         await mockAdmin(page);
         await page.goto(URL);
-        const table = page.getByTestId("modules-table");
-        const row = table.getByRole("row", { name: /Applied SQL for Analysts/ });
-        await expect(row).toContainText("AED 249.00");
-        await expect(row).toContainText("Data & Analytics");
-        await expect(table.getByRole("row", { name: /Legacy Reporting Tools/ })).toContainText("Uncategorised");
+        const grid = page.getByTestId("modules-grid");
+        const card = grid.getByRole("listitem").filter({ hasText: "Applied SQL for Analysts" });
+        await expect(card).toContainText("AED 249");
+        await expect(card).toContainText("Data & Analytics");
+        await expect(grid.getByRole("listitem").filter({ hasText: "Legacy Reporting Tools" })).toContainText("Uncategorised");
     });
 
-    test("Manage and the row menu open the module page and its tabs", async ({ page }) => {
+    test("the title and the card menu open the module page and its tabs", async ({ page }) => {
         await mockAdmin(page);
         await page.goto(URL);
-        const row = page.getByTestId("modules-table").getByRole("row", { name: /Applied SQL for Analysts/ });
-        await expect(row.getByRole("link", { name: /^Manage/ })).toHaveAttribute("href", "/admin/courses/course-sql");
-        await row.getByRole("button", { name: /More actions for Applied SQL for Analysts/ }).click();
+        const card = page.getByTestId("modules-grid").getByRole("listitem").filter({ hasText: "Applied SQL for Analysts" });
+        await expect(card.getByRole("link", { name: "Applied SQL for Analysts" })).toHaveAttribute("href", "/admin/courses/course-sql");
+        await card.getByRole("button", { name: /More actions for Applied SQL for Analysts/ }).click();
         await expect(page.getByRole("menuitem", { name: "Prices" })).toHaveAttribute("href", "/admin/courses/course-sql?tab=pricing");
         await expect(page.getByRole("menuitem", { name: "View on website" })).toHaveAttribute("href", "/courses/course-sql");
     });
@@ -64,7 +62,8 @@ test.describe("admin modules list", () => {
     test("status filter reaches the API unchanged", async ({ page }) => {
         const api = await mockAdmin(page);
         await page.goto(URL);
-        await expect(page.getByTestId("modules-table")).toBeVisible();
+        await expect(page.getByTestId("modules-grid")).toBeVisible();
+        await page.getByRole("button", { name: "Search & filter" }).click();
         await page.getByRole("group", { name: "Filter by status" }).getByRole("button", { name: "Draft" }).click();
         await expect.poll(() => api.requests.some((r) => r.startsWith("/courses?") && r.includes("status=DRAFT"))).toBe(true);
     });
@@ -72,6 +71,7 @@ test.describe("admin modules list", () => {
     test("archived placeholders are not offered as a filter", async ({ page }) => {
         await mockAdmin(page);
         await page.goto(URL);
+        await page.getByRole("button", { name: "Search & filter" }).click();
         const filters = page.getByRole("group", { name: "Filter by status" });
         await expect(filters.getByRole("button", { name: "Draft" })).toBeVisible();
         await expect(filters.getByRole("button", { name: "Archived" })).toHaveCount(0);
@@ -81,9 +81,10 @@ test.describe("admin modules list", () => {
         await mockAdmin(page);
         await page.setViewportSize({ width: 320, height: 720 });
         await page.goto(URL);
-        const row = page.getByTestId("modules-table").getByRole("row", { name: /Applied SQL for Analysts/ });
-        await expect(row).toContainText("AED 249.00");
-        await expect(row.getByRole("link", { name: /^Manage/ })).toBeVisible();
+        const card = page.getByTestId("modules-grid").getByRole("listitem").filter({ hasText: "Applied SQL for Analysts" });
+        await expect(card).toContainText("AED 249");
+        await expect(card.getByRole("link", { name: "Applied SQL for Analysts" })).toBeVisible();
+        await expect(card.getByRole("button", { name: /More actions for/ })).toBeVisible();
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow).toBeLessThanOrEqual(1);
     });

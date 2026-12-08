@@ -10,7 +10,8 @@ import { useAuthStore } from "@/lib/store/auth-store";
 import { PlanOfferComparison } from "@/features/plans/components/plan-offer-comparison";
 import { PlanCard } from "@/features/plans/components/plan-card";
 import { useScrollStore } from "@/features/prime-landing/components/providers/ScrollStore";
-import { Eyebrow } from "@/features/prime-landing/components/ui/Eyebrow";
+import { PlanEnvelope } from "./PlanEnvelope";
+import styles from "../../landing.module.css";
 
 export function Chapter7Plans() {
   const reduceMotion = useReducedMotion();
@@ -37,24 +38,16 @@ export function Chapter7Plans() {
   }
 
   return (
-    <motion.section
-      id="chapter-plans"
-      className="relative w-full border-t border-[var(--fog)] py-12 sm:py-16"
-      style={{ backgroundColor: "var(--paper)", scrollMarginTop: 72 }}
-      aria-labelledby="plans-heading"
-      onViewportEnter={() => setChapter("plans")}
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <Eyebrow onPaper>Membership plans</Eyebrow>
-          <h2 id="plans-heading" className="pk-section-title mt-3 text-[var(--text-primary)]" style={{ fontSize: "var(--section-heading-size)", lineHeight: 1.15 }}>
-            Choose your learning plan.
-          </h2>
-        </div>
+    <motion.section id="chapter-plans" className={styles.section} aria-labelledby="plans-heading" onViewportEnter={() => setChapter("plans")}>
+      <svg className={styles.clouds} viewBox="0 0 1440 420" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ln-cloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--ln-card)" /><stop offset="1" stopColor="var(--ln-paper)" stopOpacity="0" /></linearGradient></defs><path fill="url(#ln-cloud)" d="M0 40C130-10 230 70 280 180C330 130 400 140 440 190C500 90 620 90 690 180C760 20 900-10 1010 40C1110 90 1160 160 1210 190C1260 100 1340 30 1440 20V420H0Z" /></svg>
+      <div className={styles.wrap}>
+        <div className={styles.head}><h2 id="plans-heading">Membership plans</h2><p>A plan opens a whole set of modules at once. Pay once and keep it for life.</p></div>
+        {plans.data?.data.length ? <PlanEnvelope plans={plans.data.data} busy={busyPlan !== null} onBuy={buy} /> : null}
+        <div id="plan-details" className="scroll-mt-28" />
 
-        {plans.isSuccess && !!plans.data?.data.length && <div role="group" aria-label="Membership view" className="mx-auto mt-6 flex w-fit flex-wrap justify-center gap-1 rounded-xl border border-[var(--fog)] p-1">
-          <button type="button" onClick={() => setView("overview")} aria-pressed={view === "overview"} className={`min-h-11 rounded-lg px-5 text-sm ${view === "overview" ? "bg-[var(--paper-card)] font-medium" : "text-[var(--text-secondary)]"}`}>Plan overview</button>
-          <button type="button" onClick={() => setView("compare")} aria-pressed={view === "compare"} className={`min-h-11 rounded-lg px-5 text-sm ${view === "compare" ? "bg-[var(--paper-card)] font-medium" : "text-[var(--text-secondary)]"}`}>Compare plans</button>
+        {plans.isSuccess && !!plans.data?.data.length && <div role="group" aria-label="Membership view" className="mx-auto mt-14 flex w-fit flex-wrap justify-center gap-1 rounded-full bg-[var(--ln-card)] p-1.5">
+          <button type="button" onClick={() => setView("overview")} aria-pressed={view === "overview"} className={`min-h-11 rounded-full px-6 text-sm ${view === "overview" ? "bg-[var(--ln-solid)] font-medium text-[var(--ln-on-solid)]" : "text-[var(--ln-quiet)]"}`}>Plan overview</button>
+          <button type="button" onClick={() => setView("compare")} aria-pressed={view === "compare"} className={`min-h-11 rounded-full px-6 text-sm ${view === "compare" ? "bg-[var(--ln-solid)] font-medium text-[var(--ln-on-solid)]" : "text-[var(--ln-quiet)]"}`}>Compare plans</button>
         </div>}
 
         {plans.isLoading ? (

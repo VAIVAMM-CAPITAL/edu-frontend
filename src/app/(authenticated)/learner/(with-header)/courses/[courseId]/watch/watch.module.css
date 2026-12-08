@@ -1,0 +1,104 @@
+/* Video player page. Proportions follow the approved player reference (704 / 356 columns on a 1440 screen). */
+.page {
+  --w-ink: #24211c; --w-quiet: #6b655a; --w-card: #ffffff; --w-accent: #a8812f; --w-fill: #946c1a; --w-fill-ink: #ffffff; --w-track: #f0e5c9; --w-mark: #d8bd7d; --w-line: #e5dcc8; --w-ok: #1f9d57;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; min-height: 0; background: transparent; padding: 20px 16px 48px; color: var(--w-ink);
+}
+:global(.dark) .page { --w-ink: #f7f5ef; --w-quiet: #b5aea0; --w-card: #262420; --w-accent: #e2c886; --w-fill: #cda851; --w-fill-ink: #1b1a17; --w-track: #3a3223; --w-mark: #7d6736; --w-line: #453d2c; --w-ok: #35b06c; }
+.main, .side, .about { min-width: 0; }
+.page :is(h1, h2) { font-family: var(--font-sans); }
+
+.crumbs ol { display: flex; min-width: 0; align-items: center; gap: 12px; font-size: 15px; line-height: 24px; color: var(--w-quiet); }
+.crumbs li { display: flex; min-width: 0; flex: 0 1 auto; align-items: center; gap: 12px; }
+.crumbs li:first-child { flex: none; }
+@media (max-width: 639px) { .crumbs :is(ol, li) { gap: 6px !important; } }
+.crumbs svg { width: 18px; height: 18px; flex: none; }
+.crumbs :is(a, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumbs a:hover { color: var(--w-accent); }
+.crumbs span { font-weight: 600; color: var(--w-ink); }
+.title { margin: 14px 0 12px; font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.stage { position: relative; width: 100%; overflow: hidden; border-radius: 16px; }
+.poster { position: absolute; inset: 0; display: grid; place-items: center; background: #1b1a17; }
+.poster > * { grid-area: 1 / 1; }
+.poster > span { z-index: 1; }
+.posterArt { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; border-radius: 0 !important; }
+.controls > div > span svg { flex: none; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+
+.progress { border-radius: 16px; background: var(--w-card); padding: 16px; box-shadow: 0 1px 2px #3a2f1608; }
+.progress h2 { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; }
+.progress h2 b { margin-left: 2px; font-weight: 600; color: var(--w-accent); }
+.track { position: relative; height: 16px; margin-top: 24px; border-radius: 8px; background: var(--w-track); }
+.track > i { position: absolute; inset: 0 auto 0 0; max-width: 100%; border-radius: 8px; background: var(--w-fill); transition: width .4s ease; }
+.track > span { position: absolute; top: 0; width: 16px; height: 16px; margin-left: -16px; border-radius: 50%; background: var(--w-mark); }
+.track > span[data-reached] { background: #ffffff5c; }
+.marks { position: relative; height: 26px; margin-top: 8px; font-size: 10px; line-height: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+.marks > span { position: absolute; top: 0; width: 34px; margin-left: -25px; }
+.marks > span:last-child { margin-left: -34px; text-align: right; }
+.cheer { margin-top: 16px; border: 1px solid var(--w-line); border-radius: 8px; padding: 8px 15px; font-size: 13px; line-height: 18px; color: var(--w-quiet); }
+.sideHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 0 18px; font-size: 18px; line-height: 24px; color: var(--w-quiet); font-variant-numeric: tabular-nums; }
+.sideHead h2 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; color: var(--w-ink); }
+.sideHead b { font-weight: 400; color: var(--w-ink); }
+.lessons { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.fold { display: flex; width: 100%; align-items: center; gap: 8px; padding: 0 4px; text-align: left; font-size: 14px; font-weight: 600; }
+.fold > span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.fold small { flex: none; font-size: 12px; font-weight: 400; color: var(--w-quiet); }
+.fold > svg:last-child { width: 16px; height: 16px; flex: none; transition: transform .2s; }
+.fold[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
+.fold[aria-expanded="true"] { margin-bottom: 8px; }
+.lesson { position: relative; display: flex; width: 100%; min-height: 72px !important; align-items: center; gap: 12px; border-radius: 16px; background: var(--w-card); padding: 12px; text-align: left; box-shadow: 0 4px 12px #3a2f160d; transition: box-shadow .15s, background .15s; }
+.lesson:not([data-locked]):not([aria-current]):hover { box-shadow: 0 6px 18px #3a2f1624; }
+.lessonIcon { display: grid; width: 48px; height: 48px; flex: none; place-items: center; border-radius: 50%; color: var(--w-accent); }
+.lessonIcon svg { width: 22px; height: 22px; }
+.lessonText { display: block; min-width: 0; flex: 1; }
+.lessonText strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 16px; font-weight: 600; line-height: 22px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.lessonText small { display: block; margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--w-quiet); }
+.tick { display: grid; width: 24px; height: 24px; flex: none; place-items: center; border-radius: 50%; background: var(--w-ok); color: #fff; }
+.tick svg { width: 14px; height: 14px; }
+.lesson[aria-current] { background: var(--w-fill); color: var(--w-fill-ink); }
+.lesson[aria-current] .lessonText small { color: inherit; }
+.lesson[aria-current] .lessonIcon { background: #fff; color: #946c1a; }
+.lesson[data-locked] { cursor: not-allowed; }
+.lesson[data-locked] :is(.lessonIcon, strong) { color: var(--w-quiet); }
+.lesson[data-locked] .lessonIcon svg { width: 18px; height: 18px; }
+.lesson[aria-current][data-locked] strong { color: inherit; }
+
+.mentor { display: flex; align-items: center; gap: 16px; }
+.mentor p { min-width: 0; flex: 1; }
+.mentor strong { display: block; font-size: 16px; font-weight: 600; line-height: 24px; }
+.mentor p span { display: block; font-size: 14px; line-height: 22px; color: var(--w-quiet); }
+.mentor > :is(button, a) { display: grid; width: 40px; height: 40px; flex: none; place-items: center; border-radius: 10px; }
+.mentor > a { margin-left: -16px; color: var(--w-accent); }
+.mentor > :is(button, a):hover { background: var(--w-track); }
+.mentor svg { width: 20px; height: 20px; }
+.section { margin-top: 28px; }
+.section h2 { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; }
+.section p { margin-top: 12px; font-size: 16px; line-height: 24px; color: var(--w-quiet); white-space: pre-line; overflow-wrap: anywhere; }
+.section p[data-clamped] { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.section ul { margin-top: 12px; padding-left: 24px; list-style: disc; font-size: 16px; line-height: 24px; color: var(--w-quiet); }
+.more { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; color: var(--w-accent); }
+.more svg { width: 16px; height: 16px; }
+.more[aria-expanded="true"] svg { transform: rotate(180deg); }
+.about > section[aria-label^="Purchased"] { margin-top: 28px; background: var(--w-card); border-radius: 16px; }
+
+@media (max-width: 639px) { .controls > div { display: contents; } .controls > div > span { order: 3; width: 100%; justify-content: center; } }
+@media (min-width: 640px) { .page { padding: 28px 24px 56px; } .crumbs ol { font-size: 18px; } .title { font-size: 32px; line-height: 40px; } }
+/* Between phone and wide desktop the lessons sit under the video in two columns. */
+@media (min-width: 768px) and (max-width: 1279px) { .side { display: grid; grid-template-columns: minmax(0, 1fr); } .group { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) {
+  .page { grid-template-columns: minmax(0, 1fr) clamp(316px, 24.75vw, 356px); grid-template-rows: auto 1fr; column-gap: 40px; max-width: 1400px; padding: 32px 40px 56px; }
+  /* Previous and Next share the title line, so the video and the instructor row stay together as in the reference. */
+  .main { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-content: start; padding-top: 2px; }
+  .main > :is(.crumbs, .title + *) { grid-column: 1 / -1; }
+  .main > .title + * { grid-row: 3; }
+  .controls > div { flex-wrap: nowrap; }
+  .controls > div > span { max-width: 132px; line-height: 16px; }
+  .main > .controls { grid-area: 2 / 2; align-self: center; margin: 11px 0 0; gap: 8px; }
+  .about { grid-area: 2 / 1; }
+  .side { grid-area: 1 / 2 / span 2; position: sticky; top: calc(var(--sh-head, 88px) + 24px); display: flex; max-height: calc(100dvh - var(--sh-head, 88px) - 24px); flex-direction: column; align-self: start; }
+  .progress, .sideHead { flex: none; }
+  /* The list scrolls on its own so the next lesson stays beside the video; the padding keeps card shadows visible. */
+  .lessons { min-height: 0; overflow-y: auto; margin-inline: -12px; padding: 0 12px 16px; scrollbar-width: none; }
+  .title { margin: 24px 0 13px; }
+}

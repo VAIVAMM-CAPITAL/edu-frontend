@@ -91,7 +91,7 @@ function LoginPageInner() {
             <Label htmlFor="email" className="text-foreground font-medium text-sm">
               Email Address
             </Label>
-            <Input id="email" type="email" autoComplete="email" placeholder="you@example.com" className="h-11 sm:h-12 bg-background text-foreground border-border focus:ring-primary/20 focus:border-primary" {...register("email")} disabled={login.isPending} aria-describedby={errors.email ? "email-error" : undefined}/>
+            <Input id="email" type="email" autoFocus autoComplete="email" placeholder="you@example.com" className="h-11 sm:h-12 bg-background text-foreground border-border focus:ring-primary/20 focus:border-primary" {...register("email")} disabled={login.isPending} aria-describedby={errors.email ? "email-error" : undefined}/>
             {errors.email && (<p id="email-error" className="text-xs text-destructive" role="alert">
                 {errors.email.message}
               </p>)}
@@ -101,7 +101,7 @@ function LoginPageInner() {
             <Label htmlFor="password" className="text-foreground font-medium text-sm">
               Password
             </Label>
-            <PasswordInput id="password" autoComplete="current-password" placeholder="••••••••" className="h-11 sm:h-12 bg-background text-foreground border-border focus:ring-primary/20 focus:border-primary" {...register("password")} disabled={login.isPending} aria-describedby={errors.password ? "password-error" : undefined}/>
+            <PasswordInput id="password" autoComplete="current-password" placeholder="Enter your password" className="h-11 sm:h-12 bg-background text-foreground border-border focus:ring-primary/20 focus:border-primary" {...register("password")} disabled={login.isPending} aria-describedby={errors.password ? "password-error" : undefined}/>
             {errors.password && (<p id="password-error" className="text-xs text-destructive" role="alert">
                 {errors.password.message}
               </p>)}

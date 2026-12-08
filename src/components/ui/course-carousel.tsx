@@ -37,6 +37,9 @@ export function CourseCarousel({ title, courses, className, showScrollButtons = 
         element.addEventListener("scroll", update, { passive: true });
         return () => { observer.disconnect(); element.removeEventListener("scroll", update); };
     }, [courses]);
+    // A list that re-sorts once progress loads must start from its first card again.
+    const order = visibleCourses.map((course) => course.courseId).join();
+    useEffect(() => { if (scrollRef.current) scrollRef.current.scrollLeft = 0; }, [order]);
     function scroll(direction: number) {
         const element = scrollRef.current;
         if (!element) return;

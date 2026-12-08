@@ -107,7 +107,7 @@ export function CountryPricesPanel({ courseId, sectionId }: { courseId: string; 
                                         <div className="text-sm font-medium text-[var(--ls-ink)]">
                                             <span aria-hidden="true">{market.flag}</span> {market.name}
                                             <span className="block text-xs font-normal text-[var(--ls-ink-quiet)]">
-                                                {market.currency} · {market.gateway === "RAZORPAY" ? "Razorpay" : "Stripe"}
+                                                {market.currency}
                                             </span>
                                         </div>
                                         <label className="space-y-1 text-xs text-[var(--ls-ink-quiet)]">

@@ -1,14 +1,11 @@
 import Link from "next/link";
 import { ChevronDown, MessageCircle } from "lucide-react";
-import { MARKETS } from "@/lib/market";
-
-const gatewayCountries = (gateway: string) => MARKETS.filter(market => market.gateway === gateway).map(market => market.name).join(", ");
 
 /** Shared factual purchase guidance; no guessed delivery promises or refund policy. */
 export function PurchaseFaq({ compact = false }: { compact?: boolean }) {
     const entries = [
         { id: "access", question: "Is this a subscription or a one-time purchase?", answer: <>Modules and membership plans are one-time purchases with lifetime access to the content included in your purchase. There are no monthly or recurring membership charges. A full module includes all its submodules. Separately priced submodules unlock only their own videos and files. Check what is included before paying.</> },
-        { id: "payments", question: "Which currency and payment method will I use?", answer: <>Your account country determines your price list and checkout currency. Visitors can choose a country to preview prices; your country is set when you sign up. Checkout is routed through Razorpay for {gatewayCountries("RAZORPAY")} and Stripe for {gatewayCountries("STRIPE")}. Payment methods offered at checkout depend on the gateway and its availability. A module without a price for your country is not available to buy there.</> },
+        { id: "payments", question: "Which currency and payment method will I use?", answer: <>Your account country determines your price list and checkout currency. Visitors can choose a country to preview prices; your country is set when you sign up. Checkout opens a secure payment page in your currency. The payment methods offered depend on your country. A module without a price for your country is not available to buy there.</> },
         { id: "confirmation", question: "When can I watch my purchased videos?", answer: <>Access is granted after the payment is confirmed. Sign in with the same account used for checkout and open My learning. Videos and quizzes follow the module’s learning sequence. If you were charged but access is still pending, check the payment status and <Link href="/contact">contact support</Link> before attempting another purchase.</> },
         { id: "upgrade", question: "Will my previous purchases count towards an upgrade?", answer: <>Eligible completed, non-refunded purchases in the same currency can count towards a higher plan when their modules are included in that plan. Your signed-in upgrade quote shows the full price, eligible credit and remaining balance before payment. The credit is calculated from eligible amounts actually paid, including discounts, and is capped at the destination plan price.</> },
         { id: "devices", question: "Can I learn on my phone or laptop?", answer: <>The learning space works in a browser on mobile and desktop. Video streaming needs an internet connection and the relevant paid access. Fullscreen and picture-in-picture availability depend on your browser and device. Offline video downloads are not offered.</> },

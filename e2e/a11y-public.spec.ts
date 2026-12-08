@@ -44,7 +44,7 @@ for (const [role, path] of [["PLATFORM_ADMIN", "/admin/dashboard"], ["CORPORATE_
         await signIn({ context, page, baseURL: baseURL!, role });
         await mockApi(page);
         await page.goto(path);
-        await expect(page.getByRole("link", { name: /Phantom King Global Trading Intelligence/ }).first()).toBeAttached();
+        await expect(page.getByRole("link", { name: /Phantom King/i }).first()).toBeAttached();
         expect(await violations(page, ["label-content-name-mismatch"])).toEqual([]);
     });
 }

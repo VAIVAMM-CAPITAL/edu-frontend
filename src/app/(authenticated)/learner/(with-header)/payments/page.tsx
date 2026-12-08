@@ -10,8 +10,8 @@ import { MembershipCard } from "@/features/plans/components/membership-card";
 import { paymentItemLabel, useMyPayments } from "@/features/plans/plans.api";
 import { formatMoney } from "@/lib/market";
 import { useAuthStore } from "@/lib/store/auth-store";
+import { paymentStatusLabel, paymentStatusTone } from "@/features/payments/payment-status";
 
-const tone = (status: string): StatusTone => (status === "COMPLETED" ? "ok" : status === "PENDING" ? "warn" : status === "CANCELLED" ? "neutral" : "risk");
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 /** The learner's own payments: modules, plans and plan upgrades. */
@@ -72,7 +72,7 @@ export default function MyPaymentsPage() {
                                 </div>
                                 <div className="flex flex-wrap items-center gap-3">
                                     <span className="text-sm font-semibold">{formatMoney(payment.amount, payment.currency)}</span>
-                                    <StatusPill tone={tone(payment.status)}>{sentenceCaseEnum(payment.status)}</StatusPill>
+                                    <StatusPill tone={paymentStatusTone(payment.status)}>{paymentStatusLabel(payment.status)}</StatusPill>
                                     {payment.status === "COMPLETED" && (
                                         <Button asChild size="sm" variant="outline">
                                             <Link href={`/learner/invoices/${encodeURIComponent(payment.paymentId)}`}>View invoice</Link>

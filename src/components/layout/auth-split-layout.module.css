@@ -24,20 +24,36 @@
 @keyframes auth-drift-front { from { transform: translate(55px, 65px) rotate(4deg) scale(1.02); } to { transform: translate(-85px, -55px) rotate(-4deg) scale(1.1); } }
 @keyframes auth-light { to { transform: translateX(12%); } }
 @media (min-width: 1920px) { .identity { max-width: 620px; } .headline { font-size: clamp(54px, 3vw, 76px); } .subtitle { font-size: 18px; } .form { max-width: 460px; } }
+/* Phones and tablets: the form is the page. The artwork shrinks to a slim
+   branded bar (back arrow + logo) so the form starts near the top. */
 @media (max-width: 1023px) {
-    .layout { grid-template-columns: 1fr; }
-    .brandPane { position: relative; height: auto; min-height: 0; padding: 16px 24px 22px; }
-    .identity { padding: 14px 0 12px; }
-    .logo :global(img) { width: 50px; height: 41px; }
-    .logo :global(strong) { font-size: 14px; }
-    .logo :global(small) { font-size: 9px; }
-    .headline { display: none; }
-    .subtitle { max-width: none; margin-top: 12px; font-size: 13px; }
-    .bottom { margin-top: 4px; }
-    .ribbons { bottom: -55%; }
-    .formPane { padding: 30px 24px 44px; }
+    .layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .brandPane { position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; height: auto; min-height: 0; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); box-shadow: 0 1px 0 #e1c78e33; }
+    .ribbons { width: 140%; height: 420%; left: -20%; bottom: -260%; opacity: .55; }
+    .flowBack, .flowFront, .light { animation: none; }
+    .home { justify-content: center; width: 44px; height: 44px; border-radius: 50%; }
+    .homeLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .identity { display: flex; justify-content: center; min-width: 0; max-width: none; padding: 0; }
+    .logo :global(img) { width: 44px; height: 36px; }
+    .logo :global(strong) { font-size: 13px; }
+    .logo :global(small) { font-size: 8.5px; }
+    .headline, .subtitle, .bottom { display: none; }
+    .formPane { align-items: flex-start; padding: 32px 24px max(40px, env(safe-area-inset-bottom)); }
 }
-@media (max-width: 359px) { .brandPane { padding-inline: 16px; } .formPane { padding-inline: 16px; } .logo :global(small) { font-size: 8px; } }
+/* Tablets: room to spare, so the form sits centred in the space below the bar. */
+@media (min-width: 640px) and (max-width: 1023px) and (min-height: 700px) {
+    .formPane { align-items: center; padding-block: 48px 64px; }
+}
+/* Phones held sideways: keep the bar as short as possible. */
+@media (max-width: 1023px) and (max-height: 480px) {
+    .brandPane { position: relative; padding-block: 4px; }
+    .formPane { padding-top: 20px; }
+}
+@media (max-width: 359px) {
+    .brandPane { padding-inline: 6px; }
+    .formPane { padding-inline: 16px; }
+    .logo :global(small) { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
     .flowBack, .flowFront, .light { animation: none; }
     .motionToggle { display: none; }
