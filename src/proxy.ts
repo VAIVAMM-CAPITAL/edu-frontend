@@ -21,6 +21,7 @@ const authRoutes = [
 const roleBasedRoutes: Record<string, string[]> = {
     LEARNER: [
         "/learner/dashboard",
+        "/learner/live-classes",
         "/learner/my-courses",
         "/learner/profile",
         "/learner/settings",

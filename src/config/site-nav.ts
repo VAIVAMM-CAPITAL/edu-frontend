@@ -28,6 +28,7 @@ export const LEARNER_NAV: Array<NavItem & { tour: string }> = [
   { label: "My learning", href: "/learner/my-courses", tour: "learning" },
   { label: "Browse modules", href: "/learner/courses", tour: "browse" },
   { label: "Certificates", href: "/learner/certificates", tour: "certificates" },
+  ...(process.env.NEXT_PUBLIC_LIVE_CLASSES_ENABLED === "true" ? [{ label: "Live Classes", href: "/learner/live-classes", tour: "live-classes" }] : []),
 ];
 
 /** Where a signed-in person's main button on the public site goes. */
