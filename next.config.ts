@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 
+const liveVideoEnabled = process.env.NEXT_PUBLIC_LIVE_CLASSES_ENABLED === "true";
+const localLiveVideo = process.env.NODE_ENV === "development" && liveVideoEnabled;
+
 const ContentSecurityPolicy = [
     "default-src 'self'",
     // Next.js inlines React hydration scripts; unsafe-inline is required without nonces.
@@ -11,7 +14,7 @@ const ContentSecurityPolicy = [
     "frame-src 'self' https://accounts.google.com https://checkout.razorpay.com https://iframe.mediadelivery.net https://player.mediadelivery.net https://www.tradingview-widget.com https://www.youtube.com https://www.youtube-nocookie.com https://js.stripe.com https://api.razorpay.com",
     "frame-ancestors 'self'",
     // /api/* is same-origin via Next.js rewrites; Razorpay/Google need direct connect.
-    "connect-src 'self' https://accounts.google.com https://*.razorpay.com https://*.bunnycdn.com https://video.bunnycdn.com https://vitals.vercel-insights.com wss:",
+    `connect-src 'self' https://accounts.google.com https://*.razorpay.com https://*.bunnycdn.com https://video.bunnycdn.com https://vitals.vercel-insights.com wss:${localLiveVideo ? " ws://127.0.0.1:7880 http://127.0.0.1:7880" : ""}`,
     "media-src 'self' blob: https:",
     "worker-src 'self' blob:",
     "form-action 'self' https://checkout.razorpay.com https://api.razorpay.com https://checkout.stripe.com",
@@ -72,7 +75,9 @@ const nextConfig: NextConfig = {
                     },
                     {
                         key: "Permissions-Policy",
-                        value: "camera=(), microphone=(), geolocation=()",
+                        value: liveVideoEnabled
+                            ? "camera=(self), microphone=(self), display-capture=(self), geolocation=()"
+                            : "camera=(), microphone=(), geolocation=()",
                     },
                 ],
             },

@@ -37,6 +37,7 @@ export function InstructorNavbar() {
         { href: "/instructor/dashboard", label: "Dashboard", icon: LayoutDashboard },
         { href: "/instructor/courses", label: "My Courses", icon: BookOpen },
         { href: "/instructor/videos", label: "My Videos", icon: Video },
+        ...(process.env.NEXT_PUBLIC_LIVE_CLASSES_ENABLED === "true" ? [{ href: "/instructor/live-classes", label: "Live Classes", icon: Video }] : []),
         { href: "/instructor/blogs", label: "Blog posts", icon: Pen },
     ];
     return (<header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between gap-2 px-3 sm:px-6 py-3 sm:py-4 bg-background/80 backdrop-blur-md border-b border-border">
