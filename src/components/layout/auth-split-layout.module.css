@@ -19,6 +19,7 @@
 .home:focus-visible, .logo:focus-visible, .motionToggle:focus-visible { outline: 2px solid #e1c78e; outline-offset: 5px; }
 .formPane { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 48px clamp(24px, 5vw, 96px); background: var(--card); color: var(--foreground); }
 .form { width: 100%; max-width: 420px; }
+.staticBackground .flowBack, .staticBackground .flowFront, .staticBackground .light { animation: none; }
 .paused .flowBack, .paused .flowFront, .paused .light { animation-play-state: paused; }
 @keyframes auth-drift-back { from { transform: translate(-75px, 45px) rotate(-5deg) scale(1); } to { transform: translate(90px, -65px) rotate(5deg) scale(1.08); } }
 @keyframes auth-drift-front { from { transform: translate(55px, 65px) rotate(4deg) scale(1.02); } to { transform: translate(-85px, -55px) rotate(-4deg) scale(1.1); } }

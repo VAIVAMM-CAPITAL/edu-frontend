@@ -97,6 +97,10 @@ export function GoogleOneTap({ redirect, context = "signin" }: { redirect?: stri
     redirectRef.current = redirect;
 
     useEffect(() => {
+        // The hosted OAuth client does not authorize local preview origins by default.
+        const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+        if (isLoopback && process.env.NEXT_PUBLIC_GOOGLE_ONE_TAP_LOCAL !== "true") return;
+
         window.clearTimeout(closeTimer);
         const handler = async ({ credential }: { credential?: string }) => {
             if (!credential || busy.current) return;
