@@ -51,7 +51,7 @@ export function PublicCourseDetail({ courseId }: { courseId: string }) {
             <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">{course.hasAccess ? "Open your learning space to watch your videos and follow your progress." : canBuy ? "One-time payment for lifetime access to every published submodule and video listed here. Review the final total before paying." : videos.length === 0 ? "Videos for this module have not been published yet. Ask our team about availability before buying." : "This module is not currently available to purchase in your country. You can review the published curriculum and ask our team about availability."}</p>
             <p className="mt-3 text-xs text-[var(--text-secondary)]">Prices in {course.currency} for {getMarket(course.market).name}. Your signup country sets your payment currency.</p>
             <div className="mt-4"><ModulePurchaseActions course={course} /></div>
-            <p className="mt-4 flex gap-2 text-xs leading-relaxed text-[var(--text-secondary)]"><ShieldCheck size={16} className="shrink-0" aria-hidden="true" />Secure checkout via Stripe or Razorpay. Access opens after payment confirmation; videos follow the learning sequence.</p>
+            <p className="mt-4 flex gap-2 text-xs leading-relaxed text-[var(--text-secondary)]"><ShieldCheck size={16} className="shrink-0" aria-hidden="true" />Secure checkout. Access opens after payment confirmation; videos follow the learning sequence.</p>
           </aside>
         </div>
       )}

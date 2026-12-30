@@ -46,16 +46,22 @@ export function writeMarketCookie(code: MarketCode) {
   document.cookie = `${MARKET_COOKIE}=${code}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
 }
 
-/** "$49.00", "£39.50", "AED 179.00", "₹3,999.00": formatted for the price's own currency. */
-export function formatMoney(amount: string | number | null | undefined, currency: string): string {
+/** One sign per currency, the same on every screen: S$ is never shown as a bare "$". */
+const CURRENCY_SIGNS: Record<string, string> = { USD: "$", GBP: "£", INR: "₹", AED: "AED ", SGD: "S$", MYR: "RM " };
+
+/**
+ * "$49.00", "£39.50", "AED 179.00", "₹3,999.00", "S$280.00", "RM 99.00": the only money
+ * formatter, so a currency always looks the same. Indian amounts use Indian grouping.
+ * wholeWithoutDecimals drops ".00" from whole amounts ("₹20,000").
+ */
+export function formatMoney(amount: string | number | null | undefined, currency: string, options: { wholeWithoutDecimals?: boolean } = {}): string {
   const value = typeof amount === "string" ? Number(amount) : amount;
   if (value === null || value === undefined || !Number.isFinite(value)) return "";
-  const market = MARKETS.find((item) => item.currency === currency.toUpperCase());
-  try {
-    return new Intl.NumberFormat(market?.locale ?? "en-US", { style: "currency", currency: currency.toUpperCase() }).format(value);
-  } catch {
-    return `${currency.toUpperCase()} ${value.toFixed(2)}`;
-  }
+  const code = (currency || "").toUpperCase();
+  const decimals = options.wholeWithoutDecimals && Number.isInteger(value) ? 0 : 2;
+  const number = new Intl.NumberFormat(code === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(Math.abs(value));
+  const sign = CURRENCY_SIGNS[code] ?? `${code} `;
+  return `${value < 0 ? "−" : ""}${sign}${number}`;
 }
 
 /** Price fields the API returns for a module in the visitor's market. */

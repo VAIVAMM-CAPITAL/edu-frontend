@@ -10,9 +10,15 @@ import { JUST_SIGNED_IN_KEY, useAuthStore } from "@/lib/store/auth-store";
 import { planPaymentHref, useNextPlanSuggestion, usePlans, type Plan } from "@/features/plans/plans.api";
 import { PlanOfferComparison, offerEndsLabel, offerShortLabel, planMoney } from "./plan-offer-comparison";
 import { planCommunityBenefit } from "../plan-community";
+import { isGstMarket } from "@/lib/gst";
 import styles from "./plan-suggestion-popup.module.css";
 
 /** Pages that show the suggestion: home (website and the learner's dashboard) and module pages. */
+/** A single module's page, where the price and Buy button sit low on a phone. */
+function isModulePage(pathname: string) {
+    return /^\/(learner\/)?courses\/[^/]+$/.test(pathname);
+}
+
 function isSuggestionPage(pathname: string) {
     if (isHomePage(pathname)) return true;
     if (pathname === "/courses" || /^\/courses\/[^/]+$/.test(pathname)) return true;
@@ -140,8 +146,14 @@ export function PlanSuggestionPopup() {
         setPending(false);
         if (!next || !slides.length || isDismissed()) return;
         clearFreshSignIn();
+        // On a phone the full card would cover a module's price and Buy button: start as the pill.
+        if (isModulePage(pathname) && window.matchMedia("(max-width: 767px)").matches) {
+            setIndex(0);
+            setStage("docked");
+            return;
+        }
         open();
-    }, [pending, next, slides.length, plansQuery.isLoading, open]);
+    }, [pending, next, slides.length, plansQuery.isLoading, open, pathname]);
 
     // Keep the compact pill rolling too; pause while reading, focusing or comparing.
     useEffect(() => {
@@ -299,7 +311,7 @@ export function PlanSuggestionPopup() {
                             ) : (
                                 <p className="text-xs text-[#6b665c] dark:text-[#bdb5a4]">Pricing on request</p>
                             )}
-                            <p className="mt-1 text-[11px] text-[#6b665c] dark:text-[#bdb5a4]">One-time · incl. GST</p>
+                            <p className="mt-1 text-[11px] text-[#6b665c] dark:text-[#bdb5a4]">{isGstMarket(plan.currency) ? "One-time · incl. GST" : "One-time payment"}</p>
                         </div>
                         <button
                             type="button"
