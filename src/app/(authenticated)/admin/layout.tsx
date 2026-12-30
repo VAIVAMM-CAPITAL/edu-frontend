@@ -17,6 +17,7 @@ import {
   Pen,
   UserCog,
   Crown,
+  Radio,
 } from "lucide-react";
 import { useAuthStore } from "@/lib/store/auth-store";
 
@@ -28,6 +29,7 @@ const fullAdminItems = [
   { label: "Enrollments", href: "/admin/enrollments", icon: <Users className="h-4 w-4" /> },
   { label: "Payments", href: "/admin/payments", icon: <CreditCard className="h-4 w-4" /> },
   { label: "Plans", href: "/admin/plans", icon: <Crown className="h-4 w-4" /> },
+  ...(process.env.NEXT_PUBLIC_LIVE_CLASSES_ENABLED === "true" ? [{ label: "Live Classes", href: "/admin/live-classes", icon: <Radio className="h-4 w-4" /> }] : []),
   { label: "Coupons", href: "/admin/coupons", icon: <Tag className="h-4 w-4" /> },
   { label: "Blog", href: "/admin/blogs", icon: <Pen className="h-4 w-4" /> },
   { label: "Moderation", href: "/admin/moderation", icon: <Shield className="h-4 w-4" /> },
