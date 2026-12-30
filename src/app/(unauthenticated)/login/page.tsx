@@ -73,7 +73,7 @@ function LoginPageInner() {
             setResending(false);
         }
     }
-    return (<AuthSplitLayout title="Phantom King" subtitle="Sign in to continue your learning journey.">
+    return (<AuthSplitLayout staticBackground title="Phantom King" subtitle="Sign in to continue your learning journey.">
       <SignedInGate action="sign in">
       <div className="space-y-5 sm:space-y-6">
         <header className="space-y-1.5 sm:space-y-2">

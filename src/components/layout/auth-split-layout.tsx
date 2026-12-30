@@ -10,13 +10,14 @@ interface AuthSplitLayoutProps {
     children: ReactNode;
     title: string;
     subtitle: string;
+    staticBackground?: boolean;
 }
 
-export function AuthSplitLayout({ children, title, subtitle }: AuthSplitLayoutProps) {
+export function AuthSplitLayout({ children, title, subtitle, staticBackground = false }: AuthSplitLayoutProps) {
     const [paused, setPaused] = useState(false);
     return (
         <div className={styles.layout}>
-            <aside className={`${styles.brandPane} ${paused ? styles.paused : ""}`} aria-label={`${title} academy`}>
+            <aside className={`${styles.brandPane} ${staticBackground ? styles.staticBackground : paused ? styles.paused : ""}`} aria-label={`${title} academy`}>
                 <div className={styles.scene} aria-hidden="true">
                     <div className={styles.light} />
                     {/* Vector artwork stays crisp at 4K and Retina sizes without a video download. */}
@@ -49,9 +50,9 @@ export function AuthSplitLayout({ children, title, subtitle }: AuthSplitLayoutPr
                 </div>
                 <div className={styles.bottom}>
                     <p>Structured modules<span aria-hidden="true"> · </span>Lifetime access</p>
-                    <button type="button" className={styles.motionToggle} onClick={() => setPaused(value => !value)} aria-pressed={paused} aria-label={paused ? "Play background animation" : "Pause background animation"} title={paused ? "Play background animation" : "Pause background animation"}>
+                    {!staticBackground && <button type="button" className={styles.motionToggle} onClick={() => setPaused(value => !value)} aria-pressed={paused} aria-label={paused ? "Play background animation" : "Pause background animation"} title={paused ? "Play background animation" : "Pause background animation"}>
                         {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
-                    </button>
+                    </button>}
                 </div>
             </aside>
             <main id="main-content" className={styles.formPane}>
